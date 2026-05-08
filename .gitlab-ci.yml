@@ -26,8 +26,8 @@ stages:
 
 variables:
   NODE_VERSION: "22"
-  DOCKER_TLS_CERTDIR: ""
-  DOCKER_DRIVER: overlay2
+  # Раннер int-service монтирует /var/run/docker.sock хоста внутрь контейнеров,
+  # docker-cli работает с docker daemon хоста напрямую — DinD service не нужен.
   IMAGE_TAG: "${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}"
   IMAGE_LATEST: "${CI_REGISTRY_IMAGE}:latest"
   npm_config_cache: ".npm-cache"
@@ -86,18 +86,22 @@ test:
 build:
   stage: build
   image: docker:27
-  services:
-    - docker:27-dind
   tags:
     - int_service
   needs:
     - check
     - test
   script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
-    - docker build --pull --target runtime -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .
-    - docker push "$IMAGE_TAG"
-    - docker push "$IMAGE_LATEST"
+    - 'docker build --pull --target runtime -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .'
+    - |
+      if [ -n "$CI_REGISTRY" ] && [ -n "$CI_REGISTRY_USER" ] && [ -n "$CI_REGISTRY_PASSWORD" ]; then
+        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+        docker push "$IMAGE_TAG"
+        docker push "$IMAGE_LATEST"
+      else
+        echo "Container Registry не настроен (CI_REGISTRY пуст). Push пропущен."
+        echo "Чтобы включить push: Settings -> Packages and registries -> Container Registry."
+      fi
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
