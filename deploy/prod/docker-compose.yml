@@ -1,0 +1,23 @@
+services:
+  app:
+    image: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}
+    container_name: ${CI_PROJECT_NAME}
+    restart: unless-stopped
+    expose:
+      - "80"
+    mem_limit: ${SERVICE_MEM_LIMIT:-256m}
+    cpus: ${SERVICE_CPUS:-0.50}
+    networks:
+      - web
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=web"
+      - "traefik.http.routers.${CI_PROJECT_NAME}.rule=Host(`${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}`)"
+      - "traefik.http.routers.${CI_PROJECT_NAME}.entrypoints=websecure"
+      - "traefik.http.routers.${CI_PROJECT_NAME}.tls=true"
+      - "traefik.http.routers.${CI_PROJECT_NAME}.tls.certresolver=${TRAEFIK_CERT_RESOLVER}"
+      - "traefik.http.services.${CI_PROJECT_NAME}.loadbalancer.server.port=80"
+
+networks:
+  web:
+    external: true

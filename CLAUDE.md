@@ -1,0 +1,111 @@
+# CLAUDE.md — контекст и правила для агента
+
+Калькулятор расчёта оптовых сделок: веб-инструмент для менеджеров опта, моделирует финансовый результат сделки с учётом актуального прайса, скоринга и акций.
+
+- Стек: React + TypeScript + Tailwind CSS + Zustand + sonner. Сборщик и тулинг финализируются через `/speckit-plan` (см. `docs/project-profile.md`).
+- Репозиторий проекта: http://gitlab.karatov.co/ai_dev/transaction-calculator
+- Каркас собран по стандарту: http://gitlab.karatov.co/ai_dev/standarts
+
+## Обязательные документы (читать в начале сессии)
+
+- `docs/00-index.md` — карта документов проекта.
+- `docs/project-profile.md` — назначение, стек, capabilities, особые правила для LLM.
+- `docs/deployment-profile.md` — среды, релиз, наблюдаемость, секреты.
+- `docs/service-catalog-entry.yml` — карточка сервиса для Service Catalog MCP.
+- `ai/constraints.md` — ограничения.
+- `ai/allowed-tools.md` — разрешённые инструменты.
+- `ai/self-checks.md` — самопроверка перед сдачей.
+- `ai/output-format.md` — формат ответа.
+- `ai/anti-patterns.md` — анти-паттерны.
+- `ai/escalation-rules.md` — когда останавливаться и звать человека.
+
+## Шаблоны
+
+- `templates/task-spec.md` — описание задачи (минимум на любую новую работу).
+- `templates/implementation-plan.md` — план реализации (средний и высокий риск).
+- `templates/lightweight-implementation-note.md` — короткая записка по реализации (низкий риск).
+- `templates/review-checklist.md` — чек-лист проверки перед MR.
+- `templates/release-readiness.md` — готовность к релизу.
+- `templates/merge-request-template.md` — шаблон MR.
+- `templates/adr-template.md` — архитектурное решение.
+
+## Установленные скиллы (`.claude/skills/`)
+
+Скопированы из стандарта (`http://gitlab.karatov.co/ai_dev/standarts/skills`).
+
+Ядро spec-driven (8):
+
+- `speckit-constitution` — принципы и границы проекта (один раз при старте).
+- `speckit-specify` — старт фичи: описание → `specs/NNN-*/spec.md`.
+- `speckit-clarify` — до 5 уточняющих вопросов в spec.
+- `speckit-plan` — `research.md` с выбором стека, контракты, data-model.
+- `speckit-tasks` — `tasks.md` с зависимостями.
+- `speckit-checklist` — проверка качества требований (риск ≥ средний).
+- `speckit-analyze` — согласованность spec/plan/tasks перед MR.
+- `speckit-implement` — исполнение задач из `tasks.md`.
+
+Git-обвязка spec-kit (5):
+
+- `speckit-git-initialize` — старт git.
+- `speckit-git-feature` — создать feature-ветку.
+- `speckit-git-commit` — авто-коммит после spec-kit команд.
+- `speckit-git-validate` — проверка имени ветки перед MR.
+- `speckit-git-remote` — определить URL `origin`.
+
+Мост к GitLab (1):
+
+- `gitlab-issue` — после `/speckit-tasks` создать GitLab issue по каждой задаче.
+
+Стековые скиллы (React и т.п.) **не подключены**. Подключаются после `/speckit-plan`, когда стек зафиксирован в `research.md`.
+
+## SDD-артефакты
+
+- `specs/NNN-<short>/` — каждая фича лежит в своей папке: `spec.md`, `research.md`, `data-model.md`, `tasks.md`.
+- Все артефакты создаются скиллами `/speckit-*`. Вручную их не пишем.
+- Перед merge — `/speckit-analyze` обязателен.
+
+## MCP-серверы
+
+Конфигурация утверждена корпоративным архитектором ПО. Файл `.claude/mcp.json` уже создан:
+
+- GitLab MCP: `http://10.0.3.71:8990/mcp`
+- Service Catalog MCP: `http://10.0.3.71:8991/mcp`
+
+Самостоятельно менять `.claude/mcp.json` нельзя.
+
+## Команды проверки
+
+Локально (после того как `package.json` и сборщик добавлены через `/speckit-plan`):
+
+```bash
+docker compose -f docker-compose.dev.yml up -d
+docker compose -f docker-compose.dev.yml exec app npm run lint
+docker compose -f docker-compose.dev.yml exec app npm test -- --run
+docker compose -f docker-compose.dev.yml exec app npm run build
+```
+
+Те же шаги — в CI (`.gitlab-ci.yml`, стадии `check`, `test`, `build`).
+
+## Команды коммита
+
+- Имя ветки: `feature/<краткое-описание>` от `main`. Хотфиксы — `hotfix/...`.
+- Авто-коммит после spec-kit шагов делает `speckit-git-commit`.
+- Ручной коммит — через `git add <конкретные файлы>` (не `git add -A`).
+- Push в `main` запрещён: только через MR с пройденным CI.
+- Перед MR: `/speckit-git-validate` (имя ветки), `/speckit-analyze` (согласованность артефактов).
+
+## Безопасность
+
+- Не хранить секреты, токены, пароли, фиктивные ключи в репозитории. Реальные секреты — только в GitLab CI/CD variables.
+- Не запускать прод-выкладку самостоятельно: только защищённый ручной job в GitLab CI после approve владельца релиза.
+- Не менять конфигурацию MCP.
+- Не редактировать существующий код в `src/` без явного `task-spec` — это рабочий калькулятор менеджеров опта, и любые правки в формулах требуют трассировки `REQ → код → проверка`.
+
+## Эскалация
+
+Останавливаемся и зовём человека (см. `ai/escalation-rules.md`), если:
+
+- расчётная формула противоречит существующему коду или прайсу;
+- нужен доступ к новому внешнему сервису, которого нет в каталоге;
+- сценарий требует данных, которые может предоставить только архитектор/владелец продукта;
+- появилось требование, не описанное в `task-spec`.

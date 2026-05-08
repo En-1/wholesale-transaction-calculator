@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "gitlab": {
+      "transport": "sse",
+      "url": "http://10.0.3.71:8990/mcp"
+    },
+    "service-catalog": {
+      "transport": "sse",
+      "url": "http://10.0.3.71:8991/mcp"
+    }
+  }
+}

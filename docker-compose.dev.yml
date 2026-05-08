@@ -1,0 +1,29 @@
+# docker-compose.dev.yml — локальная разработка SPA-калькулятора.
+#
+# Запуск:    docker compose -f docker-compose.dev.yml up -d
+# Логи:      docker compose -f docker-compose.dev.yml logs -f app
+# Остановка: docker compose -f docker-compose.dev.yml down
+# Очистка:   docker compose -f docker-compose.dev.yml down -v
+#
+# Сервис app собирается из стадии `dev` Dockerfile (Vite dev server, HMR).
+# Своей БД у проекта нет — данные приходят из внешних API (см. .env).
+# Прод-БД и прод-выкладка — в deploy/prod/ и docs/deployment-profile.md.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    container_name: ${COMPOSE_PROJECT_NAME:-transaction-calculator}-app
+    env_file:
+      - .env
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "8080"]
+
+volumes:
+  node_modules:

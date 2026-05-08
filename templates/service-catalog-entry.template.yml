@@ -1,0 +1,102 @@
+# Шаблон записи каталога сервисов.
+#
+# Файл живёт в РЕПОЗИТОРИИ САМОГО ПРОЕКТА по пути:
+#     docs/service-catalog-entry.yml
+#
+# Отдельного репозитория-каталога нет. Service Catalog MCP на сервере
+# компании периодически обходит GitLab, читает этот файл из каждого
+# проекта и строит общий индекс.
+#
+# Правила и обоснование — в docs/process/service-discovery.md.
+# Развёртывание MCP-серверов — в docs/process/mcp-installation.md.
+
+# Уникальный человекочитаемый идентификатор. kebab-case. Стабилен во времени.
+id: example-service
+
+# Человеческое название.
+name: "Example Service"
+
+# Краткое описание: что делает сервис в 1-3 строках.
+description: >
+  Коротко о назначении. Без технических деталей реализации.
+
+# Бизнес-ценность: зачем сервис существует и какую проблему решает.
+business_value: >
+  Какую пользу получает бизнес или продукт: снижение ручного труда,
+  сокращение времени вывода изменений, единый источник данных и т.п.
+
+# Для кого сервис предназначен.
+audience:
+  - "роль или команда"
+
+# Типовые сценарии использования.
+use_cases:
+  - "что пользователь или другой сервис может сделать с помощью этого сервиса"
+
+# Функциональный охват: что входит в ответственность сервиса.
+functional_scope:
+  - "основная функция 1"
+  - "основная функция 2"
+
+# Что явно не входит в ответственность сервиса.
+out_of_scope:
+  - "ограничение или зона ответственности другого сервиса"
+
+# active | deprecated | planned
+status: active
+
+# Ответственная команда или человек.
+owner: "team-name"
+
+# Ссылка на репозиторий в GitLab.
+repository: "http://gitlab.<host>/<group>/<project>"
+
+# Ссылка на актуальную спеку (обычно specs/NNN-<short>/spec.md).
+spec: "http://gitlab.<host>/<group>/<project>/-/blob/main/specs/001-core/spec.md"
+
+# Ссылка на контракт: OpenAPI, protobuf, AsyncAPI и т.п.
+api_contract: "http://gitlab.<host>/<group>/<project>/-/blob/main/contracts/api.yaml"
+
+# Контур/стенд, где крутится прод-инстанс (для информации).
+environments:
+  test: "https://service.test.example"
+  prod: "https://service.example"
+
+# Капабилити — это то, что сервис предоставляет. Используйте нормализованные
+# термины в формате <домен>.<сущность>.<действие>. Синонимы кладите в keywords.
+capabilities:
+  - "example.entity.get"
+  - "example.entity.list"
+  - "example.entity.apply"
+
+# Известные потребители — другие сервисы, которые зависят от этого.
+consumers:
+  - id: "another-service"
+    capability: "example.entity.get"
+
+# Зависимости этого сервиса (какие capabilities он сам потребляет).
+dependencies:
+  - service_id: "other-service"
+    capability: "other.resource.read"
+
+# Синонимы и термины на русском и английском — по ним агент ищет совпадения.
+keywords:
+  - "пример"
+  - "example"
+  - "синоним-1"
+
+# Домен, тип и стек — для фильтрации.
+tags:
+  domain: "finance"        # finance | identity | catalog | notifications | ...
+  type: "backend"          # backend | web | integration | mobile
+  stack: "go"              # go | python | node | java | 1c | ...
+
+# Контакты для эскалаций и вопросов.
+contacts:
+  chat: ""
+  email: ""
+
+# Служебные метаданные.
+meta:
+  registered_at: "YYYY-MM-DD"
+  last_reviewed_at: "YYYY-MM-DD"

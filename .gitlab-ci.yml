@@ -1,0 +1,51 @@
+stages:
+  - prepare
+  - check
+  - test
+  - build
+  - deploy_test
+  - approve_prod
+  - deploy_prod
+  - observe
+
+prepare:
+  stage: prepare
+  script:
+    - echo "Prepare environment"
+
+check:
+  stage: check
+  script:
+    - echo "Run lint, type checks, artifact checks"
+
+test:
+  stage: test
+  script:
+    - echo "Run unit and integration tests"
+
+build:
+  stage: build
+  script:
+    - echo "Build artifact"
+
+deploy_test:
+  stage: deploy_test
+  script:
+    - echo "Deploy to test environment"
+
+approve_prod:
+  stage: approve_prod
+  when: manual
+  script:
+    - echo "Protected approval before production"
+
+deploy_prod:
+  stage: deploy_prod
+  when: manual
+  script:
+    - echo "Deploy to production"
+
+observe:
+  stage: observe
+  script:
+    - echo "Check metrics and alerts"
