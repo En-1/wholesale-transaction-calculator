@@ -53,6 +53,8 @@ workflow:
 prepare:
   <<: *node_template
   stage: prepare
+  tags:
+    - int_service
   script:
     - if [ -f package-lock.json ]; then npm ci --prefer-offline --no-audit; else npm install --no-audit --no-fund; fi
   artifacts:
@@ -63,6 +65,8 @@ prepare:
 check:
   <<: *node_template
   stage: check
+  tags:
+    - int_service
   needs:
     - prepare
   script:
@@ -72,6 +76,8 @@ check:
 test:
   <<: *node_template
   stage: test
+  tags:
+    - int_service
   needs:
     - prepare
   script:
@@ -82,6 +88,8 @@ build:
   image: docker:27
   services:
     - docker:27-dind
+  tags:
+    - int_service
   needs:
     - check
     - test
