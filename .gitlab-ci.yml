@@ -26,8 +26,8 @@ stages:
 
 variables:
   NODE_VERSION: "22"
-  DOCKER_TLS_CERTDIR: ""
-  DOCKER_DRIVER: overlay2
+  # Раннер int-service монтирует /var/run/docker.sock хоста внутрь контейнеров,
+  # docker-cli работает с docker daemon хоста напрямую — DinD service не нужен.
   IMAGE_TAG: "${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}"
   IMAGE_LATEST: "${CI_REGISTRY_IMAGE}:latest"
   npm_config_cache: ".npm-cache"
@@ -53,6 +53,8 @@ workflow:
 prepare:
   <<: *node_template
   stage: prepare
+  tags:
+    - int_service
   script:
     - if [ -f package-lock.json ]; then npm ci --prefer-offline --no-audit; else npm install --no-audit --no-fund; fi
   artifacts:
@@ -63,6 +65,8 @@ prepare:
 check:
   <<: *node_template
   stage: check
+  tags:
+    - int_service
   needs:
     - prepare
   script:
@@ -72,6 +76,8 @@ check:
 test:
   <<: *node_template
   stage: test
+  tags:
+    - int_service
   needs:
     - prepare
   script:
@@ -80,21 +86,28 @@ test:
 build:
   stage: build
   image: docker:27
-  services:
-    - docker:27-dind
+  tags:
+    - int_service
   needs:
     - check
     - test
   script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
-    - docker build --pull --target runtime -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .
-    - docker push "$IMAGE_TAG"
-    - docker push "$IMAGE_LATEST"
+    - 'docker build --pull --target runtime -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .'
+    - |
+      if [ -n "$CI_REGISTRY" ] && [ -n "$CI_REGISTRY_USER" ] && [ -n "$CI_REGISTRY_PASSWORD" ]; then
+        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+        docker push "$IMAGE_TAG"
+        docker push "$IMAGE_LATEST"
+      else
+        echo "Container Registry не настроен (CI_REGISTRY пуст). Push пропущен."
+        echo "Чтобы включить push: Settings -> Packages and registries -> Container Registry."
+      fi
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
-# TODO: настроить тест-стенд. Сейчас стадия — заглушка, чтобы не блокировать пайплайн.
+# Заглушка: тест-стенд не настроен. Будет заменена реальным деплоем
+# после согласования адреса стенда (см. docs/deployment-profile.md).
 deploy_test:
   stage: deploy_test
   image: alpine:3.20
@@ -103,7 +116,7 @@ deploy_test:
   needs:
     - build
   script:
-    - echo "TODO: задеплоить $IMAGE_TAG на тест-стенд (см. docs/deployment-profile.md)."
+    - 'echo "TODO deploy $IMAGE_TAG to test stage (see docs/deployment-profile.md)"'
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
@@ -115,7 +128,7 @@ approve_prod:
   needs:
     - deploy_test
   script:
-    - echo "Прод-выпуск $IMAGE_TAG подтверждён владельцем релиза."
+    - 'echo "Production release $IMAGE_TAG approved by release owner"'
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
@@ -167,8 +180,8 @@ observe:
     - deploy_prod
   script:
     - apk add --no-cache curl
-    - echo "Smoke check https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}"
-    - curl -fsS -o /dev/null "https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}" || (echo "Smoke failed" && exit 1)
+    - 'echo "Smoke check https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}"'
+    - 'curl -fsS -o /dev/null "https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}" || (echo "Smoke failed" && exit 1)'
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: on_success
