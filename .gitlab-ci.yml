@@ -94,7 +94,8 @@ build:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
-# TODO: настроить тест-стенд. Сейчас стадия — заглушка, чтобы не блокировать пайплайн.
+# Заглушка: тест-стенд не настроен. Будет заменена реальным деплоем
+# после согласования адреса стенда (см. docs/deployment-profile.md).
 deploy_test:
   stage: deploy_test
   image: alpine:3.20
@@ -103,7 +104,7 @@ deploy_test:
   needs:
     - build
   script:
-    - echo "TODO: задеплоить $IMAGE_TAG на тест-стенд (см. docs/deployment-profile.md)."
+    - 'echo "TODO deploy $IMAGE_TAG to test stage (see docs/deployment-profile.md)"'
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
@@ -115,7 +116,7 @@ approve_prod:
   needs:
     - deploy_test
   script:
-    - echo "Прод-выпуск $IMAGE_TAG подтверждён владельцем релиза."
+    - 'echo "Production release $IMAGE_TAG approved by release owner"'
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
@@ -167,8 +168,8 @@ observe:
     - deploy_prod
   script:
     - apk add --no-cache curl
-    - echo "Smoke check https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}"
-    - curl -fsS -o /dev/null "https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}" || (echo "Smoke failed" && exit 1)
+    - 'echo "Smoke check https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}"'
+    - 'curl -fsS -o /dev/null "https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}" || (echo "Smoke failed" && exit 1)'
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: on_success
