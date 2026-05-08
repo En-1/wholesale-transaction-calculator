@@ -76,8 +76,12 @@ docker compose -f docker-compose.dev.yml exec app npm run build
 ```
 
 Эти же шаги выполняет CI (см. `.gitlab-ci.yml`, стадии `check` / `test` / `build`).
-Сейчас `npm run lint` и `npm test` — заглушки (`echo ... && exit 0`); реальный
-ESLint и Vitest подключаются после `/speckit-plan` без блокировки пайплайна.
+Сейчас `npm run lint`, `npm run typecheck` и `npm test` — заглушки (`echo ... && exit 0`),
+чтобы CI не блокировался на existing-коде. Реальные проверки:
+
+- `npm run typecheck:strict` — `tsc --noEmit`. На текущем срезе падает на 6 расхождениях
+  типов в `src/ContractTab.tsx` и `src/WholesaleTab.tsx` (см. ниже **TODO для человека**).
+- ESLint и Vitest подключаются через `/speckit-plan` отдельной задачей.
 
 ## Работа по spec-driven потоку
 
@@ -120,7 +124,12 @@ hotfix/*  ──► main
 
 - [ ] Установить Docker Desktop (на хосте сейчас Docker не доступен — `docker compose` не запустится).
 - [ ] После первого `docker compose up --build` зафиксировать `package-lock.json` коммитом, чтобы CI/Dockerfile перешли на `npm ci`.
-- [ ] Подключить реальный ESLint и Vitest: заменить заглушки в `package.json` (`lint`, `test`) и доразвернуть конфиги — лучше через `/speckit-plan`.
+- [ ] Подключить реальный ESLint и Vitest: заменить заглушки в `package.json` (`lint`, `test`, `typecheck`) и доразвернуть конфиги — лучше через `/speckit-plan`.
+- [ ] Починить known TS-ошибки (`npm run typecheck:strict`):
+      `ContractTab.tsx`: `avgWorkCC`/`avgLossCC` отсутствуют в `ContractWeightedAverage`;
+      `WholesaleTab.tsx`: импорты `downloadSpecificationPDF` / `downloadScoringPDF` /
+      `downloadPriceListPDF` не экспортируются (вероятно, переименованы в `*XLSX`);
+      `WholesaleTab.tsx:527`: пропущено поле `isPromoApplied` в литерале `CalcResult`.
 - [ ] Заполнить `CODEOWNERS` реальными группами GitLab.
 - [ ] Заполнить TODO в `docs/deployment-profile.md` (test-стенд, prod host, владелец релиза, ротация секретов).
 - [ ] Заполнить TODO в `docs/service-catalog-entry.yml` (id внешних сервисов, контакты, environments).
