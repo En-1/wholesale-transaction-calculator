@@ -98,6 +98,8 @@ build:
 deploy_test:
   stage: deploy_test
   image: alpine:3.20
+  tags:
+    - int_service
   needs:
     - build
   script:
@@ -108,6 +110,8 @@ deploy_test:
 approve_prod:
   stage: approve_prod
   image: alpine:3.20
+  tags:
+    - int_service
   needs:
     - deploy_test
   script:
@@ -120,6 +124,8 @@ approve_prod:
 deploy_prod:
   stage: deploy_prod
   image: alpine:3.20
+  tags:
+    - int_service
   needs:
     - approve_prod
   before_script:
@@ -155,6 +161,8 @@ deploy_prod:
 observe:
   stage: observe
   image: alpine:3.20
+  tags:
+    - int_service
   needs:
     - deploy_prod
   script:
