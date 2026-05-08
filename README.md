@@ -134,5 +134,5 @@ hotfix/*  ──► main
 - [ ] Заполнить TODO в `docs/deployment-profile.md` (test-стенд, prod host, владелец релиза, ротация секретов).
 - [ ] Заполнить TODO в `docs/service-catalog-entry.yml` (id внешних сервисов, контакты, environments).
 - [ ] Заполнить TODO в `docs/project-profile.md` (точные эндпоинты внешних API, провайдер аутентификации).
-- [ ] Согласовать с архитектором адрес test-стенда, `PUBLIC_BASE_DOMAIN`, `TRAEFIK_CERT_RESOLVER`.
-- [ ] Создать переменные `PROD_SSH_PRIVATE_KEY`, `PROD_HOST`, `PROD_USER`, `PROD_DEPLOY_PATH`, `CI_REGISTRY_*` в GitLab CI/CD variables.
+- [ ] Согласовать с архитектором адрес test-стенда, `PUBLIC_BASE_DOMAIN`, `TRAEFIK_CERT_RESOLVER`; задать их в GitLab CI/CD variables (Protected). Container Registry и SSH-доступ для прод-деплоя не нужны — раннер `int-service` сам собирает и хостит prod.
+- [ ] Согласовать политику чистки старых образов на хосте раннера (`docker image prune` по расписанию).
