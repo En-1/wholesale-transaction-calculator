@@ -61,11 +61,14 @@ import {
 } from './shared';
 
 import {
-  downloadSpecificationPDF,
+  // PDF-экспорт для опта в documents.tsx пока не реализован: алиасим на XLSX,
+  // чтобы PDF-кнопки UI работали, не трогая обработчики. Полноценный PDF —
+  // задача через task-spec / speckit-plan.
+  downloadSpecificationXLSX as downloadSpecificationPDF,
+  downloadScoringXLSX as downloadScoringPDF,
+  downloadPriceListXLSX as downloadPriceListPDF,
   downloadSpecificationXLSX,
-  downloadScoringPDF,
   downloadScoringXLSX,
-  downloadPriceListPDF,
   downloadPriceListXLSX,
   downloadInternalApprovalXLSX,
   downloadImportTemplateXLSX
