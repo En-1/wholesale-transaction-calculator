@@ -3,7 +3,7 @@
 Веб-инструмент для менеджеров опта. Моделирует финансовый результат сделки с учётом актуального прайса, скоринга клиента и акционных предложений и формирует договорные документы по утверждённому расчёту.
 
 - Тип проекта: web (SPA, frontend-only).
-- Стек: React + TypeScript + Tailwind CSS + Zustand + sonner. Сборщик уточняется (Vite / CRA — фиксируется через `/speckit-plan`).
+- Стек: React 18 + TypeScript + Vite + Tailwind CSS + Zustand + sonner + @headlessui/react + @floating-ui/react + @tanstack/react-table + @tanstack/react-virtual + @react-pdf/renderer + exceljs.
 - Репозиторий: http://gitlab.karatov.co/ai_dev/transaction-calculator
 - Стандарт, по которому собран каркас: http://gitlab.karatov.co/ai_dev/standarts
 
@@ -14,10 +14,16 @@
 ```
 README.md                       общая точка входа
 CLAUDE.md                       контекст и правила для ИИ-агента
-.gitlab-ci.yml                  пайплайн (test → prod, ручной approve)
+package.json                    зависимости и npm-скрипты (dev/build/preview/...)
+tsconfig.json, tsconfig.node.json
+vite.config.ts                  Vite + React, host 0.0.0.0:8080, polling для Docker
+tailwind.config.js              Tailwind с расширением scale-98
+postcss.config.js               PostCSS (tailwindcss, autoprefixer)
+index.html                      входной HTML, монтируется в #root
+.gitlab-ci.yml                  пайплайн lint/typecheck/test/build/deploy
 CODEOWNERS                      владельцы кода (нужно заполнить группы)
-Dockerfile                      сборка SPA в nginx-образ (TODO под текущий стек)
-docker-compose.dev.yml          локальный dev-стек: только app
+Dockerfile                      multi-stage: deps → dev → build → runtime nginx
+docker-compose.dev.yml          локальный dev-стек: только app (Vite на :8080)
 .env.example                    шаблон переменных окружения (.env не коммитится)
 .claude/
   mcp.json                      адреса корпоративных MCP-серверов
@@ -31,7 +37,10 @@ docs/
 templates/                      шаблоны задач, плана, MR, релиза, ADR
 specs/                          spec-driven артефакты (создаются /speckit-*)
 deploy/prod/                    скаффолд прод-выкладки (compose + CI пример)
-src/                            существующий React-код калькулятора
+src/
+  main.tsx                      entrypoint (createRoot, импорт index.css)
+  index.css                     Tailwind base/components/utilities
+  App.tsx, *Tab.tsx, ...        существующий код калькулятора
 ```
 
 ## Локальный запуск (Docker)
@@ -40,11 +49,15 @@ src/                            существующий React-код кальк
 
 ```bash
 cp .env.example .env
-docker compose -f docker-compose.dev.yml up -d
+docker compose -f docker-compose.dev.yml up -d --build
 docker compose -f docker-compose.dev.yml logs -f app
 ```
 
-> Для запуска нужны корневые манифесты фронтенда (`package.json`, конфиг сборщика, `index.html`). См. секцию **TODO для человека**: они генерируются `/speckit-plan` или добавляются вручную при первом запуске. Без них `Dockerfile` сейчас не соберётся.
+После старта откройте http://localhost:8080 — Vite поднимет dev-сервер с HMR.
+
+> При первом запуске npm создаст `package-lock.json` внутри volume `node_modules`. Чтобы зафиксировать воспроизводимую сборку, скопируйте lock-файл наружу и закоммитьте:
+> `docker compose -f docker-compose.dev.yml exec app sh -c "cat /app/package-lock.json" > package-lock.json`
+> После этого `Dockerfile` и CI начнут использовать `npm ci`.
 
 Остановка и очистка:
 
@@ -55,15 +68,16 @@ docker compose -f docker-compose.dev.yml down -v   # с удалением то�
 
 ## Проверки перед коммитом
 
-После того как стек зафиксирован через `/speckit-plan`, в `Dockerfile` уже подключены `npm run lint`, `npm test -- --run`, `npm run build`. Локально:
-
 ```bash
+docker compose -f docker-compose.dev.yml exec app npm run typecheck
 docker compose -f docker-compose.dev.yml exec app npm run lint
-docker compose -f docker-compose.dev.yml exec app npm test -- --run
+docker compose -f docker-compose.dev.yml exec app npm test
 docker compose -f docker-compose.dev.yml exec app npm run build
 ```
 
-Эти же шаги выполняет CI на стадии `check` / `test` / `build` (см. `.gitlab-ci.yml`).
+Эти же шаги выполняет CI (см. `.gitlab-ci.yml`, стадии `check` / `test` / `build`).
+Сейчас `npm run lint` и `npm test` — заглушки (`echo ... && exit 0`); реальный
+ESLint и Vitest подключаются после `/speckit-plan` без блокировки пайплайна.
 
 ## Работа по spec-driven потоку
 
@@ -104,11 +118,12 @@ hotfix/*  ──► main
 
 ## TODO для человека
 
-- [ ] Добавить корневые манифесты фронтенда: `package.json`, `tsconfig.json`, конфиг сборщика (Vite/CRA), `index.html`. Без них Docker-сборка не пройдёт. Лучше — через `/speckit-plan` после уточнений.
+- [ ] Установить Docker Desktop (на хосте сейчас Docker не доступен — `docker compose` не запустится).
+- [ ] После первого `docker compose up --build` зафиксировать `package-lock.json` коммитом, чтобы CI/Dockerfile перешли на `npm ci`.
+- [ ] Подключить реальный ESLint и Vitest: заменить заглушки в `package.json` (`lint`, `test`) и доразвернуть конфиги — лучше через `/speckit-plan`.
 - [ ] Заполнить `CODEOWNERS` реальными группами GitLab.
 - [ ] Заполнить TODO в `docs/deployment-profile.md` (test-стенд, prod host, владелец релиза, ротация секретов).
 - [ ] Заполнить TODO в `docs/service-catalog-entry.yml` (id внешних сервисов, контакты, environments).
 - [ ] Заполнить TODO в `docs/project-profile.md` (точные эндпоинты внешних API, провайдер аутентификации).
-- [ ] Подтвердить `.gitlab-ci.yml`: на текущем шаге это болванка стандарта; для прод-выкладки SPA через Traefik можно перенести содержимое из `deploy/prod/gitlab-ci.example.yml`.
 - [ ] Согласовать с архитектором адрес test-стенда, `PUBLIC_BASE_DOMAIN`, `TRAEFIK_CERT_RESOLVER`.
 - [ ] Создать переменные `PROD_SSH_PRIVATE_KEY`, `PROD_HOST`, `PROD_USER`, `PROD_DEPLOY_PATH`, `CI_REGISTRY_*` в GitLab CI/CD variables.

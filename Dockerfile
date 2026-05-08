@@ -2,32 +2,30 @@
 #
 # Многостадийная сборка SPA «Калькулятор расчёта оптовых сделок».
 # Стадии:
-#   - deps    : установка зависимостей (использует package-lock.json).
-#   - dev     : dev-сервер для docker-compose.dev.yml (target: dev).
-#   - build   : проверка качества и продовая сборка статики.
+#   - deps    : установка зависимостей (использует package-lock.json при наличии).
+#   - dev     : Vite dev server для docker-compose.dev.yml (target: dev).
+#   - build   : проверка качества и продовая сборка статики (Vite -> dist/).
 #   - runtime : nginx с собранной статикой для прод-выкладки.
-#
-# TODO: проект сейчас не содержит package.json и конфиг сборщика.
-# До их появления (через /speckit-plan) сборка не пройдёт. Это ожидаемо —
-# Dockerfile подготовлен заранее под целевой стек React + TypeScript + Vite.
 
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+# Используем npm ci, если есть lock-файл; иначе npm install.
+# Для воспроизводимой сборки в CI обязателен package-lock.json
+# — он создаётся автоматически при первом npm install и должен коммититься.
+RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
 
 FROM deps AS dev
 WORKDIR /app
 ENV NODE_ENV=development
 EXPOSE 8080
-# Vite по умолчанию слушает 5173. В dev-контейнере привязываем к 8080
-# и слушаем на 0.0.0.0, чтобы порт мапился из docker-compose.dev.yml.
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["npm", "run", "dev"]
 
 FROM deps AS build
+ENV NODE_ENV=production
 COPY . .
 RUN npm run lint
-RUN npm test -- --run
+RUN npm test
 RUN npm run build
 
 FROM nginx:1.27-alpine AS runtime

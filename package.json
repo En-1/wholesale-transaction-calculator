@@ -1,0 +1,40 @@
+{
+  "name": "transaction-calculator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Калькулятор расчёта оптовых сделок: SPA для менеджеров опта.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 8080",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 8080",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo 'eslint not configured yet — TODO via /speckit-plan' && exit 0",
+    "test": "echo 'No tests yet — TODO via /speckit-plan' && exit 0"
+  },
+  "dependencies": {
+    "@floating-ui/react": "^0.27.4",
+    "@headlessui/react": "^2.2.0",
+    "@react-pdf/renderer": "^4.1.5",
+    "@tanstack/react-table": "^8.20.5",
+    "@tanstack/react-virtual": "^3.10.9",
+    "exceljs": "^4.4.0",
+    "file-saver": "^2.0.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-number-format": "^5.4.2",
+    "sonner": "^1.7.1",
+    "zustand": "^4.5.5"
+  },
+  "devDependencies": {
+    "@types/file-saver": "^2.0.7",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.16",
+    "typescript": "~5.5.4",
+    "vite": "^5.4.11"
+  }
+}

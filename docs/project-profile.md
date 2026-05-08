@@ -29,15 +29,19 @@ Web (SPA, frontend-only).
 
 _Зафиксирован по существующему коду в `src/`. Полная фиксация — после `/speckit-plan` (`research.md`)._
 
-- язык и рантайм: TypeScript, Node.js (для сборки).
-- фреймворк: React (SPA, без SSR на текущем этапе).
-- стили: Tailwind CSS (класс-утилиты в JSX).
-- стейт: Zustand (`useAppStore`, `useWholesaleStore`, `useApiStore` в `src/shared.tsx`).
-- уведомления: sonner (Toaster).
-- сборщик: TODO — Vite или CRA, зафиксировать в `/speckit-plan`.
+- язык и рантайм: TypeScript ~5.5, Node.js 22 (только для сборки и dev-сервера).
+- фреймворк: React 18 (SPA, без SSR).
+- стили: Tailwind CSS 3.4 + класс-утилиты в JSX (расширение `scale-98` зашито в `tailwind.config.js`).
+- стейт: Zustand 4.5 (`useAppStore`, `useWholesaleStore`, `useApiStore` в `src/shared.tsx`), `zustand/middleware` (persist), `zustand/react/shallow`.
+- UI: `@headlessui/react` 2.x (Disclosure и т.п.), `@floating-ui/react` 0.27 (позиционирование).
+- таблицы и виртуализация: `@tanstack/react-table` 8.x, `@tanstack/react-virtual` 3.x.
+- ввод чисел: `react-number-format` 5.x.
+- документы: `@react-pdf/renderer` 4.x (PDF), `exceljs` 4.x + `file-saver` (экспорт в xlsx).
+- уведомления: sonner 1.x.
+- сборщик: Vite 5 + `@vitejs/plugin-react`. Конфиг — `vite.config.ts`, host `0.0.0.0:8080`, polling-watcher для Docker bind-mount.
 - БД: нет (frontend-only; данные приходят из внешних API).
 - очереди/стриминг: нет.
-- внешние сервисы: API прайса/акций/скоринга (TODO: список и контракты).
+- внешние сервисы: Google Apps Script-эндпоинт (`SCRIPT_URL` в `src/shared.tsx`) с разными `?sheet=`. Перевести на проектные API прайса/акций/скоринга — задача `/speckit-plan`.
 
 ## Предоставляемые возможности (capabilities_provided)
 
