@@ -138,11 +138,14 @@ deploy_prod:
     - approve_prod
   script:
     - 'docker network inspect web >/dev/null 2>&1 || docker network create web'
+    # На хосте может остаться контейнер с тем же именем, созданный вне текущего
+    # compose project (вручную или прошлым пайплайном с другим project name) —
+    # тогда compose up падает с "container name already in use" даже с
+    # --force-recreate. Удаляем явно по имени; "|| true" — для первого деплоя.
+    - 'docker rm -f "$CI_PROJECT_NAME" >/dev/null 2>&1 || true'
     - 'cd deploy/prod'
     - 'export CI_PROJECT_NAME CI_COMMIT_SHORT_SHA PUBLIC_BASE_DOMAIN TRAEFIK_CERT_RESOLVER'
-    # --force-recreate подменит уже работающий контейнер с тем же container_name
-    # (раньше деплой падал с "container name already in use"). --remove-orphans
-    # подчищает контейнеры сервисов, удалённых из compose-файла.
+    - 'export COMPOSE_PROJECT_NAME="$CI_PROJECT_NAME"'
     - 'docker compose up -d --force-recreate --remove-orphans'
     - 'docker compose ps'
   environment:
