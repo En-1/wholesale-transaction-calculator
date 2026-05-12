@@ -61,11 +61,14 @@ import {
 } from './shared';
 
 import {
-  downloadSpecificationPDF,
+  // PDF-экспорт для опта в documents.tsx пока не реализован: алиасим на XLSX,
+  // чтобы PDF-кнопки UI работали, не трогая обработчики. Полноценный PDF —
+  // задача через task-spec / speckit-plan.
+  downloadSpecificationXLSX as downloadSpecificationPDF,
+  downloadScoringXLSX as downloadScoringPDF,
+  downloadPriceListXLSX as downloadPriceListPDF,
   downloadSpecificationXLSX,
-  downloadScoringPDF,
   downloadScoringXLSX,
-  downloadPriceListPDF,
   downloadPriceListXLSX,
   downloadInternalApprovalXLSX,
   downloadImportTemplateXLSX
@@ -481,12 +484,16 @@ export const WholesaleTab = memo(function WholesaleTab() {
 
     const scoringMap = new Map<string, ScoringRow[]>();
     scoring.forEach(s => {
-      const group = s['АналитическаяГруппа'] || s['Группа'];
-      if (group) {
-        if (!scoringMap.has(group)) scoringMap.set(group,[]);
-        scoringMap.get(group)!.push(s);
+      // ДОБАВЛЕНО: фильтруем только ДКП
+      if (s['Договор'] === 'ДКП') {
+        const group = s['АналитическаяГруппа'] || s['Группа'];
+        if (group) {
+          if (!scoringMap.has(group)) scoringMap.set(group,[]);
+          scoringMap.get(group)!.push(s);
+        }
       }
     });
+    scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
     scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
 
     // Pass 1: Calculate base values and basket sums
@@ -788,10 +795,13 @@ export const WholesaleTab = memo(function WholesaleTab() {
 
     const scoringMap = new Map<string, ScoringRow[]>();
     scoring.forEach(s => {
-      const group = s['АналитическаяГруппа'] || s['Группа'];
-      if (group) {
-        if (!scoringMap.has(group)) scoringMap.set(group,[]);
-        scoringMap.get(group)!.push(s);
+      // ДОБАВЛЕНО: фильтруем только ДКП
+      if (s['Договор'] === 'ДКП') {
+        const group = s['АналитическаяГруппа'] || s['Группа'];
+        if (group) {
+          if (!scoringMap.has(group)) scoringMap.set(group,[]);
+          scoringMap.get(group)!.push(s);
+        }
       }
     });
     scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
@@ -832,7 +842,8 @@ export const WholesaleTab = memo(function WholesaleTab() {
   }, [exportData, calculatorRows, dealCalculations, totalShipment, totalShipmentDiamonds, scoring, terms, globalPaymentTerm, isPromoMode]);
 
   const scoringPivotTable = useMemo(() => {
-    const rawTiers = Array.from(new Set(scoring.map(s => parseNum(s['Сумма'])))).sort((a, b) => a - b);
+    const dkpScoring = scoring.filter(s => s['Договор'] === 'ДКП');
+    const rawTiers = Array.from(new Set(dkpScoring.map(s => parseNum(s['Сумма'])))).sort((a, b) => a - b);
     const formatShort = (num: number) => num >= 1000000 ? `${num/1000000}млн` : num >= 1000 ? `${num/1000}тыс` : num;
     const columns = rawTiers.map((tier, i) => {
       const next = rawTiers[i + 1];
@@ -843,7 +854,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
       return { value: tier, label: `${i + 1}. ${label}` };
     });
 
-    const groups = Array.from(new Set(scoring.map(s => s['АналитическаяГруппа'] || s['Группа']).filter(Boolean) as string[]));
+    const groups = Array.from(new Set(dkpScoring.map(s => s['АналитическаяГруппа'] || s['Группа']).filter(Boolean) as string[]));
     const pivot: Record<string, string | number | null>[] =[];
     groups.forEach(group => {
       terms.forEach(term => {
@@ -853,7 +864,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
           markup: parsePercent(term['НаценкаЦена'])
         };
         columns.forEach(col => {
-          const match = scoring.find(s => 
+          const match = dkpScoring.find(s => 
             (s['АналитическаяГруппа'] === group || s['Группа'] === group) && 
             parseNum(s['Сумма']) === col.value
           );

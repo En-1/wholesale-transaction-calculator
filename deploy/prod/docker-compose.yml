@@ -1,6 +1,7 @@
 services:
   app:
-    image: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}
+    # Образ собран на этом же хосте на стадии build (без Container Registry).
+    image: ${CI_PROJECT_NAME}:${CI_COMMIT_SHORT_SHA}
     container_name: ${CI_PROJECT_NAME}
     restart: unless-stopped
     expose:

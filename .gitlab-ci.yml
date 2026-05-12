@@ -1,18 +1,22 @@
 # Пайплайн «Калькулятор расчёта оптовых сделок».
 #
-# Стадии:
-#   prepare       — установка зависимостей и кеш npm.
-#   check         — линт + typecheck.
-#   test          — юнит-тесты.
-#   build         — Docker-образ с собранной статикой, push в Container Registry.
-#   deploy_test   — автодеплой на тест-стенд (TODO: настроить хост).
-#   approve_prod  — защищённое ручное подтверждение прод-выпуска.
-#   deploy_prod   — деплой на production Docker host (manual, только из main).
-#   observe       — smoke-проверка после деплоя.
+# Идея: раннер int-service-10.0.3.61 одновременно собирает образ и хостит
+# production. Поэтому Container Registry, SSH и docker push не нужны —
+# образ остаётся в docker daemon хоста и сразу подхватывается compose'ом.
 #
-# Прод-переменные задаются в Settings → CI/CD → Variables (см. deploy/prod/README.md):
-#   PROD_HOST, PROD_USER, PROD_DEPLOY_PATH, PROD_SSH_PRIVATE_KEY,
-#   PUBLIC_BASE_DOMAIN, TRAEFIK_CERT_RESOLVER.
+# Стадии:
+#   prepare       — установка зависимостей (npm) и кеш.
+#   check         — линт + typecheck (заглушки до /speckit-plan).
+#   test          — юнит-тесты (заглушка до /speckit-plan).
+#   build         — Docker-образ с собранной статикой (локально на хосте).
+#   deploy_test   — заглушка тест-стенда (TODO: настроить).
+#   approve_prod  — защищённое ручное подтверждение прод-выпуска.
+#   deploy_prod   — docker compose up -d на хосте раннера (manual из main).
+#   observe       — smoke-проверка прод-URL.
+#
+# CI/CD variables (Settings → CI/CD → Variables):
+#   PUBLIC_BASE_DOMAIN     — корневой домен Traefik, обязателен для prod.
+#   TRAEFIK_CERT_RESOLVER  — имя резолвера сертификатов Traefik.
 
 stages:
   - prepare
@@ -26,10 +30,10 @@ stages:
 
 variables:
   NODE_VERSION: "22"
-  # Раннер int-service монтирует /var/run/docker.sock хоста внутрь контейнеров,
-  # docker-cli работает с docker daemon хоста напрямую — DinD service не нужен.
-  IMAGE_TAG: "${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}"
-  IMAGE_LATEST: "${CI_REGISTRY_IMAGE}:latest"
+  # Локальные теги образа на хосте раннера. Префикс CI_REGISTRY_IMAGE
+  # не используем — Container Registry не задействован.
+  IMAGE_TAG: "${CI_PROJECT_NAME}:${CI_COMMIT_SHORT_SHA}"
+  IMAGE_LATEST: "${CI_PROJECT_NAME}:latest"
   npm_config_cache: ".npm-cache"
 
 workflow:
@@ -93,21 +97,12 @@ build:
     - test
   script:
     - 'docker build --pull --target runtime -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .'
-    - |
-      if [ -n "$CI_REGISTRY" ] && [ -n "$CI_REGISTRY_USER" ] && [ -n "$CI_REGISTRY_PASSWORD" ]; then
-        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-        docker push "$IMAGE_TAG"
-        docker push "$IMAGE_LATEST"
-      else
-        echo "Container Registry не настроен (CI_REGISTRY пуст). Push пропущен."
-        echo "Чтобы включить push: Settings -> Packages and registries -> Container Registry."
-      fi
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
 # Заглушка: тест-стенд не настроен. Будет заменена реальным деплоем
-# после согласования адреса стенда (см. docs/deployment-profile.md).
+# после согласования (см. docs/deployment-profile.md).
 deploy_test:
   stage: deploy_test
   image: alpine:3.20
@@ -136,33 +131,17 @@ approve_prod:
 
 deploy_prod:
   stage: deploy_prod
-  image: alpine:3.20
+  image: docker:27
   tags:
     - int_service
   needs:
     - approve_prod
-  before_script:
-    - apk add --no-cache openssh-client
-    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - printf "%s\n" "$PROD_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-    - chmod 600 ~/.ssh/id_ed25519
-    - ssh-keyscan -H "$PROD_HOST" >> ~/.ssh/known_hosts
   script:
-    - ssh "$PROD_USER@$PROD_HOST" "mkdir -p '$PROD_DEPLOY_PATH/$CI_PROJECT_NAME'"
-    - scp deploy/prod/docker-compose.yml "$PROD_USER@$PROD_HOST:$PROD_DEPLOY_PATH/$CI_PROJECT_NAME/docker-compose.yml"
-    - >
-      ssh "$PROD_USER@$PROD_HOST"
-      "cd '$PROD_DEPLOY_PATH/$CI_PROJECT_NAME' &&
-       (docker network create web >/dev/null 2>&1 || true) &&
-       echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY' &&
-       export CI_REGISTRY_IMAGE='$CI_REGISTRY_IMAGE'
-       CI_COMMIT_SHORT_SHA='$CI_COMMIT_SHORT_SHA'
-       CI_PROJECT_NAME='$CI_PROJECT_NAME'
-       PUBLIC_BASE_DOMAIN='$PUBLIC_BASE_DOMAIN'
-       TRAEFIK_CERT_RESOLVER='$TRAEFIK_CERT_RESOLVER' &&
-       docker compose pull &&
-       docker compose up -d &&
-       docker compose ps"
+    - 'docker network inspect web >/dev/null 2>&1 || docker network create web'
+    - 'cd deploy/prod'
+    - 'export CI_PROJECT_NAME CI_COMMIT_SHORT_SHA PUBLIC_BASE_DOMAIN TRAEFIK_CERT_RESOLVER'
+    - 'docker compose up -d'
+    - 'docker compose ps'
   environment:
     name: production
     url: https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}

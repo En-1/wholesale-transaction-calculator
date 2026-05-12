@@ -1,41 +1,46 @@
 # Прод-выкладка
 
-Каркас для deployment на production Docker host через Traefik. По стандарту:
-
-- сборка и push образа в Container Registry GitLab — стадии `build` / `push`;
-- доставка compose на хост и `docker compose pull && up -d` через SSH — стадия `deploy_prod` (manual job из ветки `main`).
-
-Подробности и обоснование — в репозитории стандарта, файл `docs/process/service-deployment-standard.md`.
+Раннер `int-service-10.0.3.61` одновременно собирает образ и хостит production. Docker daemon у них общий (раннер монтирует `/var/run/docker.sock`), поэтому Container Registry, SSH-доставка и `docker push` не нужны — образ остаётся в локальном кеше хоста и сразу подхватывается compose'ом.
 
 ## Файлы
 
-- [docker-compose.yml](docker-compose.yml) — прод-compose: один сервис `app`, прокинут в сеть `web`, помечен labels Traefik.
-- [gitlab-ci.example.yml](gitlab-ci.example.yml) — пример прод-пайплайна (build → push → deploy). На текущем этапе `.gitlab-ci.yml` в корне — это болванка стандарта; этот пример переносится в корень после согласования архитектора.
+- [docker-compose.yml](docker-compose.yml) — прод-compose. Один сервис `app`, образ `${CI_PROJECT_NAME}:${CI_COMMIT_SHORT_SHA}` (локальный, без префикса registry), подключён в сеть `web` и помечен Traefik labels.
+- [gitlab-ci.example.yml](gitlab-ci.example.yml) — старый пример с registry+SSH, оставлен как референс. Текущий `.gitlab-ci.yml` его НЕ использует.
 
-## Переменные GitLab CI/CD (TODO заполнить)
+## Как работает деплой
 
-Создаются в **Settings → CI/CD → Variables** проекта. Все — *Protected*; те, что чувствительны, ещё и *Masked*.
+1. `build` (job в `.gitlab-ci.yml` корня) собирает образ напрямую через docker daemon хоста: `docker build -t $CI_PROJECT_NAME:$CI_COMMIT_SHORT_SHA -t $CI_PROJECT_NAME:latest .`
+2. `approve_prod` — manual job, защищённое подтверждение владельца релиза.
+3. `deploy_prod` — заходит в `deploy/prod/`, поднимает сеть `web` (если её нет), запускает `docker compose up -d`. Compose видит образ в локальном кеше и стартует контейнер.
+4. Traefik подхватывает контейнер по labels и публикует под `${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}`.
 
-| Переменная | Назначение | Тип |
+## CI/CD variables
+
+В **Settings → CI/CD → Variables** (Protected, для job'ов на `main`):
+
+| Переменная | Назначение | Источник |
 |---|---|---|
-| `CI_REGISTRY` | домен Container Registry (обычно `registry.<gitlab-host>`) | автоматически |
-| `CI_REGISTRY_USER` | логин пуша в registry | автоматически |
-| `CI_REGISTRY_PASSWORD` | токен пуша в registry | автоматически |
 | `PUBLIC_BASE_DOMAIN` | корневой домен Traefik (`example.com`) | TODO архитектор |
 | `TRAEFIK_CERT_RESOLVER` | имя резолвера сертификатов Traefik | TODO архитектор |
-| `PROD_HOST` | хост production Docker host | TODO архитектор |
-| `PROD_USER` | SSH пользователь на хосте | TODO архитектор |
-| `PROD_DEPLOY_PATH` | каталог хранения compose на хосте | TODO архитектор |
-| `PROD_SSH_PRIVATE_KEY` | приватный SSH-ключ (masked + protected) | TODO DevOps |
 | `SERVICE_MEM_LIMIT` | лимит памяти контейнера (по умолчанию 256m) | опционально |
 | `SERVICE_CPUS` | лимит CPU (по умолчанию 0.50) | опционально |
 
-## TODO для ИИ Архитектора и человека
+Container Registry (`CI_REGISTRY*`), SSH-ключ (`PROD_SSH_PRIVATE_KEY`) и параметры удалённого хоста больше **не требуются**.
 
-- [ ] Утвердить production Docker host и `PUBLIC_BASE_DOMAIN`, прислать значения для CI/CD variables.
-- [ ] Сгенерировать SSH-ключ деплоя и добавить публичную часть в `~/.ssh/authorized_keys` пользователя `PROD_USER` на хосте; приватную — в `PROD_SSH_PRIVATE_KEY` (masked + protected).
-- [ ] Согласовать имя сервиса в Traefik (по умолчанию используется `${CI_PROJECT_NAME}` → `transaction-calculator`).
-- [ ] Согласовать резолвер сертификатов (`TRAEFIK_CERT_RESOLVER`).
-- [ ] Подтвердить, переносим ли содержимое `gitlab-ci.example.yml` в корневой `.gitlab-ci.yml` сразу или после первого test-стенда.
-- [ ] Согласовать процедуру отката (откатываемся на предыдущий тэг образа: `CI_COMMIT_SHORT_SHA=<previous>` + `docker compose pull && up -d`).
+## Откат
+
+Образы с предыдущих сборок остаются в локальном docker-кеше с тегом `${CI_PROJECT_NAME}:<sha>`. Чтобы откатиться:
+
+```bash
+cd deploy/prod
+CI_COMMIT_SHORT_SHA=<previous-sha> docker compose up -d
+```
+
+Или через GitLab: запустить старый успешный pipeline → стадия `deploy_prod` → manual.
+
+## TODO
+
+- [ ] Утвердить и задать `PUBLIC_BASE_DOMAIN` и `TRAEFIK_CERT_RESOLVER` в CI/CD variables.
+- [ ] Согласовать политику чистки старых образов на хосте раннера (`docker image prune -a --filter until=720h` ежемесячно).
 - [ ] Внести запись о прод-URL в `docs/deployment-profile.md` и `docs/service-catalog-entry.yml` (`environments.prod`).
+- [ ] Решить судьбу `gitlab-ci.example.yml` (удалить или оставить как ADR).
