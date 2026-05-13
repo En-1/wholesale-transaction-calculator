@@ -144,8 +144,13 @@ deploy_prod:
     # --force-recreate. Удаляем явно по имени; "|| true" — для первого деплоя.
     - 'docker rm -f "$CI_PROJECT_NAME" >/dev/null 2>&1 || true'
     - 'cd deploy/prod'
+    # Fallback'и для проектной инфры: раннер 10.0.3.61, nip.io даёт wildcard DNS.
+    # Любую переменную можно перебить в Settings -> CI/CD -> Variables.
+    - 'export PUBLIC_BASE_DOMAIN="${PUBLIC_BASE_DOMAIN:-10.0.3.61.nip.io}"'
+    - 'export TRAEFIK_CERT_RESOLVER="${TRAEFIK_CERT_RESOLVER:-}"'
     - 'export CI_PROJECT_NAME CI_COMMIT_SHORT_SHA PUBLIC_BASE_DOMAIN TRAEFIK_CERT_RESOLVER'
     - 'export COMPOSE_PROJECT_NAME="$CI_PROJECT_NAME"'
+    - 'echo "Deploying https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}"'
     - 'docker compose up -d --force-recreate --remove-orphans'
     - 'docker compose ps'
   environment:
