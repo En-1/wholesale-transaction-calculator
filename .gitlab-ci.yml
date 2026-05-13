@@ -164,6 +164,12 @@ observe:
   needs:
     - deploy_prod
   script:
+    - |
+      if [ -z "$PUBLIC_BASE_DOMAIN" ]; then
+        echo "PUBLIC_BASE_DOMAIN не задан — smoke-check пропущен."
+        echo "Чтобы включить smoke, задайте переменную в Settings -> CI/CD -> Variables."
+        exit 0
+      fi
     - apk add --no-cache curl
     - 'echo "Smoke check https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}"'
     - 'curl -fsS -o /dev/null "https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}" || (echo "Smoke failed" && exit 1)'
