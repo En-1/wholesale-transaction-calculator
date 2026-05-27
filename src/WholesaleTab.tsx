@@ -1,8 +1,9 @@
 /**
  * @file WholesaleTab.tsx
- * @version 18.0.0
+ * @version 19.0.0
  * 
  * --- CHANGELOG ---
+ * v19.0.0: Feature Update. Обновлена шапка (новые иконки FileUp, FileDown, Calculator, сокращены названия кнопок, затраты перенесены в шапку). Добавлен виджет PaymentScheduleWidget (Порядок расчетов) с агрегацией траншей. Удален старый блок затрат из сайдбара.
  * v18.0.0: Architecture Refactoring. Внедрены CalculatorLayout и VirtualizedTable. Добавлена кнопка "Очистить всё" с вызовом resetProfile и resetDeal. Разделен стейт на useAppStore и useWholesaleStore.
  * v16.0.0: Feature Update. Реализован импорт Массы и Суммы из Excel (exceljs). Добавлен Split Button для загрузки и скачивания шаблона. Кнопки прайсов объединены в Popover.
  * v15.1.1: Critical Bug Fix. Устранен краш (Index Out of Bounds) при поиске/фильтрации за счет синхронизации useVirtualizer с отфильтрованным массивом table.getRowModel().rows. Добавлен <colgroup> и table-fixed для жесткой фиксации ширины колонок в обход colSpan.
@@ -10,7 +11,6 @@
  * -----------------
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState, startTransition } from 'react';
-import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from 'sonner';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -58,17 +58,16 @@ import {
   EditableNumberCell,
   CalculatorLayout,
   VirtualizedTable,
+  PaymentScheduleWidget,
+  type PaymentScheduleItem
 } from './shared';
 
 import {
-  // PDF-экспорт для опта в documents.tsx пока не реализован: алиасим на XLSX,
-  // чтобы PDF-кнопки UI работали, не трогая обработчики. Полноценный PDF —
-  // задача через task-spec / speckit-plan.
-  downloadSpecificationXLSX as downloadSpecificationPDF,
-  downloadScoringXLSX as downloadScoringPDF,
-  downloadPriceListXLSX as downloadPriceListPDF,
+  downloadSpecificationPDF,
   downloadSpecificationXLSX,
+  downloadScoringPDF,
   downloadScoringXLSX,
+  downloadPriceListPDF,
   downloadPriceListXLSX,
   downloadInternalApprovalXLSX,
   downloadImportTemplateXLSX
@@ -484,7 +483,6 @@ export const WholesaleTab = memo(function WholesaleTab() {
 
     const scoringMap = new Map<string, ScoringRow[]>();
     scoring.forEach(s => {
-      // ДОБАВЛЕНО: фильтруем только ДКП
       if (s['Договор'] === 'ДКП') {
         const group = s['АналитическаяГруппа'] || s['Группа'];
         if (group) {
@@ -493,7 +491,6 @@ export const WholesaleTab = memo(function WholesaleTab() {
         }
       }
     });
-    scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
     scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
 
     // Pass 1: Calculate base values and basket sums
@@ -551,6 +548,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
         virtualRowMargin: 0,
         virtualProfitability: 0,
         scoringBase: isActive ? scoringBase : 0,
+        isPromoApplied: false,
         netProfitabilityRow: 0,
       };
     });
@@ -758,6 +756,43 @@ export const WholesaleTab = memo(function WholesaleTab() {
     };
   }, [dealCalculations, terms]);
 
+  const paymentScheduleItems = useMemo<PaymentScheduleItem[]>(() => {
+    const schedule = new Map<number, number>();
+
+    Object.values(dealCalculations).forEach(calc => {
+      if (!calc.isActive) return;
+      const term = terms.find((t: TermsRow) => t['Условия'] === calc.input.paymentTerm);
+      
+      let hasTranches = false;
+      if (term) {
+        for (let i = 1; i <= 4; i++) {
+          const shareStr = term[`Транш ${i} Доля` as keyof TermsRow];
+          const daysStr = term[`Транш ${i} Дни` as keyof TermsRow];
+          if (shareStr) {
+            const share = parsePercent(shareStr);
+            const days = parseNum(daysStr);
+            if (share > 0) {
+              hasTranches = true;
+              const amount = calc.sumDeal * share;
+              schedule.set(days, (schedule.get(days) || 0) + amount);
+            }
+          }
+        }
+      }
+
+      if (!hasTranches) {
+        schedule.set(0, (schedule.get(0) || 0) + calc.sumDeal);
+      }
+    });
+
+    const sortedDays = Array.from(schedule.keys()).sort((a, b) => a - b);
+    
+    return sortedDays.map(days => ({
+      label: days === 0 ? 'На дату отгрузки' : `Через ${days} дней`,
+      value: formatMoney(schedule.get(days)),
+    }));
+  }, [dealCalculations, terms]);
+
   // --- MODALS DATA & EXPORT ---
 
   const priceListTable = useMemo(() => {
@@ -795,7 +830,6 @@ export const WholesaleTab = memo(function WholesaleTab() {
 
     const scoringMap = new Map<string, ScoringRow[]>();
     scoring.forEach(s => {
-      // ДОБАВЛЕНО: фильтруем только ДКП
       if (s['Договор'] === 'ДКП') {
         const group = s['АналитическаяГруппа'] || s['Группа'];
         if (group) {
@@ -1455,8 +1489,8 @@ export const WholesaleTab = memo(function WholesaleTab() {
             type="button" 
             className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-900 border-r border-slate-300 bg-transparent hover:bg-slate-200/50 transition-colors"
           >
-            <Icons.Excel className="h-4 w-4 text-slate-600" /> 
-            Импорт XLSX
+            <Icons.FileUp className="h-4 w-4 text-slate-600" /> 
+            Импорт
           </button>
           
           <UiPopover
@@ -1484,15 +1518,15 @@ export const WholesaleTab = memo(function WholesaleTab() {
           type="button" 
           className="flex items-center gap-2 rounded-lg border border-slate-400 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-900 shadow-sm transition-all hover:bg-slate-100"
         >
-          <Icons.Excel className="h-4 w-4 text-slate-600" /> 
-          Экспорт расчета
+          <Icons.FileDown className="h-4 w-4 text-slate-600" /> 
+          Экспорт
         </button>
 
         <UiPopover
           label={
             <div className="flex items-center gap-2">
               <Icons.Table className="h-4 w-4 text-slate-400" /> 
-              <span className="font-semibold text-slate-700">Прайсы</span>
+              <span className="font-semibold text-slate-700">Прайс</span>
             </div>
           }
           panel={(close) => (
@@ -1515,15 +1549,52 @@ export const WholesaleTab = memo(function WholesaleTab() {
         
         <UiPopover
           label={
-            <span className="relative inline-flex items-center gap-2">
-              <Icons.User className="h-4 w-4 text-slate-500" />
-              <span className="font-semibold text-slate-700">Профиль клиента</span>
-              {(clientName || parseNum(totalShipment) > 0) && (
-                <span className="absolute -right-2 -top-1 h-2 w-2 rounded-full bg-slate-800 ring-2 ring-white"></span>
-              )}
-            </span>
+            <UiTooltip content="Профиль клиента">
+              <span className="relative flex items-center justify-center gap-2 w-32">
+                {clientName ? (
+                  <>
+                    <Icons.User className="h-4 w-4 text-slate-500 shrink-0" />
+                    <span className="truncate font-semibold text-slate-700">{clientName}</span>
+                    <span className="absolute -right-2 -top-1 h-2 w-2 rounded-full bg-slate-800 ring-2 ring-white"></span>
+                  </>
+                ) : (
+                  <span className="truncate font-semibold text-slate-700">Профиль клиента</span>
+                )}
+              </span>
+            </UiTooltip>
           }
           panel={clientProfilePanel}
+          className="flex-shrink-0"
+        />
+
+        <UiPopover
+          label={
+            <UiTooltip content="Дополнительные затраты без НДС">
+              <span className="flex items-center justify-center gap-2 w-28">
+                <Icons.Calculator className="h-4 w-4 text-slate-500 shrink-0" />
+                <span className="truncate font-semibold text-slate-700">
+                  {parseNum(deliveryCost) > 0 ? formatMoney(deliveryCost) : 'Затраты'}
+                </span>
+              </span>
+            </UiTooltip>
+          }
+          panel={
+            <div className="p-3 w-64 flex flex-col gap-2">
+              <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                Доставка за счёт компании
+              </label>
+              <div className="relative">
+                <NumberInput
+                  value={deliveryCost}
+                  onChange={setDeliveryCost}
+                  variant="currency"
+                  placeholder="0"
+                  className="bg-slate-50 pr-8"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₽</span>
+              </div>
+            </div>
+          }
           className="flex-shrink-0"
         />
       </div>
@@ -1844,44 +1915,12 @@ export const WholesaleTab = memo(function WholesaleTab() {
         isDealEmpty={totalMetrics.dealSum === 0}
       />
       <SummaryBoard totalMetrics={totalMetrics} />
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <Disclosure>
-          {({ open }) => (
-            <>
-              <DisclosureButton className="flex w-full items-center justify-between bg-white p-4 text-left transition-colors hover:bg-slate-50">
-                <div className="flex flex-col items-start">
-                  <span className="text-[12px] font-bold uppercase tracking-wider text-slate-700">
-                    Доп. затраты (без НДС)
-                  </span>
-                  <span className="mt-0.5 text-[13px] font-semibold text-slate-500 tabular-nums">
-                    {formatMoney(parseNum(deliveryCost))}
-                  </span>
-                </div>
-                <Icons.ChevronDown
-                  className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
-                />
-              </DisclosureButton>
-              <DisclosurePanel className="border-t border-slate-100 bg-white">
-                <div className="p-4">
-                  <label className="mb-1.5 block text-[11px] font-semibold text-slate-500">
-                    Доставка за счёт компании
-                  </label>
-                  <div className="relative">
-                    <NumberInput
-                      value={deliveryCost}
-                      onChange={setDeliveryCost}
-                      variant="currency"
-                      placeholder="0"
-                      className="bg-slate-50 pr-8"
-                    />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₽</span>
-                  </div>
-                </div>
-              </DisclosurePanel>
-            </>
-          )}
-        </Disclosure>
-      </div>
+      {paymentScheduleItems.length > 0 && (
+        <PaymentScheduleWidget 
+          paymentItems={paymentScheduleItems} 
+          showMetal={false} 
+        />
+      )}
     </>
   );
 

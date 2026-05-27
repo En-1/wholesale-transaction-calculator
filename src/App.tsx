@@ -1,8 +1,9 @@
 /**
  * @file App.tsx
- * @version 19.0.0
+ * @version 20.0.0
  * 
  * --- CHANGELOG ---
+ * v20.0.0: Feature Update. Добавлена вкладка "Агентский" (AgencyTab) в AppHeader и TabPanel.
  * v19.0.0: Feature Update. Добавлена вкладка "Подряд" (ContractTab) в AppHeader и TabPanel.
  * v18.0.0: Architecture Refactoring. Обновлены импорты для использования useAppStore и useWholesaleStore вместо useDealStore.
  * -----------------
@@ -21,6 +22,7 @@ import {
 } from './shared';
 import { WholesaleTab } from './WholesaleTab';
 import { ContractTab } from './ContractTab';
+import { AgencyTab } from './AgencyTab';
 import { TechTab } from './TechTab';
 
 // ==========================================
@@ -57,6 +59,17 @@ return (
             }`}
           >
              Подряд
+          </button>
+
+          <button 
+            onClick={() => setActiveTab('agency')} 
+            className={`ml-1 px-5 py-1.5 text-[14px] font-bold rounded-md transition-all duration-200 ${
+              activeTab === 'agency' 
+                ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60' 
+                : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'
+            }`}
+          >
+             Агентский
           </button>
           
           {isTechAuth && (
@@ -102,7 +115,7 @@ function TabPanel() {
   const activeTab = useAppStore((s) => s.activeTab);
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col px-4 pt-2 pb-4 lg:px-6 lg:pt-3 lg:pb-6">
-      {activeTab === 'wholesale' ? <WholesaleTab /> : activeTab === 'contract' ? <ContractTab /> : <TechTab />}
+      {activeTab === 'wholesale' ? <WholesaleTab /> : activeTab === 'contract' ? <ContractTab /> : activeTab === 'agency' ? <AgencyTab /> : <TechTab />}
     </div>
   );
 }
@@ -125,7 +138,7 @@ function HardErrorScreen() {
 // 2. DATA FETCH (REACT LAYER)
 // ==========================================
 
-async function fetchAllSheets(): Promise<void> {
+export async function fetchAllSheets(): Promise<void> {
   const setApiData = useApiStore.getState().setApiData;
   const reportApiError = useApiStore.getState().reportApiError;
   const setGlobalPaymentTerm = useWholesaleStore.getState().setGlobalPaymentTerm;

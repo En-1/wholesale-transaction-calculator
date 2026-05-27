@@ -1,8 +1,10 @@
 /**
  * @file documents.tsx
- * @version 2.1.0
+ * @version 3.1.0
  * 
  * --- CHANGELOG ---
+ * v3.1.0: Feature Update. В прайс-листе Агентский "Группа Прайс" заменена на "Группа Рарус", добавлена колонка "Итого сумма".
+ * v3.0.0: Feature Update. Добавлены функции экспорта для вкладки "Агентский" (AgencyTab).
  * v2.1.0: Feature Update. Добавлена функция downloadContractImportTemplateXLSX для генерации шаблона импорта во вкладке Подряд.
  * v2.0.0: Feature Update. Добавлены функции экспорта для вкладки "Подряд" (ContractTab).
  * v1.2.0: Feature Update. Добавлена функция downloadImportTemplateXLSX для генерации шаблона импорта.
@@ -16,6 +18,7 @@ import { saveAs } from 'file-saver';
 import { formatMoney, formatNumStr, formatScoringValue, formatPercent, type TotalMetrics } from './shared';
 import type { TableRowData } from './WholesaleTab';
 import type { ContractTableRowData } from './ContractTab';
+import type { AgencyTableRowData } from './AgencyTab';
 
 // ==========================================
 // 1. PDF CONFIGURATION & STYLES
@@ -435,9 +438,173 @@ const ContractPriceListPDF = ({ data, evalSum, clientName, clientInn }: {
 );
 
 // ==========================================
-// 3. EXPORT FUNCTIONS (WHOLESALE)
+// 2.6 PDF COMPONENTS (AGENCY)
 // ==========================================
 
+const AgencySpecificationPDF = ({ groupedData, clientName, clientInn, totals }: { 
+  groupedData: Map<string, AgencyTableRowData[]>, 
+  clientName: string, 
+  clientInn: string, 
+  totals: TotalMetrics 
+}) => (
+  <Document>
+    <Page size="A4" orientation="landscape" style={styles.page}>
+      <Text style={styles.header}>Спецификация по заказу (Агентский)</Text>
+      
+      <View style={{ marginBottom: 20 }}>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Клиент:</Text>
+          <Text style={styles.infoValue}>{clientName || '-'}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>ИНН:</Text>
+          <Text style={styles.infoValue}>{clientInn || '-'}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Дата формирования:</Text>
+          <Text style={styles.infoValue}>{new Date().toLocaleDateString('ru-RU')}</Text>
+        </View>
+      </View>
+      
+      <View style={styles.table}>
+        <View style={styles.tableHeaderRow}>
+          <Text style={[styles.colHeader, { width: '25%' }]}>Группа</Text>
+          <Text style={[styles.colHeader, { width: '15%' }]}>Условия оплаты</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Масса, г</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Потери, %</Text>
+          <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Баз. работа, руб.</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Скидка, %</Text>
+          <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Итого сумма, руб.</Text>
+        </View>
+
+        {Array.from(groupedData.entries()).map(([metal, rows]) => (
+          <React.Fragment key={metal}>
+            <Text style={styles.metalHeader}>{metal}</Text>
+            {rows.map((row, i) => {
+              const calc = row.calc;
+              const baseWorkSum = calc.avgs.avgWorkPrice * calc.massDeal;
+
+              return (
+                <View key={i} style={styles.tableRow}>
+                  <Text style={[styles.colText, { width: '25%' }]}>{row.groupName}</Text>
+                  <Text style={[styles.colText, { width: '15%' }]}>{calc.input.paymentTerm}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{Number(calc.massDeal).toFixed(2)}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(calc.lossClient * 100).toFixed(1)}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(Math.round(baseWorkSum))}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(calc.finalDiscount * 100).toFixed(1)}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%', fontWeight: 'bold' }]}>{formatNumStr(Math.round(calc.sumDeal))}</Text>
+                </View>
+              );
+            })}
+          </React.Fragment>
+        ))}
+      </View>
+
+      <View style={styles.summaryBox}>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Общая масса:</Text>
+          <Text style={styles.summaryValue}>{Number(totals.dealMass).toFixed(2)} г</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Итого к оплате:</Text>
+          <Text style={styles.summaryValue}>{formatMoneyPDF(Math.round(totals.dealSum))}</Text>
+        </View>
+      </View>
+
+      <View style={styles.signatureBox}>
+        <Text style={styles.signatureText}>С условиями согласен: ___________________ / ___________________</Text>
+        <Text style={styles.signatureText}>М.П.</Text>
+      </View>
+    </Page>
+  </Document>
+);
+
+const AgencyPriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn }: { 
+  data: any[], 
+  paymentTerm: string, 
+  evalSum: number,
+  clientName: string,
+  clientInn: string
+}) => (
+  <Document>
+    <Page size="A4" style={styles.page}>
+      <Text style={styles.header}>ПРАЙС-ЛИСТ (АГЕНТСКИЙ)</Text>
+      
+      <View style={{ marginBottom: 20 }}>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Дата формирования:</Text>
+          <Text style={styles.infoValue}>{new Date().toLocaleDateString('ru-RU')}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Клиент:</Text>
+          <Text style={styles.infoValue}>{clientName || '-'}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>ИНН:</Text>
+          <Text style={styles.infoValue}>{clientInn || '-'}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Условия оплаты:</Text>
+          <Text style={styles.infoValue}>{paymentTerm || '-'}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>База для расчета скидки:</Text>
+          <Text style={styles.infoValue}>{formatMoneyPDF(evalSum)}</Text>
+        </View>
+      </View>
+
+      <View style={styles.table}>
+        <View style={styles.tableHeaderRow}>
+          <Text style={[styles.colHeader, { width: '25%' }]}>Аналитическая Группа</Text>
+          <Text style={[styles.colHeader, { width: '20%' }]}>Группа Рарус</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Потери, %</Text>
+          <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Баз. работа</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Скидка, %</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Итог. работа</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Итого сумма</Text>
+        </View>
+        
+          {data.map((row, i) => {
+          return (
+            <View key={i} style={styles.tableRow}>
+              <Text style={[styles.colText, { width: '25%' }]}>{row.analyticalGroup}</Text>
+              <Text style={[styles.colText, { width: '20%' }]}>{row.rarusGroup}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(row.defaultLoss * 100).toFixed(1)}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(row.avgPrice)}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(row.scoringDiscount * 100).toFixed(1)}</Text>
+              <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '10%' }]}>{formatNumStr(row.finalPrice)}</Text>
+              <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '10%' }]}>{formatNumStr(row.finalSum)}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </Page>
+  </Document>
+);
+
+// ==========================================
+// 3. EXPORT FUNCTIONS (WHOLESALE)
+// ==========================================
+export const downloadSpecificationPDF = async (groupedData: Map<string, TableRowData[]>, clientName: string, clientInn: string, totals: TotalMetrics) => {
+  const blob = await pdf(<SpecificationPDF groupedData={groupedData} clientName={clientName} clientInn={clientInn} totals={totals} />).toBlob();
+  
+  const dateStr = new Date().toLocaleDateString('ru-RU').replace(/\./g, '-');
+  const safeName = clientName ? clientName.replace(/[^a-zа-я0-9\s]/gi, '').trim().replace(/\s+/g, '_') : 'Без_имени';
+  
+  saveAs(blob, `Спецификация_${safeName}_${dateStr}.pdf`);
+};
+
+export const downloadScoringPDF = async (pivotTable: any, isPromoMode?: boolean, promoPricesTable?: any[]) => {
+  const blob = await pdf(<ScoringPDF pivotTable={pivotTable} isPromoMode={isPromoMode} promoPricesTable={promoPricesTable} />).toBlob();
+  saveAs(blob, 'Scoring.pdf');
+};
+
+export const downloadPriceListPDF = async (data: any[], paymentTerm: string, evalSum: number) => {
+  const blob = await pdf(<PriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} clientName="" clientInn="" />).toBlob();
+  saveAs(blob, 'PriceList.pdf');
+};
+
+// --- XLSX GENERATORS ---
 const styleHeader = (cell: ExcelJS.Cell) => {
   cell.font = { bold: true, color: { argb: 'FF64748B' }, size: 10 };
   cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
@@ -1182,4 +1349,332 @@ export const downloadContractImportTemplateXLSX = async (rows: ContractTableRowD
 
   const buffer = await wb.xlsx.writeBuffer();
   saveAs(new Blob([buffer]), 'Шаблон_Импорта_Подряд.xlsx');
+};
+
+// ==========================================
+// 5. EXPORT FUNCTIONS (AGENCY)
+// ==========================================
+
+export const downloadAgencySpecificationPDF = async (groupedData: Map<string, AgencyTableRowData[]>, clientName: string, clientInn: string, totals: TotalMetrics) => {
+  const blob = await pdf(<AgencySpecificationPDF groupedData={groupedData} clientName={clientName} clientInn={clientInn} totals={totals} />).toBlob();
+  
+  const dateStr = new Date().toLocaleDateString('ru-RU').replace(/\./g, '-');
+  const safeName = clientName ? clientName.replace(/[^a-zа-я0-9\s]/gi, '').trim().replace(/\s+/g, '_') : 'Без_имени';
+  
+  saveAs(blob, `Спецификация_Агентский_${safeName}_${dateStr}.pdf`);
+};
+
+export const downloadAgencyPriceListPDF = async (data: any[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string) => {
+  const blob = await pdf(<AgencyPriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} clientName={clientName} clientInn={clientInn} />).toBlob();
+  saveAs(blob, 'PriceList_Agency.pdf');
+};
+
+export const downloadAgencySpecificationXLSX = async (groupedData: Map<string, AgencyTableRowData[]>, clientName: string, clientInn: string, totals: TotalMetrics) => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Спецификация Агентский');
+
+  ws.addRow(['Спецификация по заказу (Агентский)']).font = { bold: true, size: 14, color: { argb: 'FF0F172A' } };
+  ws.addRow([`Клиент: ${clientName || '-'} / ИНН: ${clientInn || '-'}`]).font = { color: { argb: 'FF64748B' } };
+  ws.addRow([]);
+
+  const headerRow = ws.addRow(['Группа', 'Условия оплаты', 'Масса, г', 'Потери, %', 'Базовая работа, руб.', 'Скидка, %', 'Итого сумма, руб.']);
+  headerRow.eachCell(styleHeader);
+
+  ws.views = [{ state: 'frozen', xSplit: 0, ySplit: 4 }];
+
+  ws.columns = [
+    { key: 'group', width: 35 },
+    { key: 'term', width: 20 },
+    { key: 'mass', width: 15 },
+    { key: 'loss', width: 15 },
+    { key: 'baseWork', width: 20 },
+    { key: 'discount', width: 15 },
+    { key: 'sum', width: 20 },
+  ];
+
+  Array.from(groupedData.entries()).forEach(([metal, rows]) => {
+    const metalRow = ws.addRow([metal]);
+    ws.mergeCells(`A${metalRow.number}:G${metalRow.number}`);
+    metalRow.getCell(1).font = { bold: true, size: 12, color: { argb: 'FF0F172A' } };
+
+    rows.forEach(row => {
+      const calc = row.calc;
+      const baseWorkSum = calc.avgs.avgWorkPrice * calc.massDeal;
+
+      const r = ws.addRow([
+        row.groupName,
+        calc.input.paymentTerm,
+        calc.massDeal,
+        calc.lossClient,
+        baseWorkSum,
+        calc.finalDiscount,
+        calc.sumDeal
+      ]);
+      
+      styleDataCell(r.getCell(1));
+      styleDataCell(r.getCell(2));
+      styleDataCell(r.getCell(3), true);
+      r.getCell(3).numFmt = '#,##0.00 "г"';
+      styleDataCell(r.getCell(4), true);
+      r.getCell(4).numFmt = '0.0%';
+      styleDataCell(r.getCell(5), true);
+      r.getCell(5).numFmt = '#,##0';
+      styleDataCell(r.getCell(6), true);
+      r.getCell(6).numFmt = '0.0%';
+      styleDataCell(r.getCell(7), true, true);
+      r.getCell(7).numFmt = '#,##0';
+    });
+  });
+
+  ws.addRow([]);
+  const sumRow = ws.addRow(['ИТОГО К ОПЛАТЕ:', '', '', '', '', '', totals.dealSum]);
+  sumRow.getCell(1).font = { bold: true };
+  
+  const totalCell = sumRow.getCell(7);
+  totalCell.font = { bold: true };
+  totalCell.alignment = { horizontal: 'right' };
+  totalCell.numFmt = '#,##0 "руб."';
+
+  ws.addRow([]);
+  ws.addRow([]);
+  ws.addRow(['С условиями согласен: ___________________ / ___________________']);
+  ws.addRow(['М.П.']);
+
+  const dateStr = new Date().toLocaleDateString('ru-RU').replace(/\./g, '-');
+  const safeName = clientName ? clientName.replace(/[^a-zа-я0-9\s]/gi, '').trim().replace(/\s+/g, '_') : 'Без_имени';
+
+  const buffer = await wb.xlsx.writeBuffer();
+  saveAs(new Blob([buffer]), `Спецификация_Агентский_${safeName}_${dateStr}.xlsx`);
+};
+
+export const downloadAgencyPriceListXLSX = async (data: any[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string) => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Прайс-лист Агентский');
+
+  ws.addRow([]);
+  const headerRow = ws.addRow(['', 'ПРАЙС-ЛИСТ (АГЕНТСКИЙ)']);
+  headerRow.getCell(2).font = { bold: true, size: 20, color: { argb: 'FF0F172A' } };
+
+  ws.addRow([]);
+
+  const dateRow = ws.addRow(['Дата формирования:', new Date().toLocaleDateString('ru-RU')]);
+  dateRow.getCell(1).font = { color: { argb: 'FF64748B' }, size: 10 };
+  dateRow.getCell(2).font = { bold: true, color: { argb: 'FF0F172A' }, size: 11 };
+
+  const clientRow = ws.addRow(['Клиент:', clientName || '-']);
+  clientRow.getCell(1).font = { color: { argb: 'FF64748B' }, size: 10 };
+  clientRow.getCell(2).font = { bold: true, color: { argb: 'FF0F172A' }, size: 11 };
+
+  const termRow = ws.addRow(['Условия оплаты:', paymentTerm || '-']);
+  termRow.getCell(1).font = { color: { argb: 'FF64748B' }, size: 10 };
+  termRow.getCell(2).font = { bold: true, color: { argb: 'FF0F172A' }, size: 11 };
+
+  const sumRow = ws.addRow(['База для расчета скидки:', evalSum]);
+  sumRow.getCell(1).font = { color: { argb: 'FF64748B' }, size: 10 };
+  const sumCell = sumRow.getCell(2);
+  sumCell.font = { bold: true, color: { argb: 'FF0F172A' }, size: 11 };
+  sumCell.numFmt = '# ##0 ₽';
+
+  ws.addRow([]);
+
+  const tableHeader = ws.addRow(['Аналитическая Группа', 'Группа Рарус', 'Потери, %', 'Базовая работа, ₽', 'Скидка, %', 'Итоговая работа, ₽', 'Итого сумма, ₽']);
+  tableHeader.eachCell(styleHeader);
+
+  ws.columns = [
+    { key: 'ag', width: 30 },
+    { key: 'rg', width: 30 },
+    { key: 'loss', width: 15 },
+    { key: 'bp', width: 20 },
+    { key: 'disc', width: 15 },
+    { key: 'fp', width: 20 },
+    { key: 'fs', width: 20 },
+  ];
+
+  data.forEach(row => {
+    const r = ws.addRow([
+      row.analyticalGroup,
+      row.rarusGroup,
+      row.defaultLoss,
+      row.avgPrice,
+      row.scoringDiscount,
+      row.finalPrice,
+      row.finalSum
+    ]);
+
+    styleDataCell(r.getCell(1));
+    styleDataCell(r.getCell(2));
+    styleDataCell(r.getCell(3), true);
+    r.getCell(3).numFmt = '0.0%';
+    styleDataCell(r.getCell(4), true);
+    r.getCell(4).numFmt = '# ##0';
+    styleDataCell(r.getCell(5), true);
+    r.getCell(5).numFmt = '0.0%';
+    styleDataCell(r.getCell(6), true, true);
+    r.getCell(6).numFmt = '# ##0';
+    styleDataCell(r.getCell(7), true, true);
+    r.getCell(7).numFmt = '# ##0';
+  });
+
+  const buffer = await wb.xlsx.writeBuffer();
+  saveAs(new Blob([buffer]), 'PriceList_Agency.xlsx');
+};
+
+export const downloadAgencyInternalApprovalXLSX = async ({ rows, client, metrics, dominantTerm, delivery }: any) => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Согласование Агентский');
+
+  ws.columns = [
+    { key: 'metal', width: 12 },
+    { key: 'group', width: 22 },
+    { key: 'term', width: 18 },
+    { key: 'loss', width: 12 },
+    { key: 'scoring', width: 12 },
+    { key: 'disc', width: 10 },
+    { key: 'mass', width: 12 },
+    { key: 'pricePerGr', width: 15 },
+    { key: 'workSum', width: 15 },
+    { key: 'sum', width: 15 },
+    { key: 'margin', width: 15 },
+    { key: 'rent', width: 18 },
+  ];
+
+  ws.mergeCells('A1:B1');
+  const leftHeader = ws.getCell('A1');
+  leftHeader.value = 'ДАННЫЕ КЛИЕНТА';
+  leftHeader.font = { bold: true, size: 12, color: { argb: 'FF475569' } };
+
+  ws.getCell('A2').value = 'Наименование:'; ws.getCell('B2').value = client.name || '-';
+  ws.getCell('A3').value = 'ИНН:'; ws.getCell('B3').value = client.inn || '-';
+
+  ws.mergeCells('K1:L1');
+  const rightHeader = ws.getCell('K1');
+  rightHeader.value = 'ФИНАНСОВЫЙ РЕЗУЛЬТАТ';
+  rightHeader.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+  rightHeader.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } }; 
+  rightHeader.alignment = { horizontal: 'center' };
+
+  const styleFinLabel = (cell: ExcelJS.Cell) => {
+    cell.font = { bold: true, size: 10, color: { argb: 'FF334155' } };
+    cell.alignment = { horizontal: 'right' };
+  };
+
+  ws.getCell('K2').value = 'Товарооборот (с НДС):'; ws.getCell('L2').value = metrics.dealSum;
+  ws.getCell('K3').value = 'Валовая маржа:'; ws.getCell('L3').value = metrics.grossMargin;
+  ws.getCell('K4').value = 'Чистая маржа:'; ws.getCell('L4').value = metrics.netMargin;
+  ws.getCell('K5').value = 'Маржинальность:'; ws.getCell('L5').value = metrics.netProfitability;
+
+  ['K2', 'K3', 'K4', 'K5'].forEach(ref => styleFinLabel(ws.getCell(ref)));
+  ['L2', 'L3', 'L4', 'L5'].forEach(ref => {
+    const cell = ws.getCell(ref);
+    cell.font = { bold: true };
+    if (ref === 'L5') cell.numFmt = '0.0%';
+    else cell.numFmt = '#,##0 "₽"';
+  });
+
+  ws.addRow([]); ws.addRow([]);
+
+  const headers = ['Металл', 'Группа', 'Условия', 'Потери клиента, %', 'Скоринг, %', 'Скидка, %', 'Масса, г', 'Работа (за грамм), ₽', 'Работа (итого), ₽', 'Сумма (с учетом металла), ₽', 'Маржа, ₽', 'Маржинальность, %'];
+  const headerRow = ws.addRow(headers);
+  headerRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: 'FF64748B' }, size: 10 };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+    cell.border = { bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+  });
+
+  rows.forEach((row: any) => {
+    const c = row.calc;
+    const workPerGram = c.massDeal > 0 ? (c.workSum / c.massDeal) : null;
+
+    const r = ws.addRow([
+      row.metal, row.groupName, c.input.paymentTerm, c.lossClient, c.scoringDiscount, 
+      c.finalDiscount, c.massDeal, workPerGram, c.workSum, c.sumDeal, c.margin, c.profitability
+    ]);
+
+    r.getCell(4).numFmt = '0.0%';
+    r.getCell(5).numFmt = '0.0%';
+    r.getCell(6).numFmt = '0.0%';
+    r.getCell(7).numFmt = '#,##0.00';
+    r.getCell(8).numFmt = workPerGram ? '#,##0' : '@';
+    r.getCell(9).numFmt = '#,##0';
+    r.getCell(10).numFmt = '#,##0';
+    r.getCell(11).numFmt = '#,##0';
+    r.getCell(12).numFmt = '0.0%';
+
+    r.eachCell((cell) => {
+      cell.border = { bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } } };
+    });
+
+    if (c.profitability < c.localLimitMargin) {
+      const textColor = 'FF991B1B';
+      let bgColor = '';
+
+      if (c.finalDiscount > c.scoringDiscount) bgColor = 'FFFECACA';
+      else bgColor = 'FFFEF3C7';
+
+      [r.getCell(11), r.getCell(12)].forEach(cell => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgColor } };
+        cell.font = { color: { argb: textColor }, bold: true };
+      });
+    }
+  });
+
+  ws.addRow([]);
+  const costHeader = ws.addRow(['ДОПОЛНИТЕЛЬНЫЕ ЗАТРАТЫ (без НДС)']);
+  costHeader.getCell(1).font = { bold: true, size: 11, color: { argb: 'FF475569' } };
+  
+  const deliveryRow = ws.addRow(['Доставка за счёт компании:', null, null, null, null, null, null, null, null, null, null, Number(delivery)]);
+  deliveryRow.getCell(12).numFmt = '#,##0 "₽"';
+  deliveryRow.getCell(12).font = { bold: true };
+
+  ws.addRow([]);
+  ws.addRow([]);
+  const commentRow = ws.addRow(['КОММЕНТАРИЙ:', null, '____________________________________________________________________________________________________']);
+  commentRow.font = { bold: true, size: 10 };
+  commentRow.getCell(3).protection = { locked: false };
+
+  await ws.protect('1234', {
+    selectLockedCells: true,
+    selectUnlockedCells: true,
+    formatCells: false,
+    insertRows: false
+  });
+
+  const dateStr = new Date().toLocaleDateString('ru-RU').replace(/\./g, '-');
+  const buffer = await wb.xlsx.writeBuffer();
+  saveAs(new Blob([buffer]), `INTERNAL_Agency_${client.name || 'Deal'}_${dateStr}.xlsx`);
+};
+
+export const downloadAgencyImportTemplateXLSX = async (rows: AgencyTableRowData[]) => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Шаблон Агентский');
+
+  const headerRow = ws.addRow(['Группа', 'Металл', 'Проба', 'Масса', 'Сумма', 'Потери, %']);
+  headerRow.eachCell(styleHeader);
+
+  ws.columns = [
+    { key: 'group', width: 35 },
+    { key: 'metal', width: 15 },
+    { key: 'purity', width: 10 },
+    { key: 'mass', width: 15 },
+    { key: 'sum', width: 15 },
+    { key: 'loss', width: 15 },
+  ];
+
+  rows.forEach(row => {
+    const parts = row.metal.split(' ');
+    const m = parts[0] || 'Золото';
+    const p = parts[1] || '585';
+    
+    const r = ws.addRow([row.groupName, m, p, '', '', '']);
+    
+    styleDataCell(r.getCell(1));
+    styleDataCell(r.getCell(2));
+    styleDataCell(r.getCell(3));
+    styleDataCell(r.getCell(4), true);
+    styleDataCell(r.getCell(5), true);
+    styleDataCell(r.getCell(6), true);
+  });
+
+  const buffer = await wb.xlsx.writeBuffer();
+  saveAs(new Blob([buffer]), 'Шаблон_Импорта_Агентский.xlsx');
 };

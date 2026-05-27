@@ -1,15 +1,15 @@
 /**
  * @file ContractTab.tsx
- * @version 19.1.0
+ * @version 20.0.0
  * 
  * --- CHANGELOG ---
+ * v20.0.0: Feature Update. Обновлена шапка (новые иконки FileUp, FileDown, Calculator, сокращены названия кнопок, затраты перенесены в шапку). Добавлен виджет PaymentScheduleWidget (Порядок расчетов) с выводом массы металла, потерь и суммы на дату отгрузки. Добавлен расчет equivalentMetalMass. Удален старый блок затрат из сайдбара.
  * v19.1.0: Feature Update. Реализован импорт Массы и Потерь из Excel (exceljs). Добавлен Split Button для загрузки и скачивания шаблона.
  * v19.0.1: QA Fix. Исправлена логика DealHealthWidget (теперь всегда использует netProfitabilityWithMetal). Поле массовых потерь переведено на Zustand (massActionLoss). Добавлена колонка "Потери" в модалку Скоринга.
  * v19.0.0: Initial Release. Реализована вкладка "Подряд" с независимым стейтом useContractStore, специфичной математикой (расчет от массы, учет потерь и стоимости металла) и измененным UI.
  * -----------------
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState, startTransition } from 'react';
-import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from 'sonner';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -55,6 +55,9 @@ import {
   EditableNumberCell,
   CalculatorLayout,
   VirtualizedTable,
+  fetchAllSheets,
+  PaymentScheduleWidget,
+  type PaymentScheduleItem
 } from './shared';
 
 import {
@@ -82,9 +85,9 @@ interface ContractCalculatorRowData {
 
 interface ContractWeightedAverage {
   avgWorkPrice: number;
-  avgCC: number; // Новое единое поле для себестоимости
-  avgLossLom: number; // Добавлено
-  avgLossChistota: number; // Добавлено
+  avgCC: number;
+  avgLossLom: number;
+  avgLossChistota: number;
 }
 
 export interface ContractCalcResult {
@@ -105,6 +108,7 @@ export interface ContractCalcResult {
   scoringDiscount: number;
   localLimitMargin: number;
   virtualProfitability: number;
+  equivalentMetalMass: number;
 }
 
 interface DominantTermData {
@@ -327,8 +331,8 @@ export const ContractTab = memo(function ContractTab() {
   calculatorRows.forEach((row) => {
     let sumWorkPriceWeighted = 0;
     let sumCCWeighted = 0;
-    let sumLossLomWeighted = 0; // Для новых потерь
-    let sumLossChistotaWeighted = 0; // Для новых потерь
+    let sumLossLomWeighted = 0;
+    let sumLossChistotaWeighted = 0;
     let sumShare = 0;
 
     row.rawRows.forEach((r) => {
@@ -336,7 +340,6 @@ export const ContractTab = memo(function ContractTab() {
       const workPrice = parseNum(r['Прайс Подряд']);
       const cc = parseNum(isNewCalc ? r['CC Подряд нов'] : r['CC Подряд old']);
       
-      // Парсим проценты потерь из новых колонок Export
       const lossLom = parsePercent(r['Потери клиенты Лом']);
       const lossChistota = parsePercent(r['Потери клиенты Чистота']);
       
@@ -382,29 +385,38 @@ export const ContractTab = memo(function ContractTab() {
     scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
 
     const baseMetal585 = parseNum(constData['Золото (585)']);
-    const lossClientLom = parsePercent(constData['Потери клиенты Лом']);
-    const lossClientChistota = parsePercent(constData['Потери клиенты Чистота']);
     const nds = parseNum(constData['НДС Россия']) || 1.2;
+    const basePurity = priceType === 'Лом' ? 585 : 999.9;
 
     // Pass 1: Calculate base values and total mass
     calculatorRows.forEach((row) => {
       const input = currentInputs[row.id] ?? defaultInput;
+      
+      const massDeal = parseNum(input.massPlan);
+      const isActive = massDeal > 0;
+      
+      if (isActive) {
+        totalEvalMass += massDeal;
+      }
+
       const avgs = weightedAverages[row.id] ?? { avgWorkPrice: 0, avgCC: 0, avgLossLom: 0, avgLossChistota: 0 };
       
       const customLoss = input.customLoss !== '' ? parseUserInputPercent(input.customLoss) : null;
       
-      // Раньше здесь использовались константы lossClientLom/Chistota из constData
-      // ТЕПЕРЬ: используем средневзвешенное значение потерь из Export для этой группы
       const lossClient = customLoss !== null 
         ? customLoss 
         : (priceType === 'Лом' ? avgs.avgLossLom : avgs.avgLossChistota);
 
+      const rowPurity = parseNum(row.rawRows[0]?.['Проба']) || 585;
+      const safeLoss = lossClient >= 1 ? 0.9999 : lossClient;
+      const equivalentMetalMass = isActive ? (massDeal / (1 - safeLoss)) * (rowPurity / basePurity) : 0;
+
       calcResults[row.id] = {
         input,
-        isActive: parseNum(input.massPlan) > 0,
-        massDeal: parseNum(input.massPlan),
+        isActive,
+        massDeal,
         avgs,
-        baseMetal: baseMetal585 * ((parseNum(row.rawRows[0]?.['Проба']) || 585) / 585),
+        baseMetal: baseMetal585 * (rowPurity / 585),
         lossClient,
         sumDeal: 0,
         ccDeal: 0,
@@ -417,6 +429,7 @@ export const ContractTab = memo(function ContractTab() {
         scoringDiscount: 0,
         localLimitMargin: 0,
         virtualProfitability: 0,
+        equivalentMetalMass,
       };
     });
 
@@ -429,11 +442,7 @@ export const ContractTab = memo(function ContractTab() {
       let localLimitMargin = 0;
       
       if (groupScoring.length > 0) {
-        // Ищем первый подходящий порог (масса должна быть >= порога)
         matchedTier = groupScoring.find((s: ScoringRow) => totalEvalMass >= parseNum(s['Сумма']));
-        
-        // Для лимита маржи оставляем логику: если масса меньше минимального порога, 
-        // ориентируемся на требования самого первого уровня (groupScoring[groupScoring.length - 1])
         const limitTier = matchedTier || groupScoring[groupScoring.length - 1];
         localLimitMargin = parsePercent(limitTier['Маржа Граничная Группа']);
       }
@@ -445,7 +454,6 @@ export const ContractTab = memo(function ContractTab() {
         const share = parseNum(rawRow['Доля ДКП']);
         let s1Discount = 0;
         
-        // Скидка применяется ТОЛЬКО если найден подходящий порог (matchedTier)
         if (matchedTier) {
           s1Discount = parsePercent(matchedTier['Скидка %'] ?? matchedTier['Скидка']);
         }
@@ -470,8 +478,6 @@ export const ContractTab = memo(function ContractTab() {
       const metalRevenue = res.massDeal * res.lossClient * res.baseMetal;
       const revenue = workRevenue + metalRevenue;
 
-      const workCost = res.avgs.avgWorkCC * res.massDeal;
-      const metalCost = res.massDeal * res.avgs.avgLossCC * res.baseMetal;
       const cost = res.avgs.avgCC * res.massDeal;
 
       const margin = revenue - cost;
@@ -523,6 +529,7 @@ export const ContractTab = memo(function ContractTab() {
     let totalVirtualRevenueWithMetal = 0;
     let totalVirtualMarginRaw = 0;
     let totalLossMass = 0;
+    let totalEqMass = 0;
 
     Object.values(dealCalculations).forEach((res) => {
       if (res.isActive) {
@@ -530,6 +537,7 @@ export const ContractTab = memo(function ContractTab() {
         totalRevenue += res.revenue;
         totalGrossMargin += res.margin;
         totalMass += res.massDeal;
+        totalEqMass += res.equivalentMetalMass;
         totalRevenueWithMetal += res.revenue + (res.massDeal * res.baseMetal);
         
         const virtualWorkRevenue = parseNum(constData['НДС Россия']) > 0 ? (res.avgs.avgWorkPrice * res.massDeal * (1 - res.scoringDiscount)) / parseNum(constData['НДС Россия']) : 0;
@@ -543,7 +551,6 @@ export const ContractTab = memo(function ContractTab() {
 
     const delivery = parseNum(deliveryCost);
     
-    // Маржинальность всегда с учетом металла
     const grossProfitability = totalRevenueWithMetal > 0 ? totalGrossMargin / totalRevenueWithMetal : 0;
     const netMargin = totalGrossMargin - delivery;
     const netProfitability = totalRevenueWithMetal > 0 ? netMargin / totalRevenueWithMetal : 0;
@@ -564,22 +571,66 @@ export const ContractTab = memo(function ContractTab() {
       netProfitabilityWithMetal,
       virtualProfitability,
       avgLoss,
+      equivalentMetalMass: totalEqMass,
     };
   }, [dealCalculations, deliveryCost, marginWithMetal, constData]);
 
   const dominantTermData = useMemo<DominantTermData>(() => {
-    // Ищем строку, очищая значения от лишних пробелов для надежности
     const termObj = terms.find((t: TermsRow) => 
       t['Договор']?.trim() === 'Подряд' && 
       t['Условия']?.trim() === '1.Предоплата'
     );
 
     return {
-      // Извлекаем значения лимита и цели
       limitMargin: termObj ? parsePercent(termObj['Маржа Граничная Усл']) : 0,
       targetMargin: termObj ? parsePercent(termObj['Маржа Целевая Усл']) : 0,
     };
   }, [terms]);
+
+  const paymentScheduleItems = useMemo<PaymentScheduleItem[]>(() => {
+    if (totalMetrics.dealSum === 0) return [];
+    
+    return [
+      {
+        label: 'На дату отгрузки',
+        value: formatMoney(totalMetrics.dealSum),
+      }
+    ];
+  }, [totalMetrics.dealSum]);
+
+  const contractMetalItems = useMemo<PaymentScheduleItem[]>(() => {
+    if (totalMetrics.dealSum === 0) return [];
+    return [
+      {
+        label: 'На дату заказа',
+        value: `${formatNumStr(totalMetrics.equivalentMetalMass)} г`,
+      }
+    ];
+  }, [totalMetrics.equivalentMetalMass, totalMetrics.dealSum]);
+
+  const paymentScheduleTopContent = useMemo(() => {
+    if (totalMetrics.dealSum === 0) return null;
+    return (
+      <div className="flex flex-col gap-3">
+        <div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Масса металла ({priceType})
+          </p>
+          <p className="text-lg font-bold tracking-tight text-slate-900">
+            {formatNumStr(totalMetrics.equivalentMetalMass)} г
+          </p>
+        </div>
+        <div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Средние потери
+          </p>
+          <p className="text-lg font-bold tracking-tight text-slate-900">
+            {formatPercent(totalMetrics.avgLoss)}
+          </p>
+        </div>
+      </div>
+    );
+  }, [totalMetrics.equivalentMetalMass, totalMetrics.avgLoss, priceType, totalMetrics.dealSum]);
 
   // --- MODALS DATA & EXPORT ---
 
@@ -658,7 +709,6 @@ export const ContractTab = memo(function ContractTab() {
     const contractScoring = scoring.filter(s => s['Договор'] === 'Подряд');
     const rawTiers = Array.from(new Set(contractScoring.map(s => parseNum(s['Сумма'])))).sort((a, b) => a - b);
     
-    // Форматирование для вывода 0,5кг вместо 500г
     const formatShort = (num: number) => {
       if (num >= 100 && num < 1000) {
         return (num / 1000).toString().replace('.', ',') + 'кг';
@@ -670,7 +720,6 @@ export const ContractTab = memo(function ContractTab() {
       const next = rawTiers[i + 1];
       let label = '';
       
-      // Теперь всегда выводим диапазон "ОТ - ДО"
       if (next) {
         label = `${formatShort(tier)} - ${formatShort(next)}`;
       } else {
@@ -835,7 +884,6 @@ export const ContractTab = memo(function ContractTab() {
         const metal = row.getCell(2).text?.trim() || 'Золото';
         const purity = row.getCell(3).text?.trim() || '585';
         const mass = extractNumberFromCell(row.getCell(4));
-        // Колонка 5 (Сумма) игнорируется
         
         const lossCell = row.getCell(6);
         let customLoss = '';
@@ -1137,7 +1185,12 @@ export const ContractTab = memo(function ContractTab() {
         setGlobalMass('');
         setMassActionLoss('');
       });
-      toast.success('Сделка полностью очищена');
+      
+      toast.promise(fetchAllSheets(), {
+        loading: 'Очистка сделки и обновление справочников...',
+        success: 'Сделка очищена, справочники обновлены',
+        error: 'Сделка очищена, но справочники не удалось обновить (ошибка сети)'
+      });
     }
   }, [table, setMassActionLoss]);
 
@@ -1190,8 +1243,8 @@ export const ContractTab = memo(function ContractTab() {
             type="button" 
             className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-900 border-r border-slate-300 bg-transparent hover:bg-slate-200/50 transition-colors"
           >
-            <Icons.Excel className="h-4 w-4 text-slate-600" /> 
-            Импорт XLSX
+            <Icons.FileUp className="h-4 w-4 text-slate-600" /> 
+            Импорт
           </button>
           
           <UiPopover
@@ -1219,15 +1272,15 @@ export const ContractTab = memo(function ContractTab() {
           type="button" 
           className="flex items-center gap-2 rounded-lg border border-slate-400 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-900 shadow-sm transition-all hover:bg-slate-100"
         >
-          <Icons.Excel className="h-4 w-4 text-slate-600" /> 
-          Экспорт расчета
+          <Icons.FileDown className="h-4 w-4 text-slate-600" /> 
+          Экспорт
         </button>
 
         <UiPopover
           label={
             <div className="flex items-center gap-2">
               <Icons.Table className="h-4 w-4 text-slate-400" /> 
-              <span className="font-semibold text-slate-700">Прайсы</span>
+              <span className="font-semibold text-slate-700">Прайс</span>
             </div>
           }
           panel={(close) => (
@@ -1250,15 +1303,52 @@ export const ContractTab = memo(function ContractTab() {
         
         <UiPopover
           label={
-            <span className="relative inline-flex items-center gap-2">
-              <Icons.User className="h-4 w-4 text-slate-500" />
-              <span className="font-semibold text-slate-700">Профиль клиента</span>
-              {(clientName || parseNum(historyMass) > 0) && (
-                <span className="absolute -right-2 -top-1 h-2 w-2 rounded-full bg-slate-800 ring-2 ring-white"></span>
-              )}
-            </span>
+            <UiTooltip content="Профиль клиента">
+              <span className="relative flex items-center justify-center gap-2 w-32">
+                {clientName ? (
+                  <>
+                    <Icons.User className="h-4 w-4 text-slate-500 shrink-0" />
+                    <span className="truncate font-semibold text-slate-700">{clientName}</span>
+                    <span className="absolute -right-2 -top-1 h-2 w-2 rounded-full bg-slate-800 ring-2 ring-white"></span>
+                  </>
+                ) : (
+                  <span className="truncate font-semibold text-slate-700">Профиль клиента</span>
+                )}
+              </span>
+            </UiTooltip>
           }
           panel={clientProfilePanel}
+          className="flex-shrink-0"
+        />
+
+        <UiPopover
+          label={
+            <UiTooltip content="Дополнительные затраты без НДС">
+              <span className="flex items-center justify-center gap-2 w-28">
+                <Icons.Calculator className="h-4 w-4 text-slate-500 shrink-0" />
+                <span className="truncate font-semibold text-slate-700">
+                  {parseNum(deliveryCost) > 0 ? formatMoney(deliveryCost) : 'Затраты'}
+                </span>
+              </span>
+            </UiTooltip>
+          }
+          panel={
+            <div className="p-3 w-64 flex flex-col gap-2">
+              <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                Доставка за счёт компании
+              </label>
+              <div className="relative">
+                <NumberInput
+                  value={deliveryCost}
+                  onChange={setDeliveryCost}
+                  variant="currency"
+                  placeholder="0"
+                  className="bg-slate-50 pr-8"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₽</span>
+              </div>
+            </div>
+          }
           className="flex-shrink-0"
         />
       </div>
@@ -1577,44 +1667,14 @@ export const ContractTab = memo(function ContractTab() {
         isDealEmpty={totalMetrics.dealSum === 0}
       />
       <SummaryBoard totalMetrics={totalMetrics} />
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <Disclosure>
-          {({ open }) => (
-            <>
-              <DisclosureButton className="flex w-full items-center justify-between bg-white p-4 text-left transition-colors hover:bg-slate-50">
-                <div className="flex flex-col items-start">
-                  <span className="text-[12px] font-bold uppercase tracking-wider text-slate-700">
-                    Доп. затраты (без НДС)
-                  </span>
-                  <span className="mt-0.5 text-[13px] font-semibold text-slate-500 tabular-nums">
-                    {formatMoney(parseNum(deliveryCost))}
-                  </span>
-                </div>
-                <Icons.ChevronDown
-                  className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
-                />
-              </DisclosureButton>
-              <DisclosurePanel className="border-t border-slate-100 bg-white">
-                <div className="p-4">
-                  <label className="mb-1.5 block text-[11px] font-semibold text-slate-500">
-                    Доставка за счёт компании
-                  </label>
-                  <div className="relative">
-                    <NumberInput
-                      value={deliveryCost}
-                      onChange={setDeliveryCost}
-                      variant="currency"
-                      placeholder="0"
-                      className="bg-slate-50 pr-8"
-                    />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₽</span>
-                  </div>
-                </div>
-              </DisclosurePanel>
-            </>
-          )}
-        </Disclosure>
-      </div>
+      {(paymentScheduleItems.length > 0 || contractMetalItems.length > 0) && (
+        <PaymentScheduleWidget 
+          paymentItems={paymentScheduleItems}
+          metalItems={contractMetalItems}
+          avgLoss={totalMetrics.avgLoss}
+          showMetal={true}
+        />
+      )}
     </>
   );
 
