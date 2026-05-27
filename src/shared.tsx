@@ -1,8 +1,11 @@
 /**
  * @file shared.tsx
- * @version 19.0.1
+ * @version 21.0.0
  * 
  * --- CHANGELOG ---
+ * v21.0.0: Feature Update. Добавлены иконки FileUp, FileDown, Calculator. Обновлен интерфейс TermsRow (добавлены транши). Из SummaryBoard удалены потери и масса. Создан виджет PaymentScheduleWidget.
+ * v20.0.1: QA Fix. Исправлено деление на ноль (Infinity/NaN) в useAgencyStore при 100% потерях (lossClient >= 1).
+ * v20.0.0: Feature Update. Добавлен useAgencyStore для вкладки Агентский. Обновлен ExportRow (добавлены Прайс Агентский, Потери Агентский). Обновлен SummaryBoard для вывода Эквивалентной массы металла.
  * v19.0.1: QA Fix. Добавлено поле netProfitabilityWithMetal в TotalMetrics для корректной работы виджета здоровья. Добавлено massActionLoss в useContractStore для персистентности поля массовых потерь.
  * v19.0.0: Feature Update. Добавлен useContractStore для вкладки Подряд. Обновлены интерфейсы ExportRow, TermsRow, ScoringRow (добавлено поле Договор). Обновлен SummaryBoard для вывода средних потерь.
  * v18.0.1: QA Fix. Вынос {modals} из flex-сетки в CalculatorLayout для строгого соответствия архитектуре.
@@ -74,10 +77,13 @@ export interface ExportRow {
   'Работа СС нов'?: string;
   'Потери СС old'?: string;
   'Работа СС old'?: string;
-  'CC Подряд нов'?: string; // Добавлено
-  'CC Подряд old'?: string; // Добавлено
-  'Потери клиенты Лом'?: string; // Добавлено
-  'Потери клиенты Чистота'?: string; // Добавлено
+  'CC Подряд нов'?: string;
+  'CC Подряд old'?: string;
+  'Потери клиенты Лом'?: string;
+  'Потери клиенты Чистота'?: string;
+  'Прайс Агентский'?: string;
+  'Потери Агентский Чистота'?: string;
+  'Потери Агентский Лом'?: string;
   [key: string]: string | undefined;
 }
 
@@ -88,6 +94,14 @@ export interface TermsRow {
   НаценкаСС?: string;
   'Маржа Граничная Усл'?: string;
   'Маржа Целевая Усл'?: string;
+  'Транш 1 Доля'?: string;
+  'Транш 1 Дни'?: string;
+  'Транш 2 Доля'?: string;
+  'Транш 2 Дни'?: string;
+  'Транш 3 Доля'?: string;
+  'Транш 3 Дни'?: string;
+  'Транш 4 Доля'?: string;
+  'Транш 4 Дни'?: string;
   USE?: string;
   [key: string]: string | undefined;
 }
@@ -145,6 +159,13 @@ export interface ContractRowInputState {
   customLoss: string;
 }
 
+export interface AgencyRowInputState {
+  paymentTerm: string;
+  massPlan: string;
+  manualDiscount: string;
+  customLoss: string;
+}
+
 export type DealGrouping =
   | 'Аналитическая группа'
   | 'Прайсовая группа'
@@ -162,6 +183,7 @@ export interface TotalMetrics {
   netProfitabilityWithMetal?: number;
   virtualProfitability: number;
   avgLoss?: number;
+  equivalentMetalMass?: number;
 }
 
 // ==========================================
@@ -307,6 +329,23 @@ export const Icons: Record<string, FC<{ className?: string }>> = {
   ),
   Excel: ({ className }) => (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+  ),
+  FileUp: (props: React.SVGProps<SVGSVGElement>) => (
+    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+    </svg>
+  ),
+  FileDown: (props: React.SVGProps<SVGSVGElement>) => (
+    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+    </svg>
+  ),
+  Calculator: (props: React.SVGProps<SVGSVGElement>) => (
+    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" {...props}>
+      <rect x="4" y="3" width="16" height="18" rx="2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="8" y="7" width="8" height="3" rx="1" strokeLinecap="round" strokeLinejoin="round" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01M16 17h.01" />
+    </svg>
   ),
   Lock: ({ className }) => (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
@@ -834,60 +873,134 @@ export const DealHealthWidget = memo(function DealHealthWidget({
 
 export function SummaryBoard({ totalMetrics }: { totalMetrics: TotalMetrics }) {
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#eaeff5] p-5 shadow-md">
-      <h3 className="mb-4 border-b border-slate-300 pb-2 text-[14px] font-bold uppercase tracking-wider text-slate-800">
+    <div className="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
+      {/* Заголовок равен 16px с полосой внизу */}
+      <h3 className="mb-3 border-b border-slate-200 pb-2 text-[16px] font-bold uppercase tracking-wider text-slate-800">
         Финансовый результат
       </h3>
-      <div className="relative z-10 space-y-4">
-        <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Товарооборот (с НДС)
-          </p>
-          <div className="flex items-baseline gap-2">
-            <p className="text-2xl font-bold tracking-tight text-slate-900">
+      <div className="flex flex-col gap-3">
+        
+        <div className="flex items-end justify-between">
+          <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">
+            Товарооборот
+          </span>
+          <div className="text-right">
+            <span className="text-[17px] font-bold tracking-tight text-slate-900 leading-none">
               {formatMoney(totalMetrics.dealSum)}
-            </p>
-            <p className="text-xs font-medium text-slate-500 tabular-nums">
+            </span>
+            <span className="ml-1 text-[11px] font-medium text-slate-500 tabular-nums">
               ({formatNumStr(totalMetrics.dealMass)} г)
-            </p>
+            </span>
           </div>
         </div>
+
+        <div className="h-px w-full bg-slate-200" />
         
-        {totalMetrics.avgLoss !== undefined && (
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Средние потери: {formatPercent(totalMetrics.avgLoss)}
-            </p>
+        <div className="flex items-end justify-between">
+          <span className="text-[12px] font-semibold uppercase tracking-wider text-emerald-700">
+            Валовая маржа
+          </span>
+          <div className="text-right leading-none">
+            <span className="text-base font-bold text-emerald-600">
+              {formatMoney(totalMetrics.grossMargin)}
+            </span>
+            {/* Процент в скобках */}
+            <span className="ml-1 text-[11px] font-bold text-emerald-600/70">
+              ({formatPercent(totalMetrics.grossProfitability)})
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-end justify-between">
+          <span className="text-[12px] font-semibold uppercase tracking-wider text-emerald-700">
+            Чистая маржа
+          </span>
+          <div className="text-right leading-none">
+            <span className="text-base font-bold text-emerald-600">
+              {formatMoney(totalMetrics.netMargin)}
+            </span>
+            {/* Процент в скобках */}
+            <span className="ml-1 text-[11px] font-bold text-emerald-600/70">
+              ({formatPercent(totalMetrics.netProfitability)})
+            </span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+export interface PaymentScheduleItem {
+  label: string;
+  value: ReactNode;
+  isHighlight?: boolean;
+}
+
+export function PaymentScheduleWidget({
+  paymentItems,
+  metalItems = [],
+  avgLoss = 0,
+  showMetal = false,
+}: {
+  paymentItems: PaymentScheduleItem[];
+  metalItems?: PaymentScheduleItem[];
+  avgLoss?: number;
+  showMetal?: boolean;
+}) {
+  return (
+    <div className="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
+      <h3 className="mb-3 text-[16px] font-bold uppercase tracking-wider text-slate-800">
+        Порядок расчетов
+      </h3>
+      
+      <div className="flex flex-col gap-3">
+        
+        {/* --- БЛОК 1: ОПЛАТА (Белая карточка "счет") --- */}
+        {paymentItems.length > 0 && (
+          <div className="flex flex-col gap-2.5 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 pb-1.5 border-b border-slate-100">
+              Оплата
+            </div>
+            {paymentItems.map((item, idx) => (
+              <div key={idx} className="flex items-end justify-between gap-4">
+                <span className={`text-[11px] font-semibold uppercase tracking-wider leading-tight w-1/2 ${item.isHighlight ? 'text-emerald-700' : 'text-slate-500'}`}>
+                  {item.label}
+                </span>
+                <span className={`text-[15px] font-bold tracking-tight text-right w-1/2 ${item.isHighlight ? 'text-emerald-600' : 'text-slate-900'}`}>
+                  {item.value}
+                </span>
+              </div>
+            ))}
           </div>
         )}
 
-        <div className="h-px w-full bg-slate-300" />
-        <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
-            Валовая маржа
-          </p>
-          <div className="flex items-baseline gap-2">
-            <p className="text-xl font-bold tracking-tight text-emerald-600">
-              {formatMoney(totalMetrics.grossMargin)}
-            </p>
-            <p className="text-xs font-medium text-emerald-600/80">
-              ({formatPercent(totalMetrics.grossProfitability)})
-            </p>
+        {/* --- БЛОК 2: МЕТАЛЛ (Затемненная карточка "масса") --- */}
+        {showMetal && metalItems.length > 0 && (
+          <div className="flex flex-col gap-2.5 rounded-lg border border-slate-200/80 bg-slate-200/50 p-3">
+            <div className="flex items-center justify-between border-b border-slate-300/60 pb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Металл
+              </span>
+              {avgLoss > 0 && (
+                <span className="text-[11px] font-medium text-slate-500 normal-case">
+                  (потери <span className="text-[13px] font-bold text-slate-700">{formatPercent(avgLoss)}</span>)
+                </span>
+              )}
+            </div>
+            {metalItems.map((item, idx) => (
+              <div key={idx} className="flex items-end justify-between gap-4">
+                <span className="text-[11px] font-semibold uppercase tracking-wider leading-tight w-1/2 text-slate-500">
+                  {item.label}
+                </span>
+                <span className="text-[15px] font-bold tracking-tight text-right w-1/2 text-slate-700">
+                  {item.value}
+                </span>
+              </div>
+            ))}
           </div>
-        </div>
-        <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
-            Чистая маржа
-          </p>
-          <div className="flex items-baseline gap-2">
-            <p className="text-xl font-bold tracking-tight text-emerald-600">
-              {formatMoney(totalMetrics.netMargin)}
-            </p>
-            <p className="text-xs font-medium text-emerald-600/80">
-              ({formatPercent(totalMetrics.netProfitability)})
-            </p>
-          </div>
-        </div>
+        )}
+        
       </div>
     </div>
   );
@@ -1106,12 +1219,12 @@ export const useApiStore = create<ApiStoreState>()(
 // ==========================================
 
 interface AppStoreState {
-  activeTab: 'wholesale' | 'contract' | 'tech';
+  activeTab: 'wholesale' | 'contract' | 'agency' | 'tech';
   isTechAuth: boolean;
   clientName: string;
   clientInn: string;
   
-  setActiveTab: (tab: 'wholesale' | 'contract' | 'tech') => void;
+  setActiveTab: (tab: 'wholesale' | 'contract' | 'agency' | 'tech') => void;
   setIsTechAuth: (value: boolean) => void;
   setClientName: (v: string) => void;
   setClientInn: (v: string) => void;
@@ -1412,14 +1525,11 @@ export const useContractStore = create<ContractStoreState>()(
       future: [],
 
       setPriceType: (v) => set((state) => {
-        // Создаем копию текущих вводов строк
         const nextInputs = { ...state.contractRowInputs };
-        
-        // Очищаем ручные потери для каждой строки
         Object.keys(nextInputs).forEach(id => {
           nextInputs[id] = {
             ...nextInputs[id],
-            customLoss: '' // Сброс к значению по умолчанию
+            customLoss: ''
           };
         });
 
@@ -1586,6 +1696,242 @@ export const useContractStore = create<ContractStoreState>()(
 );
 
 // ==========================================
+// 9.6 ZUSTAND: useAgencyStore (Agency Deal Data)
+// ==========================================
+
+interface AgencyStoreState {
+  priceType: 'Лом' | 'Чистота';
+  goldPrice: string;
+  grouping: DealGrouping;
+  selectedMetals: string[];
+  deliveryCost: string;
+  globalPaymentTerm: string;
+  massActionType: 'margin' | 'discount' | 'price';
+  massActionValue: string;
+  massActionLoss: string;
+  hideEmpty: boolean;
+  
+  agencyRowInputs: Record<string, AgencyRowInputState>;
+  past: Record<string, AgencyRowInputState>[];
+  future: Record<string, AgencyRowInputState>[];
+
+  setPriceType: (v: 'Лом' | 'Чистота') => void;
+  setGoldPrice: (v: string) => void;
+  setGrouping: (g: DealGrouping) => void;
+  setSelectedMetals: (metals: string[]) => void;
+  setDeliveryCost: (v: string) => void;
+  setGlobalPaymentTerm: (term: string) => void;
+  setMassActionType: (type: 'margin' | 'discount' | 'price') => void;
+  setMassActionValue: (val: string) => void;
+  setMassActionLoss: (val: string) => void;
+  setHideEmpty: (v: boolean) => void;
+  
+  setAgencyRowInputs: (inputs: Record<string, AgencyRowInputState>) => void;
+  setAgencyRowInput: (id: string, input: AgencyRowInputState) => void;
+  
+  resetDeal: () => void;
+  resetFilters: () => void;
+  applyMassAction: (visibleRowIds: string[], dealCalculations: Record<string, any>, constData: ConstDict) => void;
+  applyGlobalMass: (visibleRowIds: string[], mass: string) => void;
+  applyGlobalLoss: (visibleRowIds: string[], loss: string) => void;
+
+  pushHistory: () => void;
+  undo: () => void;
+  redo: () => void;
+}
+
+const calculateGoldPrice = (type: 'Лом' | 'Чистота') => {
+  const constData = useApiStore.getState().const.parsed;
+  const gold585 = parseNum(constData['Золото (585)']);
+  const nds = parseNum(constData['НДС Россия']) || 1.2;
+  if (gold585 === 0) return '';
+  if (type === 'Лом') return String(gold585 * nds);
+  return String((gold585 * nds / 585) * 999.9);
+};
+
+export const useAgencyStore = create<AgencyStoreState>()(
+  persist(
+    (set) => ({
+      priceType: 'Лом',
+      goldPrice: '',
+      grouping: 'Группа Рарус',
+      selectedMetals: ['Золото 585'],
+      deliveryCost: '',
+      globalPaymentTerm: '',
+      massActionType: 'discount',
+      massActionValue: '',
+      massActionLoss: '',
+      hideEmpty: false,
+      agencyRowInputs: {},
+      past: [],
+      future: [],
+
+      setPriceType: (v) => set((state) => {
+        const nextInputs = { ...state.agencyRowInputs };
+        Object.keys(nextInputs).forEach(id => {
+          nextInputs[id] = { ...nextInputs[id], customLoss: '' };
+        });
+        return { 
+          priceType: v, 
+          goldPrice: calculateGoldPrice(v),
+          agencyRowInputs: nextInputs 
+        };
+      }),
+      setGoldPrice: (v) => set({ goldPrice: v }),
+      setGrouping: (grouping) => set({ grouping }),
+      setSelectedMetals: (selectedMetals) => set({ selectedMetals }),
+      setDeliveryCost: (v) => set({ deliveryCost: v }),
+      setGlobalPaymentTerm: (term) => set({ globalPaymentTerm: term }),
+      setMassActionType: (v) => set({ massActionType: v }),
+      setMassActionValue: (v) => set({ massActionValue: v }),
+      setMassActionLoss: (v) => set({ massActionLoss: v }),
+      setHideEmpty: (v) => set({ hideEmpty: v }),
+      
+      setAgencyRowInputs: (inputs) => set({ agencyRowInputs: inputs }),
+      setAgencyRowInput: (id, input) => set((s) => ({ agencyRowInputs: { ...s.agencyRowInputs, [id]: input } })),
+
+      resetDeal: () => set({
+        agencyRowInputs: {},
+        deliveryCost: '',
+        past: [],
+        future: [],
+        priceType: 'Лом',
+        goldPrice: calculateGoldPrice('Лом'),
+        selectedMetals: ['Золото 585'],
+        globalPaymentTerm: '',
+        massActionType: 'discount',
+        massActionValue: '',
+        massActionLoss: '',
+        hideEmpty: false,
+      }),
+
+      resetFilters: () => set((state) => {
+        const nextInputs = { ...state.agencyRowInputs };
+        Object.keys(nextInputs).forEach(id => {
+          nextInputs[id] = {
+            ...nextInputs[id],
+            manualDiscount: '',
+            customLoss: '',
+            paymentTerm: state.globalPaymentTerm
+          };
+        });
+
+        return {
+          priceType: 'Лом',
+          goldPrice: calculateGoldPrice('Лом'),
+          selectedMetals: ['Золото 585'],
+          massActionType: 'discount',
+          massActionValue: '',
+          massActionLoss: '',
+          hideEmpty: false,
+          agencyRowInputs: nextInputs,
+        };
+      }),
+
+      applyMassAction: (visibleRowIds, dealCalculations, constData) => set((state) => {
+        const val = parseNum(state.massActionValue);
+        if (val === 0 && state.massActionType !== 'discount') return state;
+
+        const nextInputs = { ...state.agencyRowInputs };
+
+        visibleRowIds.forEach(id => {
+          const calc = dealCalculations[id];
+          if (!calc || !calc.isActive) return;
+
+          let newDiscount = 0;
+          if (state.massActionType === 'discount') {
+            newDiscount = parseUserInputPercent(state.massActionValue);
+          } else if (state.massActionType === 'price') {
+            const targetPrice = val;
+            const basePrice = calc.avgs.avgWorkPrice;
+            if (basePrice > 0) {
+              newDiscount = 1 - (targetPrice / basePrice);
+            }
+          } else if (state.massActionType === 'margin') {
+            const targetMargin = Math.min(parseUserInputPercent(state.massActionValue), 0.99);
+            const C = calc.cost;
+            const Rw = calc.avgs.avgWorkPrice * calc.massDeal * (1 + calc.markupPrice) / parseNum(constData['НДС Россия']);
+            
+            const safeLoss = calc.lossClient >= 1 ? 0.9999 : calc.lossClient;
+            const Rm = calc.metalPrice / (1 - safeLoss) * calc.massDeal * (1 + calc.markupPrice) / parseNum(constData['НДС Россия']);
+            const T = targetMargin;
+
+            if (Rw > 0) {
+              newDiscount = 1 - (C - Rm * (1 - T)) / (Rw * (1 - T));
+            }
+          }
+
+          newDiscount = Math.max(0, Math.min(newDiscount, 1));
+          const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', customLoss: '' };
+          nextInputs[id] = { ...currentInput, manualDiscount: (newDiscount * 100).toFixed(2) };
+        });
+
+        return {
+          past: [...state.past, state.agencyRowInputs].slice(-50),
+          future: [],
+          agencyRowInputs: nextInputs
+        };
+      }),
+
+      applyGlobalMass: (visibleRowIds, mass) => set((state) => {
+        const nextInputs = { ...state.agencyRowInputs };
+        visibleRowIds.forEach(id => {
+          const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', customLoss: '' };
+          nextInputs[id] = { ...currentInput, massPlan: mass };
+        });
+        return {
+          past: [...state.past, state.agencyRowInputs].slice(-50),
+          future: [],
+          agencyRowInputs: nextInputs
+        };
+      }),
+
+      applyGlobalLoss: (visibleRowIds, loss) => set((state) => {
+        const nextInputs = { ...state.agencyRowInputs };
+        visibleRowIds.forEach(id => {
+          const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', customLoss: '' };
+          nextInputs[id] = { ...currentInput, customLoss: loss };
+        });
+        return {
+          past: [...state.past, state.agencyRowInputs].slice(-50),
+          future: [],
+          agencyRowInputs: nextInputs
+        };
+      }),
+
+      pushHistory: () => set((s) => ({
+        past: [...s.past, s.agencyRowInputs].slice(-50),
+        future: []
+      })),
+      
+      undo: () => set((s) => {
+        if (s.past.length === 0) return s;
+        const prev = s.past[s.past.length - 1];
+        return {
+          past: s.past.slice(0, -1),
+          future: [s.agencyRowInputs, ...s.future],
+          agencyRowInputs: prev
+        };
+      }),
+      
+      redo: () => set((s) => {
+        if (s.future.length === 0) return s;
+        const next = s.future[0];
+        return {
+          past: [...s.past, s.agencyRowInputs],
+          future: s.future.slice(1),
+          agencyRowInputs: next
+        };
+      }),
+    }),
+    {
+      name: 'agency-deal-cache',
+      version: 1,
+    }
+  )
+);
+
+// ==========================================
 // 10. GLOBAL CONFIRM DIALOG
 // ==========================================
 
@@ -1727,7 +2073,8 @@ export function parsePercent(val: unknown): number {
   const str = String(val).replace(/\s/g, '').replace(',', '.');
   const num = parseFloat(str);
   if (Number.isNaN(num)) return 0;
-  return str.includes('%') || num >= 1 ? num / 100 : num;
+  
+  return str.includes('%') || num > 1 ? num / 100 : num;
 }
 
 export function parseUserInputPercent(val: unknown): number {
@@ -1770,4 +2117,64 @@ export function formatScoringValue(val: unknown): string {
   if (Math.abs(n) < 0.0001) return '-';
   if (n > 0) return `+ ${(n * 100).toFixed(1)}%`;
   return `${(Math.abs(n) * 100).toFixed(1)}%`;
+}
+// ==========================================
+// 12. DATA FETCH (GLOBAL)
+// ==========================================
+
+export async function fetchAllSheets(): Promise<void> {
+  const setApiData = useApiStore.getState().setApiData;
+  const reportApiError = useApiStore.getState().reportApiError;
+  const setGlobalPaymentTerm = useWholesaleStore.getState().setGlobalPaymentTerm;
+  const isCacheEmpty = useApiStore.getState().export.parsed.length === 0;
+
+  try {
+    const responses = await Promise.all([
+      fetch(API_URLS.export),
+      fetch(API_URLS.terms),
+      fetch(API_URLS.scoring),
+      fetch(API_URLS.const),
+      fetch(API_URLS.metal),
+    ]);
+
+    if (!responses.every((res) => res.ok)) {
+      throw new Error('Один или несколько HTTP-ответов не OK');
+    }
+
+    const bodies: unknown[] = await Promise.all(
+      responses.map((r) => r.json()),
+    );
+
+    const exportRaw = extractValuesMatrix(bodies[0]);
+    const termsRaw = extractValuesMatrix(bodies[1]);
+    const scoringRaw = extractValuesMatrix(bodies[2]);
+    const constRaw = extractValuesMatrix(bodies[3]);
+    const metalRaw = extractValuesMatrix(bodies[4]);
+
+    const snapshot = buildApiSnapshotFromRawMatrices(
+      exportRaw,
+      termsRaw,
+      scoringRaw,
+      constRaw,
+      metalRaw,
+    );
+
+    setApiData(snapshot);
+
+    const firstTerm = snapshot.terms.parsed[0]?.['Условия'] ?? '';
+    if (firstTerm && !useWholesaleStore.getState().globalPaymentTerm) {
+      setGlobalPaymentTerm(firstTerm);
+    }
+
+    if (isCacheEmpty) {
+      toast.success('Справочники загружены');
+    }
+  } catch (err) {
+    console.error('API Fetch failed.', err);
+    reportApiError();
+    if (!isCacheEmpty) {
+      toast.error('Ошибка сети. Используются кэшированные данные.');
+    }
+    throw err; // Важно: пробрасываем ошибку дальше для toast.promise
+  }
 }
