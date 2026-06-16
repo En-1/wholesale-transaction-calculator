@@ -22,3 +22,8 @@ dependencies:
   events:
     publishes: []
     consumes: []
+
+# --- дозаполнено порталом архитектуры ---
+observability:
+  health_path: /health
+  log_format: json
