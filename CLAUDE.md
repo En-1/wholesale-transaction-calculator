@@ -5,6 +5,7 @@
 - Стек: React + TypeScript + Tailwind CSS + Zustand + sonner. Сборщик и тулинг финализируются через `/speckit-plan` (см. `docs/project-profile.md`).
 - Репозиторий проекта: http://gitlab.karatov.co/ai_dev/transaction-calculator
 - Каркас собран по стандарту: http://gitlab.karatov.co/ai_dev/standarts
+- Движок spec-kit (`.specify/`) сгенерирован пиновано: `uvx --from git+https://github.com/github/spec-kit.git@292eaa6c specify init . --script sh` (spec-kit 0.12.10.dev0). Для воспроизводимого ре-инита использовать этот же коммит.
 
 ## Обязательные документы (читать в начале сессии)
 
