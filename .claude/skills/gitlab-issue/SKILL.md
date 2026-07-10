@@ -1,3 +1,14 @@
+---
+name: gitlab-issue
+description: >-
+  Создаёт GitLab issue по стандартному шаблону (фаза / сервис / тип / трек / приоритет /
+  оценка) через GitLab REST API. Вызывать после /speckit-tasks для экспорта задач в GitLab
+  или когда пользователь просит завести issue / тикет / задачу.
+metadata:
+  author: karatov-internal
+  source: gitlab-bridge
+---
+
 # Skill: gitlab-issue
 
 Создаёт GitLab issue для новой задачи по стандартному шаблону LoyaltyHub.

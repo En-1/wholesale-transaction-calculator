@@ -56,6 +56,11 @@ Git-обвязка spec-kit (5):
 
 - `gitlab-issue` — после `/speckit-tasks` создать GitLab issue по каждой задаче.
 
+Проектные кодовые гейты (2):
+
+- `speckit-verify` — сверка расчёта перед MR (запускает субагента `formula-verifier`).
+- `speckit-review` — ревью diff перед MR (запускает субагента `code-reviewer`).
+
 Стековые скиллы (React и т.п.) **не подключены**. Подключаются после `/speckit-plan`, когда стек зафиксирован в `research.md`.
 
 ## SDD-артефакты
@@ -74,7 +79,7 @@ Git-обвязка spec-kit (5):
 
 Фазы требований/дизайна/кода ведём навыками (`specify`/`clarify`/`plan`/`implement`) — они владеют артефактами. Личные роли-дублёры `analyst`/`architect`/`implementer` в SDD-потоке не вызываем (они сужены под задачи вне speckit).
 
-Гейты: код в `src/` — только после плана и `task-spec`; MR — только после `/speckit-analyze`, `formula-verifier` и `code-reviewer` с приложенными артефактами.
+Гейты: код в `src/` — только после плана и `task-spec` (энфорсится хуком `.claude/hooks/guard-src.mjs`); MR — только после `/speckit-analyze`, `/speckit-verify` (formula-verifier) и `/speckit-review` (code-reviewer) с приложенными артефактами.
 
 ## MCP-серверы
 
