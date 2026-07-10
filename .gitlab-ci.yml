@@ -36,6 +36,13 @@ variables:
   IMAGE_LATEST: "${CI_PROJECT_NAME}:latest"
   npm_config_cache: ".npm-cache"
 
+# Guard: host-мутирующие job'ы (build/deploy_*) выполняются ТОЛЬКО в upstream-проекте.
+# На форке (напр. eslavyaninov/…) они пропускаются, чтобы форк не собирал образ
+# (имя `transaction-calculator:latest` общее с прод-хостом) и не деплоил на общий раннер.
+.fork_guard: &fork_guard
+  if: '$CI_PROJECT_PATH != "ai_dev/transaction-calculator"'
+  when: never
+
 workflow:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
@@ -98,6 +105,7 @@ build:
   script:
     - 'docker build --pull --target runtime -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .'
   rules:
+    - *fork_guard
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
@@ -113,6 +121,7 @@ deploy_test:
   script:
     - 'echo "TODO deploy $IMAGE_TAG to test stage (see docs/deployment-profile.md)"'
   rules:
+    - *fork_guard
     - if: '$CI_COMMIT_BRANCH == "main"'
 
 approve_prod:
@@ -125,6 +134,7 @@ approve_prod:
   script:
     - 'echo "Production release $IMAGE_TAG approved by release owner"'
   rules:
+    - *fork_guard
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
       allow_failure: false
@@ -157,6 +167,7 @@ deploy_prod:
     name: production
     url: https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}
   rules:
+    - *fork_guard
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
       allow_failure: false
@@ -179,5 +190,6 @@ observe:
     - 'echo "Smoke check https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}"'
     - 'curl -fsS -o /dev/null "https://${CI_PROJECT_NAME}.${PUBLIC_BASE_DOMAIN}" || (echo "Smoke failed" && exit 1)'
   rules:
+    - *fork_guard
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: on_success
