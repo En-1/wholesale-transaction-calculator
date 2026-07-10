@@ -86,12 +86,16 @@ docker compose -f docker-compose.dev.yml exec app npm run build
 
 Те же шаги — в CI (`.gitlab-ci.yml`, стадии `check`, `test`, `build`).
 
-## Команды коммита
+## Ветвление и коммиты
 
-- Имя ветки: `feature/<краткое-описание>` от `main`. Хотфиксы — `hotfix/...`.
+Модель `main + develop` (по стандарту): `main` равен проду, `develop` — интеграция.
+
+- Feature-ветки создаются `/speckit-git-feature` **от `develop`**; имя — по шаблону spec-kit (`NNN-<short>` или timestamp), это проверяет `/speckit-git-validate`.
+- Поток: feature → MR в `develop` (автодеплой на тест) → MR `develop` → `main` → прод вручную.
+- Прямые коммиты в `main` запрещены — только через MR с пройденным CI; в `develop` изменения попадают через MR из feature-веток.
+- Hotfix — от `main`, после merge возвращается в `develop`.
 - Авто-коммит после spec-kit шагов делает `speckit-git-commit`.
 - Ручной коммит — через `git add <конкретные файлы>` (не `git add -A`).
-- Push в `main` запрещён: только через MR с пройденным CI.
 - Перед MR: `/speckit-git-validate` (имя ветки), `/speckit-analyze` (согласованность артефактов).
 
 ## Безопасность

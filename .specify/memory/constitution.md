@@ -1,6 +1,6 @@
 <!--
 Sync Impact Report
-- Version change: (none) → 1.0.0  (первичная ратификация)
+- Version change: (none) → 1.0.0 (первичная ратификация); 1.0.0 → 1.0.1 (закрыты отложенные TODO; нормативная часть без изменений)
 - Modified principles: n/a (initial)
 - Added sections:
   - Core Principles I–V
@@ -13,9 +13,9 @@ Sync Impact Report
   - .specify/templates/spec-template.md ✅ reviewed — общий каркас, конфликтов нет
   - .specify/templates/tasks-template.md ✅ reviewed — общий каркас, конфликтов нет
   - .specify/templates/commands/*.md ⚠ отсутствует в этой раскладке spec-kit (используется workflows/) — n/a
-- Follow-up TODOs:
-  - TODO(REACT_VERSION): паспорт указывает React 19+, docs/project-profile.md — React 18; согласовать фактическую мажорную версию в project-profile.md / package.json.
-  - TODO(BRANCH_MODEL): CLAUDE.md сейчас требует «feature/… от main»; стандарт и данная конституция — «feature от develop» по модели main + develop. Привести CLAUDE.md к стандарту.
+- Resolved TODOs (v1.0.1, 2026-07-09):
+  - REACT_VERSION ✅ — целевая версия React 18 (совпадает с package.json: react ^18.3.1); project_passport.md исправлен с «React 19+» на «React 18».
+  - BRANCH_MODEL ✅ — CLAUDE.md приведён к модели main + develop (feature от develop, имя по шаблону spec-kit).
 -->
 
 # Конституция проекта «Калькулятор оптовых сделок (B2B)»
@@ -137,4 +137,4 @@ Sync Impact Report
 - Политика версий: MAJOR — несовместимое изменение или удаление принципа; MINOR — новый принцип
   или раздел; PATCH — уточнения формулировок без смены смысла.
 
-**Version**: 1.0.0 | **Ratified**: 2026-07-09 | **Last Amended**: 2026-07-09
+**Version**: 1.0.1 | **Ratified**: 2026-07-09 | **Last Amended**: 2026-07-09

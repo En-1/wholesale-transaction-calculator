@@ -10,7 +10,7 @@
 
 ---
 ## 2. TECH STACK & DEPENDENCIES (STRICT CONSTRAINTS)
-**Framework:** React 19+ (Strictly Functional Components & Hooks: `useState`, `useMemo`, `useEffect`, `startTransition`).
+**Framework:** React 18 (Strictly Functional Components & Hooks: `useState`, `useMemo`, `useEffect`, `startTransition`).
 **Styling:** Tailwind CSS (Utility classes ONLY. NO external `.css` files).
 **Icons & Charts:** Inline SVG ONLY. (CRITICAL: Using external libraries like Lucide, Recharts, or Chart.js is STRICTLY PROHIBITED).
 **State Management:** `zustand` (Split strictly into `useApiStore`, `useAppStore`, `useWholesaleStore`, `useContractStore`, `useAgencyStore`, and `useConfirmStore`). Uses `persist` middleware for caching.
