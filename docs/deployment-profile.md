@@ -31,7 +31,7 @@ TODO: если на прод-этапе появится BFF / прокси-сл
 
 ## Базовый порядок выпуска
 
-1. Merge feature-ветки в `main` через MR с пройденными проверками.
+1. Merge из личного форка в боевой: MR `origin/main → upstream/main` при обновлении версии, с пройденными гейтами (`/speckit-analyze`, `/speckit-verify`, `/speckit-review`).
 2. CI собирает образ, пушит в Container Registry GitLab.
 3. На стадии `approve_prod` — ручное подтверждение релиза.
 4. Стадия `deploy_prod` запускает SSH-деплой compose-файла на production Docker host (см. `deploy/prod/docker-compose.yml` и `deploy/prod/gitlab-ci.example.yml`).

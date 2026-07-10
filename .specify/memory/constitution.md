@@ -1,6 +1,6 @@
 <!--
 Sync Impact Report
-- Version change: (none) → 1.0.0 (первичная ратификация); 1.0.0 → 1.0.1 (закрыты отложенные TODO; нормативная часть без изменений)
+- Version change: (none) → 1.0.0 (первичная ратификация); 1.0.0 → 1.0.1 (закрыты отложенные TODO); 1.0.1 → 1.1.0 (модель ветвления → два контура: форк-main + upstream по версии)
 - Modified principles: n/a (initial)
 - Added sections:
   - Core Principles I–V
@@ -15,7 +15,9 @@ Sync Impact Report
   - .specify/templates/commands/*.md ⚠ отсутствует в этой раскладке spec-kit (используется workflows/) — n/a
 - Resolved TODOs (v1.0.1, 2026-07-09):
   - REACT_VERSION ✅ — целевая версия React 18 (совпадает с package.json: react ^18.3.1); project_passport.md исправлен с «React 19+» на «React 18».
-  - BRANCH_MODEL ✅ — CLAUDE.md приведён к модели main + develop (feature от develop, имя по шаблону spec-kit).
+  - BRANCH_MODEL ✅ (v1.0.1) — тогда был приведён к main + develop.
+- Amendment (v1.1.0, 2026-07-09):
+  - BRANCH_MODEL пересмотрен: два контура — работа в `main` личного форка, merge в upstream при обновлении версии. Синхронизированы CLAUDE.md, docs/agent-workflow.md, README.md, docs/deployment-profile.md.
 -->
 
 # Конституция проекта «Калькулятор оптовых сделок (B2B)»
@@ -118,8 +120,9 @@ Sync Impact Report
 - Гейт 1 (перед кодом): изменения в `src/` допускаются только после плана и `task-spec`.
 - Гейт 2 (перед MR): `/speckit-analyze`, ревью изменений, независимая проверка корректности
   расчёта, и самопроверка `ai/self-checks.md` с артефактами.
-- Ветвление: модель `main + develop`; feature-ветки создаются от `develop` с именованием по
-  шаблону spec-kit; прямые коммиты в `main` запрещены — только через MR; hotfix — от `main`.
+- Ветвление (два контура): работа в `main` личного форка (`origin`) — частые/промежуточные
+  коммиты; в боевой upstream значимое уезжает при обновлении версии через MR `origin/main →
+  upstream/main` после гейтов; прямые коммиты в upstream запрещены.
 - Экспорт задач в трекер — через `/gitlab-issue`.
 - Эскалация к человеку — по `ai/escalation-rules.md` (противоречие формулы прайсу/спеке, выбор
   между разными архитектурами, платежи/ПДн, миграции, изменение окружений).
@@ -137,4 +140,4 @@ Sync Impact Report
 - Политика версий: MAJOR — несовместимое изменение или удаление принципа; MINOR — новый принцип
   или раздел; PATCH — уточнения формулировок без смены смысла.
 
-**Version**: 1.0.1 | **Ratified**: 2026-07-09 | **Last Amended**: 2026-07-09
+**Version**: 1.1.0 | **Ratified**: 2026-07-09 | **Last Amended**: 2026-07-09

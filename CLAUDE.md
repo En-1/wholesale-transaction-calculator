@@ -104,17 +104,16 @@ docker compose -f docker-compose.dev.yml exec app npm run build
 
 Те же шаги — в CI (`.gitlab-ci.yml`, стадии `check`, `test`, `build`).
 
-## Ветвление и коммиты
+## Ветвление и коммиты (два контура)
 
-Модель `main + develop` (по стандарту): `main` равен проду, `develop` — интеграция.
+Работаем в **двух контурах**:
 
-- Feature-ветки создаются `/speckit-git-feature` **от `develop`**; имя — по шаблону spec-kit (`NNN-<short>` или timestamp), это проверяет `/speckit-git-validate`.
-- Поток: feature → MR в `develop` (автодеплой на тест) → MR `develop` → `main` → прод вручную.
-- Прямые коммиты в `main` запрещены — только через MR с пройденным CI; в `develop` изменения попадают через MR из feature-веток.
-- Hotfix — от `main`, после merge возвращается в `develop`.
-- Авто-коммит после spec-kit шагов делает `speckit-git-commit`.
+- **Форк (`origin`) — личный рабочий контур.** Работа идёт прямо в `main` форка: частые и промежуточные коммиты, вся история. `git push` уходит в форк. Ветку на фичу не заводим — фичу задаёт `/speckit-specify` (создаёт `specs/NNN-*/` + `.specify/feature.json`; это же снимает блок хука на `src/`).
+- **Upstream (`ai_dev/transaction-calculator`) — боевой контур.** Значимые изменения уезжают в upstream **при обновлении версии проекта** (релиз), после тестирования — через MR из форка (`origin/main` → `upstream/main`). Прямые коммиты в upstream запрещены.
+- Гейты перед выгрузкой в upstream: `/speckit-analyze`, `/speckit-verify` (formula-verifier), `/speckit-review` (code-reviewer) + прогон проверок; артефакты приложить к MR.
+- CI-guard (`.gitlab-ci.yml`) не даёт форку собирать общий образ и деплоить — сборка/деплой только из upstream.
+- Синхронизация с боевым: периодически `git fetch upstream && git merge upstream/main`.
 - Ручной коммит — через `git add <конкретные файлы>` (не `git add -A`).
-- Перед MR: `/speckit-git-validate` (имя ветки), `/speckit-analyze` (согласованность артефактов).
 
 ## Безопасность
 

@@ -103,16 +103,16 @@ Git-обвязка spec-kit (`speckit-git-*`) и `gitlab-issue` уже подк�
 
 ## Модель веток
 
-Используется `main`-only (по согласованию: ветка `develop` для этого проекта не нужна).
+Два контура — личный форк и боевой upstream:
 
 ```
-feature/* ──► main ──(ручной деплой)──► production
-hotfix/*  ──► main
+форк (origin) main ──(MR при обновлении версии)──► upstream (ai_dev) main ──(ручной деплой)──► production
 ```
 
-- `main` всегда равна проду; прямых коммитов нет, только MR.
-- Прод-деплой — только защищённый ручной job в GitLab CI (`deploy_prod`).
-- Feature-ветки короткие: часы или дни.
+- **Форк (`origin`)** — личный рабочий контур: работаем прямо в `main` форка, частые/промежуточные коммиты; `git push` уходит в форк.
+- **Upstream (`ai_dev/transaction-calculator`)** — боевой: значимое уезжает при обновлении версии через MR `origin/main → upstream/main`, после гейтов (`/speckit-analyze`, `/speckit-verify`, `/speckit-review`).
+- `main` upstream равна проду; прод-деплой — только защищённый ручной job GitLab CI (`deploy_prod`) и только из upstream (CI-guard).
+- Синхронизация форка с боевым: `git fetch upstream && git merge upstream/main`.
 
 ## Безопасность
 

@@ -16,7 +16,7 @@
 
 | Когда | Команда | Что делает | Кого запускает |
 |---|---|---|---|
-| старт | `git checkout -b NNN-short` (от `develop`) | ветка | — (git-обвязка в доработке) |
+| старт | (опц.) `git fetch upstream && git merge upstream/main` | подтянуть боевой в форк | — |
 | описание | `/speckit-specify «…»` | `spec.md` + `feature.json` → снимает блок хука на `src/` | — |
 | неясности | `/speckit-clarify` | ≤5 вопросов в spec | — |
 | понять код | назвать явно: «пусть **explorer** покажет, где …» | карта `путь:строка` | `explorer` |
@@ -28,7 +28,7 @@
 | реализация | `/speckit-implement` | пишет код | — |
 | гейт расчёта | `/speckit-verify` | трасса REQ→код→проверка | `formula-verifier` |
 | гейт diff | `/speckit-review` | ревью diff, блок на must-fix | `code-reviewer` |
-| перед MR | приложить артефакты → MR в `develop` | — | — |
+| релиз (обновление версии) | приложить артефакты → MR `origin/main → upstream/main` | выгрузка в боевой | — |
 
 ## Оркестратор или отдельные агенты?
 
@@ -47,20 +47,21 @@
 
 ## Пример: правка формулы маржи опта
 
-1. `git checkout -b 006-margin-fix` (от `develop`)
+1. (опц.) `git fetch upstream && git merge upstream/main` — синхронизировать форк с боевым
 2. `/speckit-specify «изменить X в расчёте маржи опта»` → spec + `feature.json` (хук разблокировал `src/`)
 3. «пусть **explorer** покажет `dealCalculations` / `totalMetrics`» → сверить с базлайном `specs/002`
 4. `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze`
 5. `/speckit-implement` → правит код
 6. `/speckit-verify` → `formula-verifier`: REQ→код→проверка, ручной пересчёт (автотестов нет), «экран == документ»
 7. `/speckit-review` → `code-reviewer` по diff
-8. Оба PASS + артефакты → MR в `develop`
+8. Оба PASS → коммит в `main` форка + `git push`. При обновлении версии — MR `origin/main → upstream/main`
 
 ## Модель веток
 
-`main + develop`: `main` = прод, `develop` = интеграция.
-Feature → MR в `develop` (автодеплой на тест) → MR `develop` → `main` → прод вручную.
-Ветку создаём от `develop` (сейчас вручную `git checkout -b`, пока git-обвязка в доработке).
+Два контура:
+- **Форк (`origin`)** — личный рабочий контур: работаем в `main` форка, частые/промежуточные коммиты, `git push` → форк.
+- **Upstream (`ai_dev/…`)** — боевой: значимое уезжает **при обновлении версии проекта** через MR `origin/main → upstream/main`, после гейтов. Прямых коммитов в upstream нет.
+- Синхронизация: `git fetch upstream && git merge upstream/main`. CI-guard не даёт форку деплоить.
 
 ## Что где лежит
 
