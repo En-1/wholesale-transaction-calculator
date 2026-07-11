@@ -9,4 +9,4 @@
 - нужно менять деплой, CI/CD или окружения;
 - нет уверенности в правильности решения;
 - требуется доступ к проду;
-- нужен токен/секрет, которого нет в защищённом источнике (env / keychain / CI variable) — токен не запрашивается открытым текстом, см. [gitlab-token-policy](../docs/process/gitlab-token-policy.md).
+- нужен токен/секрет, которого нет в защищённом источнике (env / keychain / CI variable) — токен не запрашивается открытым текстом, см. [gitlab-token-policy](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/gitlab-token-policy.md).

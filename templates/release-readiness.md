@@ -13,7 +13,7 @@
 - [ ] Пайплайн зелёный
 - [ ] Основной сценарий проверен на тестовом стенде
 - [ ] Нет блокирующих замечаний
-- [ ] Сервис отдаёт сигналы наблюдаемости на тесте (см. [observability.md](../docs/process/observability.md))
+- [ ] Сервис отдаёт сигналы наблюдаемости на тесте (см. [observability.md](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/observability.md))
 
 ## План выкладки
 

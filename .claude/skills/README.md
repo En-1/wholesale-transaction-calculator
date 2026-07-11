@@ -1,6 +1,6 @@
 # Обязательные скиллы
 
-Каталог содержит полный набор скиллов, которые подключаются к **каждому** проекту. Стековые скиллы (Go, React, 1С, DB и т.п.) здесь не живут — они подключаются по ситуации, см. [docs/process/skills-map.md](../docs/process/skills-map.md).
+Каталог содержит полный набор скиллов, которые подключаются к **каждому** проекту. Стековые скиллы (Go, React, 1С, DB и т.п.) здесь не живут — они подключаются по ситуации, см. [docs/process/skills-map.md](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/skills-map.md).
 
 ## Как подключить в новый проект
 
@@ -45,8 +45,8 @@ cp -r skills/* <new-project>/.claude/skills/
 
 ## Что должно быть подключено дополнительно
 
-- **GitLab MCP** и **Service Catalog MCP** — развёрнуты на сервере компании, см. [docs/process/mcp-installation.md](../docs/process/mcp-installation.md). MCP — это не скиллы; они подключаются через `claude_code_config.json`.
-- **Стековые скиллы** — отдельно, по результатам `speckit-plan`. Полный список — в [docs/process/skills-map.md](../docs/process/skills-map.md) в разделе «Специализированные скиллы по стеку».
+- **GitLab MCP** и **Service Catalog MCP** — развёрнуты на сервере компании, см. [docs/process/mcp-installation.md](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/mcp-installation.md). MCP — это не скиллы; они подключаются через `claude_code_config.json`.
+- **Стековые скиллы** — отдельно, по результатам `speckit-plan`. Полный список — в [docs/process/skills-map.md](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/skills-map.md) в разделе «Специализированные скиллы по стеку».
 
 ## Обновление набора
 

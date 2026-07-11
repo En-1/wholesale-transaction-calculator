@@ -35,19 +35,20 @@
 - [../.claude/skills/README.md](../.claude/skills/README.md) — состав обязательного набора (14 скиллов).
 - Стековые скиллы (React, DB и т.п.) подключаются после `/speckit-plan` по результатам выбора стека.
 
-## Внешние документы (репозиторий стандарта)
+## Тесты и проверки
 
-Полные процессные документы живут в [http://gitlab.karatov.co/ai_dev/standarts](http://gitlab.karatov.co/ai_dev/standarts):
+- [testing-baseline.md](testing-baseline.md) — команды (`typecheck:strict`), golden-master, когда включать `posttool-check`.
 
-- `docs/01-start-here.md` — сценарии и матрица артефактов.
-- `docs/process/repository-standard.md` — стандарт структуры.
-- `docs/process/environments.md` — dev / test / prod.
-- `docs/process/quality-gates.md` — обязательные проверки.
-- `docs/testing-baseline.md` — команды тестов / `typecheck:strict`, golden-master, когда включать `posttool-check`.
-- `docs/process/risk-classification.md` — оценка риска.
-- `docs/process/service-deployment-standard.md` — Docker Compose + Traefik.
-- `docs/process/service-discovery.md` — поиск и переиспользование сервисов.
-- `docs/process/observability.md` — метрики, логи, SLO.
-- `docs/process/security-baseline.md` — базовая безопасность.
-- `docs/process/gitlab-repositories-and-deploy.md` — два контура (форк + upstream) и выкладка.
-- `skills/README.md` — обязательные скиллы и правила обновления.
+## Внешние документы (форк стандарта)
+
+Процессные документы живут в форке стандарта [http://gitlab.karatov.co/eslavyaninov/standarts](http://gitlab.karatov.co/eslavyaninov/standarts):
+
+- [repository-standard](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/repository-standard.md) — стандарт структуры.
+- [environments](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/environments.md) — dev / test / prod.
+- [quality-gates](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/quality-gates.md) — обязательные проверки.
+- [risk-classification](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/risk-classification.md) — оценка риска.
+- [service-deployment-standard](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/service-deployment-standard.md) — Docker Compose + Traefik.
+- [service-discovery](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/service-discovery.md) — поиск и переиспользование сервисов.
+- [observability](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/observability.md) — метрики, логи, SLO.
+- [security-baseline](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/security-baseline.md) — базовая безопасность.
+- [gitlab-repositories-and-deploy](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/gitlab-repositories-and-deploy.md) — два контура (форк + upstream) и выкладка.

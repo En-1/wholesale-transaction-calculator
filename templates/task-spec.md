@@ -51,7 +51,7 @@ _Технические, временные, бизнес-правила. Есл
 
 ## Риск
 
-_Низкий / Средний / Высокий. См. [risk-classification](../docs/process/risk-classification.md)._
+_Низкий / Средний / Высокий. См. [risk-classification](http://gitlab.karatov.co/eslavyaninov/standarts/-/blob/main/docs/process/risk-classification.md)._
 
 -
 

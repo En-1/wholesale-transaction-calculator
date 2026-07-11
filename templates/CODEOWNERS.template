@@ -1,8 +1,0 @@
-# Обязательные владельцы кода.
-# Настройте группы и команды под конкретный репозиторий.
-
-* @team-leads
-/docs/ @tech-writers @team-leads
-/infra/ @devops @team-leads
-/ai/ @platform-team @tech-writers
-/specs/ @team-leads @reviewers
