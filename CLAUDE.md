@@ -80,7 +80,7 @@ Git-обвязка spec-kit (5):
 
 Фазы требований/дизайна/кода ведём навыками (`specify`/`clarify`/`plan`/`implement`) — они владеют артефактами. Личные роли-дублёры `analyst`/`architect`/`implementer` в SDD-потоке не вызываем (они сужены под задачи вне speckit).
 
-Гейты: код в `src/` — только после плана и `task-spec` (энфорсится хуком `.claude/hooks/guard-src.mjs`); MR — только после `/speckit-analyze`, `/speckit-verify` (formula-verifier) и `/speckit-review` (code-reviewer) с приложенными артефактами.
+Гейты: код в `src/` — только после плана и `task-spec` (энфорсится хуком `.claude/hooks/guard-src.mjs`; запись вероятных секретов блокирует `.claude/hooks/secret-scan.mjs`); MR — только после `/speckit-analyze`, `/speckit-verify` (formula-verifier) и `/speckit-review` (code-reviewer) с приложенными артефактами.
 
 ## MCP-серверы
 
@@ -103,6 +103,8 @@ docker compose -f docker-compose.dev.yml exec app npm run build
 ```
 
 Те же шаги — в CI (`.gitlab-ci.yml`, стадии `check`, `test`, `build`).
+
+Строгая проверка типов — `npm run typecheck:strict` (реальный `tsc --noEmit`; зелёный = DoD). Конвенции команд, golden-master и условия включения авто-хука `posttool-check` — в [docs/testing-baseline.md](docs/testing-baseline.md). Хук `.claude/hooks/posttool-check.mjs` скопирован, но подключается позже (после зелёного `typecheck:strict` и появления golden-master).
 
 ## Ветвление и коммиты (два контура)
 

@@ -43,10 +43,11 @@
 - `docs/process/repository-standard.md` — стандарт структуры.
 - `docs/process/environments.md` — dev / test / prod.
 - `docs/process/quality-gates.md` — обязательные проверки.
+- `docs/testing-baseline.md` — команды тестов / `typecheck:strict`, golden-master, когда включать `posttool-check`.
 - `docs/process/risk-classification.md` — оценка риска.
 - `docs/process/service-deployment-standard.md` — Docker Compose + Traefik.
 - `docs/process/service-discovery.md` — поиск и переиспользование сервисов.
 - `docs/process/observability.md` — метрики, логи, SLO.
 - `docs/process/security-baseline.md` — базовая безопасность.
-- `docs/process/gitlab-repositories-and-deploy.md` — модель `main + develop` и выкладка.
+- `docs/process/gitlab-repositories-and-deploy.md` — два контура (форк + upstream) и выкладка.
 - `skills/README.md` — обязательные скиллы и правила обновления.

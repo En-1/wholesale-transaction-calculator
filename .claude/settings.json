@@ -7,6 +7,10 @@
           {
             "type": "command",
             "command": "node .claude/hooks/guard-src.mjs"
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/secret-scan.mjs"
           }
         ]
       }

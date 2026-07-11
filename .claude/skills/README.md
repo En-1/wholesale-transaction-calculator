@@ -32,7 +32,7 @@ cp -r skills/* <new-project>/.claude/skills/
 | Скилл | Когда вызывать |
 |---|---|
 | [speckit-git-initialize](speckit-git-initialize/SKILL.md) | Один раз при старте — инициализировать git-репозиторий. |
-| [speckit-git-feature](speckit-git-feature/SKILL.md) | Старт новой фичи — создать feature-ветку от `develop`. |
+| [speckit-git-feature](speckit-git-feature/SKILL.md) | Старт новой фичи — рабочая ветка (в модели двух контуров можно работать прямо в `main` форка). |
 | [speckit-git-commit](speckit-git-commit/SKILL.md) | Хук `after_*` — авто-коммит после spec-kit команд (настраивается в `git-config.yml`). |
 | [speckit-git-validate](speckit-git-validate/SKILL.md) | Перед MR — проверить имя текущей ветки. |
 | [speckit-git-remote](speckit-git-remote/SKILL.md) | Служебный — определить URL origin для интеграций. |

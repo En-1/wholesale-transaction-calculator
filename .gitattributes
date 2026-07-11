@@ -1,3 +1,6 @@
 # Shell-скрипты (в т.ч. движок spec-kit в .specify/) должны оставаться в LF.
 # Они запускаются через bash и ломаются при CRLF на Windows-checkout (core.autocrlf).
 *.sh text eol=lf
+
+# Node-хуки Claude Code — тоже LF (иначе git на Windows шумит «LF will be replaced by CRLF»).
+*.mjs text eol=lf

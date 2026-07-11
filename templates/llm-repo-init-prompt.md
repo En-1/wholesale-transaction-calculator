@@ -18,7 +18,7 @@
 - Краткая цель проекта: [1-3 предложения]
 - Агент: [Codex | Claude Code]
 - GitLab repository URL: [HTTPS или SSH URL пустого репозитория]
-- Нужна ли ветка develop: [да | нет]
+- Модель работы: два контура (личный форк origin + upstream); ветка develop не используется
 - Нужны ли БД в локальной среде: [нет | postgres | clickhouse | postgres+clickhouse | другое — указать]
 
 ## Что нужно сделать
@@ -36,7 +36,7 @@
 8. Установи скиллы под выбранного агента:
    - для Claude Code скопируй обязательные скиллы из каталога `skills/` стандарта в `.claude/skills/` проекта и перечисли их в результате;
    - для Codex зафиксируй правила работы и карту скиллов в `AGENTS.md`, а если в проекте есть локальный каталог скиллов Codex, подключи его по принятой в проекте схеме.
-9. Подготовь `.gitlab-ci.yml` и `CODEOWNERS` по шаблонам стандарта. Веточная модель — единая `main + develop` (см. `docs/process/gitlab-repositories-and-deploy.md`). Production-деплой — отдельный manual job только из `main`.
+9. Подготовь `.gitlab-ci.yml` и `CODEOWNERS` по шаблонам стандарта. Модель — два контура (форк + upstream, см. `docs/process/gitlab-repositories-and-deploy.md`); в CI обязателен `.fork_guard`, чтобы форк не собирал общий образ и не деплоил. Production-деплой — отдельный manual job только из upstream `main`.
 10. Не добавляй токены, пароли, ключи и фиктивные секреты в репозиторий.
 11. Если данных не хватает, явно пометь TODO и перечисли их в конце ответа.
 12. Обязательно создай и заполни `docs/service-catalog-entry.yml` по шаблону: технические поля (`capabilities`, `keywords`, `tags`, `dependencies`, `repository`, endpoints) и бизнес-смысл (`description`, `business_value`, `audience`, `use_cases`, `functional_scope`, `out_of_scope`, `owner`, ссылки на spec/контракт). Не оставляй эти поля пустыми без явного TODO.
