@@ -189,7 +189,11 @@ export interface TotalMetrics {
 // ==========================================
 // 2. CONSTANTS & TIMINGS
 // ==========================================
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxL4qLzhg1VERpBhCbLh3BCEtKy6P5A9IRKsdPvzwgHrsslH11MQ5CMd9N8naZMLalzQQ/exec';
+// Endpoint внешнего API берётся из окружения (VITE_SCRIPT_URL); fallback — текущий боевой URL
+// для локальной разработки без .env. Значение раскрывается в бандл при сборке (публичный Apps Script).
+const SCRIPT_URL =
+  import.meta.env.VITE_SCRIPT_URL ??
+  'https://script.google.com/macros/s/AKfycbxL4qLzhg1VERpBhCbLh3BCEtKy6P5A9IRKsdPvzwgHrsslH11MQ5CMd9N8naZMLalzQQ/exec';
 
 export const API_URLS = {
   export: `${SCRIPT_URL}?sheet=Export`,
@@ -1108,7 +1112,7 @@ export function VirtualizedTable<T>({
   colCount
 }: VirtualizedTableProps<T>) {
   return (
-    <div ref={tableContainerRef} className="flex-1 overflow-auto rounded-2xl border border-slate-200 bg-white shadow-sm min-h-0 relative">
+    <div ref={tableContainerRef as React.RefObject<HTMLDivElement>} className="flex-1 overflow-auto rounded-2xl border border-slate-200 bg-white shadow-sm min-h-0 relative">
       <table className="w-full text-left border-collapse min-w-[950px] table-fixed">
         {colGroup}
         <thead className="sticky top-0 z-20 shadow-sm ring-1 ring-slate-200 bg-white">
@@ -1148,7 +1152,6 @@ export function VirtualizedTable<T>({
 // ==========================================
 
 interface ApiStoreState extends ApiDataSnapshot {
-  isLoading: boolean;
   isError: boolean;
   setApiData: (snapshot: ApiDataSnapshot) => void;
   reportApiError: () => void;
@@ -1170,7 +1173,6 @@ export const useApiStore = create<ApiStoreState>()(
   persist(
     (set, get) => ({
       ...emptyApiState,
-      isLoading: true,
       isError: false,
 
       setApiData: (snapshot) =>
@@ -1180,11 +1182,10 @@ export const useApiStore = create<ApiStoreState>()(
           scoring: snapshot.scoring,
           const: snapshot.const,
           metal: snapshot.metal,
-          isLoading: false,
           isError: false,
         }),
 
-      reportApiError: () => set({ isLoading: false, isError: true }),
+      reportApiError: () => set({ isError: true }),
 
       updateTechCell: (table, row, col, val) => {
         const state = get();
@@ -1203,10 +1204,11 @@ export const useApiStore = create<ApiStoreState>()(
     {
       name: 'wholesale-api-cache',
       version: 1,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Фаза 5: persist-no-migrate-deal-stores (типизировать persisted-state)
       migrate: (persistedState: any, version: number) => {
         if (version !== 1) {
           toast.info('Структура данных обновлена, кэш очищен');
-          return { ...emptyApiState, isLoading: true, isError: false };
+          return { ...emptyApiState, isError: false };
         }
         return persistedState;
       },
@@ -1292,6 +1294,7 @@ interface WholesaleStoreState {
   
   resetDeal: () => void;
   resetFilters: () => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Фаза 4: calc-object-implicit-any-contract (типизировать CalcResult)
   applyMassAction: (visibleRowIds: string[], dealCalculations: Record<string, any>, constData: ConstDict) => void;
   applyGlobalMass: (visibleRowIds: string[], mass: string) => void;
 
@@ -1498,6 +1501,7 @@ interface ContractStoreState {
   
   resetDeal: () => void;
   resetFilters: () => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Фаза 4: calc-object-implicit-any-contract (типизировать CalcResult)
   applyMassAction: (visibleRowIds: string[], dealCalculations: Record<string, any>, constData: ConstDict) => void;
   applyGlobalMass: (visibleRowIds: string[], mass: string) => void;
   applyGlobalLoss: (visibleRowIds: string[], loss: string) => void;
@@ -1731,6 +1735,7 @@ interface AgencyStoreState {
   
   resetDeal: () => void;
   resetFilters: () => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Фаза 4: calc-object-implicit-any-contract (типизировать CalcResult)
   applyMassAction: (visibleRowIds: string[], dealCalculations: Record<string, any>, constData: ConstDict) => void;
   applyGlobalMass: (visibleRowIds: string[], mass: string) => void;
   applyGlobalLoss: (visibleRowIds: string[], loss: string) => void;

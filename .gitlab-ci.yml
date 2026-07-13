@@ -6,8 +6,8 @@
 #
 # Стадии:
 #   prepare       — установка зависимостей (npm) и кеш.
-#   check         — линт + typecheck (заглушки до /speckit-plan).
-#   test          — юнит-тесты (заглушка до /speckit-plan).
+#   check         — реальные ESLint + tsc --strict (Фаза 0; allow_failure на ramp).
+#   test          — vitest run (Фаза 0; allow_failure на ramp; тесты формул — Фаза 1).
 #   build         — Docker-образ с собранной статикой (локально на хосте).
 #   deploy_test   — заглушка тест-стенда (TODO: настроить).
 #   approve_prod  — защищённое ручное подтверждение прод-выпуска.
@@ -73,6 +73,9 @@ prepare:
       - node_modules/
     expire_in: 1 hour
 
+# Реальные гейты качества (Фаза 0). Намеренно БЕЗ .fork_guard — ранняя обратная связь
+# и на форке. allow_failure:true — ramp на время внедрения; СНЯТЬ после первого зелёного
+# пайплайна, чтобы гейт стал блокирующим (см. docs/phase-0-task-spec.md, REQ-0.5).
 check:
   <<: *node_template
   stage: check
@@ -80,9 +83,10 @@ check:
     - int_service
   needs:
     - prepare
+  allow_failure: true
   script:
     - npm run lint
-    - npm run typecheck
+    - npm run typecheck:strict
 
 test:
   <<: *node_template
@@ -91,6 +95,7 @@ test:
     - int_service
   needs:
     - prepare
+  allow_failure: true
   script:
     - npm test
 

@@ -7,13 +7,14 @@ PostToolUse-хуки (`.claude/hooks/posttool-check.mjs`).
 
 | Команда | Сейчас | Цель |
 |---|---|---|
-| `npm run typecheck` | заглушка (`echo … && exit 0`) — отложено из-за известных TS-ошибок | вернуть на реальный `tsc --noEmit`, когда долг закрыт |
-| `npm run typecheck:strict` | **реальный** `tsc --noEmit`; сейчас 6 известных TS-ошибок | зелёный = DoD |
-| `npm run lint` | заглушка — eslint ещё не настроен | подключить eslint (через `/speckit-plan`) |
-| `npm test` | заглушка — тестов нет | vitest (unit/интеграционные) |
-| `npm run test:golden` | **нет** | golden-master для расчёта (см. ниже) |
+| `npm run typecheck:strict` | **реальный** `tsc --noEmit`, `strict:true`, 0 ошибок (Фаза 0) | зелёный = DoD |
+| `npm run lint` | **реальный** `eslint . --max-warnings=0` (flat config, Фаза 0) | зелёный = DoD |
+| `npm test` | **реальный** `vitest run --passWithNoTests` (Фаза 0; тестов формул пока нет) | vitest (unit/интеграционные) |
+| `npm run test:golden` | **нет** | golden-master для расчёта (Фаза 1, см. ниже) |
 
-- `typecheck:strict` — источник истины по типам; довести до зелёного отдельным task-spec (известные ошибки в `ContractTab.tsx` / `WholesaleTab.tsx`).
+- Echo-заглушка `typecheck` удалена (Фаза 0). `typecheck:strict` — единственный источник истины по типам; `tsconfig.json` переведён на `strict:true`.
+- ESLint энфорсит стек (конституция §II–III): `react-hooks/exhaustive-deps=error`, запрет DOM-мутаций и нативных диалогов (`no-restricted-*`). Пред-существующие нарушения (нативный `mousedown` меню металлов, `alert` тех-раздела, спорные deps) забейслайнены inline-комментариями `// eslint-disable-next-line … -- Фаза N` со ссылкой на роадмап; правятся в соответствующих фазах.
+- `@typescript-eslint/no-explicit-any=warn`, baseline (off) на файлах с легаси-`any`: `documents.tsx`, `ClientEditBlock`/`migrate` в табах и `shared.tsx`; ужесточение до `error` — по мере дотипизации (Фаза 4).
 - Тесты живут в `tests/` (когда появятся), отдельно от `src/`.
 
 ## Golden-master (характеристические тесты) — приоритет
@@ -32,8 +33,8 @@ PostToolUse-хуки (`.claude/hooks/posttool-check.mjs`).
 
 Файл `.claude/hooks/posttool-check.mjs` уже скопирован, но **намеренно не подключён** в `settings.json`:
 
-- **авто-`typecheck:strict` после правок `src/**`** — включать, когда `typecheck:strict` станет зелёным (иначе хук будет падать на 6 известных ошибках при каждой правке);
-- **авто-`test:golden` при изменении расчётных файлов** — включать, когда заведён golden-master.
+- **авто-`typecheck:strict` после правок `src/**`** — предусловие выполнено (Фаза 0: `typecheck:strict` зелёный при `strict:true`). Можно подключать; либо отложить до Фазы 1, чтобы включить оба хука разом.
+- **авто-`test:golden` при изменении расчётных файлов** — включать, когда заведён golden-master (Фаза 1).
 
 Когда условия выполнены, добавить в `.claude/settings.json` секцию `PostToolUse` (matcher `Edit|Write`):
 
@@ -50,4 +51,7 @@ PostToolUse-хуки (`.claude/hooks/posttool-check.mjs`).
 ```
 
 Активный хук `secret-scan.mjs` (PreToolUse) уже блокирует запись новых секретов; он также среагирует
-на правки, затрагивающие захардкоженный `TECH_PASSWORD` — это ожидаемо (известный долг: вынести в env).
+на правки, затрагивающие захардкоженный `TECH_PASSWORD` — это ожидаемо. В Фазе 0 пароль сведён к
+**единственному источнику** (`export TECH_PASSWORD` в `shared.tsx`; `App.tsx` импортирует его). Реальная
+защита тех-раздела — на бэкенде (эскалация, вне фронта). Endpoint внешнего API вынесен в
+`import.meta.env.VITE_SCRIPT_URL` (fallback — литерал в `shared.tsx`).

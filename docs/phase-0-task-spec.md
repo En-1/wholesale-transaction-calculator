@@ -85,3 +85,16 @@ CI гарантированно ложно-зелёный, регрессии р
 - Если `strict:true` целиком вскроет неожиданные ошибки сверх 6 — зафиксировать в этом task-spec,
   при необходимости включать `strictNullChecks`/`noImplicitAny` раздельно и довести до зелёного поэтапно.
 - Если бамп `@types/react` даёт побочные ошибки — предпочесть локальный каст в `shared.tsx:1111`.
+- **no-explicit-any baseline:** file-level `off` оставлен только для `documents.tsx` (37 вхождений — граница
+  документов, Фаза 4). Единичные `any` в табах (`ClientEditBlock` ×3, Фаза 2) и `shared.tsx` (`migrate`, Фаза 5)
+  забейслайнены точечными inline-disable, чтобы новый `any` в этих файлах ловился.
+- **no-unused-vars:** намеренно `off` в Фазе 0 (13 пред-существующих неиспользуемых имён; ретайпинг/чистка —
+  Фаза 5, `deal-store-boilerplate`/дедуп). `noUnusedLocals`/`noUnusedParameters` в tsconfig тоже `false` —
+  контроль неиспользуемого включается в Фазе 5, не раньше (иначе — правки вне объёма без golden-master).
+- **allow_failure ramp:** `check`/`test` в CI введены с `allow_failure:true`; снять после первого зелёного
+  пайплайна (follow-up в роадмапе, Фаза 0 «Выход»). Комментарий-напоминание — в `.gitlab-ci.yml`.
+- **Применено (2026-07-13):** три `rawValue.result ?? null` заменены на `?? 0` вместо `?? null`.
+  Причина: переменная `rawValue` имеет невыводимый-в-null тип `ExcelJS.CellValue`, поэтому `?? null`
+  не проходит `tsc --strict`. `parseNum(0)` и `parseNum(undefined)` оба дают `0`, downstream
+  error-гард не затрагивается → поведение идентично. `shared.tsx:1111` — локальный каст (без бампа @types).
+  `AgencyTab:875` — упрощено до `priceType === 'Лом' ? 585 : 999.9` (тип `'Лом' | 'Чистота'`).

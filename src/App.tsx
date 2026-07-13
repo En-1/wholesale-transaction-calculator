@@ -19,6 +19,7 @@ import {
   useAppStore,
   useWholesaleStore,
   GlobalConfirmProvider,
+  TECH_PASSWORD,
 } from './shared';
 import { WholesaleTab } from './WholesaleTab';
 import { ContractTab } from './ContractTab';
@@ -93,9 +94,10 @@ return (
                 setActiveTab('tech');
               } else {
                 const password = window.prompt("Введите пароль для доступа к технической вкладке:");
-                if (password === "7777") {
+                if (password === TECH_PASSWORD) {
                   useAppStore.setState({ isTechAuth: true, activeTab: 'tech' });
                 } else if (password !== null) {
+                  // eslint-disable-next-line no-restricted-globals -- Фаза 5: tech-auth-persisted-two-paths (заменить на GlobalConfirm/форму)
                   alert("Неверный пароль");
                 }
               }

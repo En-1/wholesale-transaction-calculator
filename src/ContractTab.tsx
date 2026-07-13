@@ -235,6 +235,7 @@ export const ContractTab = memo(function ContractTab() {
       const el = metalWrapRef.current;
       if (el && !el.contains(e.target as Node)) setMetalMenuOpen(false);
     };
+    // eslint-disable-next-line no-restricted-syntax, no-restricted-properties -- Фаза 6: native-mousedown-listener-metal-menu (заменить на UiPopover)
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [metalMenuOpen]);
@@ -573,6 +574,7 @@ export const ContractTab = memo(function ContractTab() {
       avgLoss,
       equivalentMetalMass: totalEqMass,
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Фаза 6: спорная зависимость useMemo (не трогать до golden-master)
   }, [dealCalculations, deliveryCost, marginWithMetal, constData]);
 
   const dominantTermData = useMemo<DominantTermData>(() => {
@@ -850,7 +852,7 @@ export const ContractTab = memo(function ContractTab() {
     let rawValue = cell.value;
     
     if (typeof rawValue === 'object' && 'result' in rawValue) {
-      rawValue = rawValue.result;
+      rawValue = rawValue.result ?? 0;
     }
     
     if (typeof rawValue === 'object' && rawValue !== null && 'error' in rawValue) {
@@ -1900,6 +1902,7 @@ export const ContractTab = memo(function ContractTab() {
   );
 });
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Фаза 2: client-edit-block-triplicated-identical (типизировать при выносе в shared)
 const ClientEditBlock = ({ clientName, setClientName, clientInn, setClientInn }: any) => (
   <div className="flex gap-8 mb-6 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
     <div className="flex-1 flex items-center gap-3 border-b border-slate-200 pb-1 focus-within:border-slate-800 transition-colors">

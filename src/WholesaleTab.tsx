@@ -254,6 +254,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
       const el = metalWrapRef.current;
       if (el && !el.contains(e.target as Node)) setMetalMenuOpen(false);
     };
+    // eslint-disable-next-line no-restricted-syntax, no-restricted-properties -- Фаза 6: native-mousedown-listener-metal-menu (заменить на UiPopover)
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [metalMenuOpen]);
@@ -926,7 +927,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
       if (!isNotZeroGroup(pg)) return;
       const key = `${pg}_${purity}`;
       if (!map.has(key)) {
-        map.set(key, { priceGroup: pg, purity, sumP1: 0, sumP2: 0, sumShare: 0 });
+        map.set(key, { priceGroup: pg ?? '', purity, sumP1: 0, sumP2: 0, sumShare: 0 });
       }
       const entry = map.get(key)!;
       const share = parseNum(r['Доля ДКП']);
@@ -1045,7 +1046,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
     let rawValue = cell.value;
     
     if (typeof rawValue === 'object' && 'result' in rawValue) {
-      rawValue = rawValue.result;
+      rawValue = rawValue.result ?? 0;
     }
     
     if (typeof rawValue === 'object' && rawValue !== null && 'error' in rawValue) {
@@ -1355,6 +1356,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
         );
       },
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Фаза 6: columns-spurious-totalmetrics-dep (не трогать до golden-master)
   ], [columnHelper, paymentTermOptions, pushHistory, deliveryCost, totalMetrics]);
 
   const table = useReactTable({
@@ -2199,6 +2201,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
   );
 });
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Фаза 2: client-edit-block-triplicated-identical (типизировать при выносе в shared)
 const ClientEditBlock = ({ clientName, setClientName, clientInn, setClientInn }: any) => (
   <div className="flex gap-8 mb-6 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
     <div className="flex-1 flex items-center gap-3 border-b border-slate-200 pb-1 focus-within:border-slate-800 transition-colors">

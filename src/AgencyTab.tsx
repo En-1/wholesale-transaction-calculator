@@ -162,6 +162,7 @@ const MemoizedTableRow = memo(({ row }: { row: Row<AgencyTableRowData> }) => {
   return true;
 });
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Фаза 2: client-edit-block-triplicated-identical (типизировать при выносе в shared)
 const ClientEditBlock = ({ clientName, setClientName, clientInn, setClientInn }: any) => (
   <div className="flex gap-8 mb-6 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
     <div className="flex-1 flex items-center gap-3 border-b border-slate-200 pb-1 focus-within:border-slate-800 transition-colors">
@@ -277,6 +278,7 @@ export const AgencyTab = memo(function AgencyTab() {
       const el = metalWrapRef.current;
       if (el && !el.contains(e.target as Node)) setMetalMenuOpen(false);
     };
+    // eslint-disable-next-line no-restricted-syntax, no-restricted-properties -- Фаза 6: native-mousedown-listener-metal-menu (заменить на UiPopover)
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [metalMenuOpen]);
@@ -872,7 +874,7 @@ export const AgencyTab = memo(function AgencyTab() {
       t['Условия']?.trim() === activeGlobalTerm
     );
     const termMarkup = termObj ? parsePercent(termObj['НаценкаЦена']) : 0;
-    const basePurity = priceType === 'Лoom' || priceType === 'Лом' ? 585 : 999.9;
+    const basePurity = priceType === 'Лом' ? 585 : 999.9;
     const parsedGoldPrice = parseNum(goldPrice);
     const metalPrice = (parsedGoldPrice / basePurity) * 585;
 
@@ -998,7 +1000,7 @@ export const AgencyTab = memo(function AgencyTab() {
     if (!cell || cell.value === null || cell.value === undefined) return 0;
     let rawValue = cell.value;
     if (typeof rawValue === 'object' && 'result' in rawValue) {
-      rawValue = rawValue.result;
+      rawValue = rawValue.result ?? 0;
     }
     if (typeof rawValue === 'object' && rawValue !== null && 'error' in rawValue) {
       return 0;
