@@ -39,6 +39,12 @@
 
 - [testing-baseline.md](testing-baseline.md) — команды (`typecheck:strict`), golden-master, когда включать `posttool-check`.
 
+## Архитектурный анализ и рефакторинг
+
+- [architecture-review.md](architecture-review.md) — архитектурный анализ (8 измерений, 71 находка, корневая причина).
+- [refactoring-roadmap.md](refactoring-roadmap.md) — дорожная карта рефакторинга (Фазы 0–6, зависимости, риск).
+- [phase-0-task-spec.md](phase-0-task-spec.md) — task-spec на Фазу 0 (гейты качества, behavior-preserving).
+
 ## Внешние документы (форк стандарта)
 
 Процессные документы живут в форке стандарта [http://gitlab.karatov.co/eslavyaninov/standarts](http://gitlab.karatov.co/eslavyaninov/standarts):

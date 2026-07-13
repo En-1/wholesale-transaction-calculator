@@ -1,0 +1,189 @@
+# Дорожная карта рефакторинга «КалькуляторОПТ»
+
+**Дата:** 2026-07-13 · Основана на [architecture-review.md](architecture-review.md) (71 находка, 8 измерений).
+
+Порядок фаз задаётся **зависимостями, а не важностью**: нельзя чинить формулы, пока нечем поймать
+регрессию. Сначала гейты и заморозка поведения, затем извлечение чистого ядра, затем правки чисел и
+документов под защитой golden-master, в конце — инвазивная де-дупликация.
+
+> Это не `docs/roadmap.md` (тот — про эпик→фичи, ведётся планирующим чатом). Здесь — техдолг/рефакторинг.
+
+## Сквозные правила (guardrails)
+
+- Правка `src/` — только через `task-spec` + трассировка `REQ → код → проверка`. Работа в форке
+  `origin/main`; в upstream — при смене версии, через MR с приложенными артефактами
+  (`/speckit-analyze` → `/speckit-verify` (formula-verifier) → `/speckit-review` (code-reviewer)).
+- **Golden-master заводится ДО любого поведение-изменяющего рефактора расчёта** (Фаза 1 — предусловие
+  Фаз 2–4).
+- Изменение чисел/вывода документов — осознанное, с обновлением golden-эталона и отметкой в MR.
+- Каждая задача помечена: **[=]** сохраняет поведение · **[Δ]** меняет поведение (нужен task-spec + сверка).
+
+## Решения владельца продукта (2026-07-13), влияющие на фазы
+
+1. Отрицательная скидка допустима **на всех вкладках** → унифицировать клэмп к `Math.min(x,1)`.
+2. Базовая цена прайса **без наценки**; условия+наценку вынести в **шапку прайса** (новая мини-фича).
+3. Сброс сделки **рефетчит справочники везде**; затирание профиля клиента — намеренно.
+4. Импорт: пустой `result` формулы → **тихий 0** (фикс только типобезопасный).
+5. Проценты в справочнике — формат `"25%"`/доля `"0.25"`, никогда голое `"25"` → `parsePercent`
+   безопасен, только задокументировать инвариант.
+
+---
+
+## Фаза 0 — Гигиена и разблокировка гейтов · риск: минимальный · всё **[=]**
+
+**Цель:** включить настоящие проверки, чтобы весь дальнейший рефактор шёл под автоматической защитой.
+**Предусловия:** нет. Можно стартовать немедленно. **task-spec:** [phase-0-task-spec.md](phase-0-task-spec.md).
+
+- **[=]** Закрыть 6 ошибок `tsc --strict` (`tsc-strict-only-6-errors-measured`, `agency-dead-literal-loom-typo`,
+  `strictnullchecks-hides-calc-null-hazards`): `'Лoom'`→`'Лом'`; `rawValue.result ?? null` ×3;
+  `pg ?? ''`; ref-тип в `shared.tsx:1111`. Все — поведение-эквивалентные.
+- **[=]** `tsconfig`: включить `noImplicitAny` (0 стоимости) → затем `strictNullChecks` → затем
+  `strict:true`; убрать echo-заглушку `typecheck` (`noimplicitany-free-but-explicit-any-invisible`).
+- **[=]** ESLint flat-конфиг: `react-hooks/exhaustive-deps=error` (страж расчёта), `no-restricted-*`
+  на DOM-мутации и нативные `alert/confirm/prompt/addEventListener`, `no-explicit-any=warn` (baseline
+  `documents.tsx`) (`eslint-minimal-flat-config-for-stack`).
+- **[=]** Установить `vitest`, реальный `test`-скрипт (`toolchain-stubbed-no-runner`).
+- **[=]** CI: заменить echo-заглушки на реальные `typecheck:strict`/`lint`/`vitest` через ramp
+  `allow_failure:true` → снять после зелёного (`ci-check-test-stubs-real-wiring-plan`).
+- **Quick wins [=]:** `SCRIPT_URL`→`import.meta.env` (fallback на текущее); единый источник пароля
+  (`App.tsx` импортирует `TECH_PASSWORD`) (`api-url-hardcoded-secret-in-bundle`); удалить мёртвое —
+  `isLoading` (`loading-state-unused`), решить судьбу листа `Metal` (`metal-sheet-fetched-unused`).
+
+**Выход:** зелёные реальные `typecheck:strict` + `lint` + раннер тестов в CI; endpoint конфигурируем через env.
+
+---
+
+## Фаза 1 — Заморозка поведения (golden-master) · риск: низкий · **[=]**
+
+**Цель:** сделать регрессию ловимой ДО правок расчёта. **Предусловие:** Фаза 0 (раннер vitest).
+**Блокирует:** все расчётные рефакторы (Фазы 2–4).
+
+- **[=]** Юнит-тесты чистых хелперов: `parseNum`/`parsePercent`/`parseUserInputPercent`/`parseRuDate`/
+  `isNotZeroGroup`/`format*` (`pure-helpers-testable-now`). Заодно закрепить инвариант единиц процентов
+  (решение №5).
+- **[=]** Закрепить фикстуру `tests/fixtures/snapshot-YYYY-MM-DD.json` (сырой `ApiDataSnapshot` через
+  `buildApiSnapshotFromRawMatrices`) (`no-golden-master-snapshot-pinning`).
+- **[=]** Характеризационные снапшоты текущих чисел (через рендер/стор — до извлечения ядра) по
+  приоритету риска: полный `dealCalculations` со скорингом (по 1 сценарию на вкладку из
+  `test-scenarios.md`) → обратная маржа `applyMassAction` → характеристика «документ vs экран»
+  (заморозить текущее расхождение как факт) (`golden-coverage-priority`).
+
+**Выход:** зелёный golden-master на замороженной фикстуре. Активировать Фазу 1 хука `posttool-check`
+(авто-`typecheck:strict`).
+
+---
+
+## Фаза 2 — Чистое расчётное ядро `src/calc.ts` · риск: средний (под golden) · **[=]**
+
+**Цель:** единый источник истины расчёта; тестируемость; убрать формулы из редьюсеров/документов.
+**Предусловие:** Фаза 1. **Порядок извлечения** (от безопасного к рискованному, `safe-extraction-order`):
+
+1. **[=]** `ClientEditBlock` → `shared.tsx` (нулевой риск) (`client-edit-block-triplicated-identical`).
+2. **[=]** Чистые примитивы → `calc.ts`/`shared`: `clampLoss`, `metalPricePerGram`, `getBasePurity`,
+   `getNds`, `extractNumberFromCell`, `buildRowKey`; заменить все копии
+   (`safeloss-metalprice-copy-expression`, `extract-number-and-import-cloned`). Покрыть тестами.
+3. **[=]** `buildScoringMap`/`pickTier`/`computeEvalSum`/`buildWeightedPriceMap`/`buildTrancheSchedule` —
+   заменить **все ≥6 вхождений**, включая `priceListTable` (`scoring-logic-triplicated`,
+   `scoringmap-build-block-quadruplicated`, `pricelist-scoringpivot-shared-skeleton`,
+   `tranche-schedule-loop-duplicated`).
+4. **[=]** `buildCalculatorRows(exportData, opts)` — три вкладки зовут с разными флагами
+   (`calculatorrows-triplicated-identical`).
+5. **[=]** Три **раздельные** чистые `computeWholesaleDeal`/`computeContractDeal`/`computeAgencyDeal`
+   в `calc.ts`; `useMemo` делегирует. **НЕ** сливать в единый параметризованный проход — сохранить
+   двухпроходность Agency, корзину/`metalDeltas` Опта (`no-pure-calc-layer`, `calc-locked-in-usememo`,
+   `agency-twopass-share-weighting-must-stay`).
+6. **[=]** Обратные формулы (`discountForTargetMargin/Price`, `goldPrice`) → `calc.ts`; редьюсеры
+   делегируют (`formulas-in-zustand-reducers`, `crossstore-goldprice-getstate`).
+
+**Выход:** все формулы вызываемы/тестируемы; golden зелёный (сверка бит-в-бит); юнит-тесты на `calc.ts`.
+
+---
+
+## Фаза 3 — Починка подтверждённых багов расчёта · риск: средний · **[Δ]** (task-spec)
+
+**Цель:** устранить краевые `NaN`/искажения денег. **Предусловие:** Фаза 2 (формулы вынесены и покрыты).
+
+- **[Δ]** Фолбэк НДС Агента `||1.2` (`agency-nds-no-fallback`, `inconsistent-clamp-nds-guards`).
+- **[Δ]** Унифицировать клэмп скидки к `Math.min(x,1)` во всех трёх (убрать `Math.max(0,…)` в
+  Подряде/Агенте — по решению №1 отрицательная скидка допустима везде); ограничить ручной ввод сверху
+  `≤1` (`manual-discount-unclamped`).
+- **[Δ]** Двусторонний `clampLoss [0, 0.9999]` (`safeloss-one-sided-clamp`).
+- **[Δ]** Единая политика `NaN` в `totalMetrics` (после устранения источников — убрать `||0`)
+  (`totalmetrics-nan-posture-divergence`); дедуп virtual-НДС Подряда (`contract-virtual-nds-divergence`).
+- **[=]** Задокументировать инвариант единиц процентов рядом с `parsePercent` (`parsepercent-ambiguous-at-one`).
+
+**Выход:** нет путей к тихому `NaN`; golden-эталон обновлён под новое (осознанное) поведение.
+
+---
+
+## Фаза 4 — «Документ == экран» + шапка условий прайса · риск: средний · **[Δ]**
+
+**Цель:** документы только форматируют готовые поля; убрать расхождения вывода. **Предусловие:** Фаза 2.
+
+- **[Δ]** Добавить в `CalcResult` явные поля `baseSum`/`basePriceDisplay`/`pricePerGram`; документы
+  читают их, без арифметики. Базовая цена прайса — **без наценки** (решение №2): PDF привести к
+  экрану/XLSX (`doc-recompute-divergence`, `pricelist-base-price-pdf-vs-screen-xlsx`,
+  `doc-recomputes-base-sum-work`, `doc-basesum-negative`).
+- **[Δ]** Новая мини-фича: **шапка прайса** с явным текстом условий и наценки
+  («Условия: Отсрочка N дней, наценка X%») — раскрывает наценку, скрытую в `finalPrice` (решение №2).
+- **[Δ]** Единое округление денег в `calc`; документы/экран только форматируют (`rounding-only-in-pdf`).
+- **[=]** Единое представление скидки (доля + `numFmt '0.0%'` / `formatPercent`) (`discount-representation-pdf-vs-xlsx`).
+- **[=]** `resolveLossBg()` + именованные константы цветов; логику Опт(3)/остальные(2) оставить как есть —
+  различие корректно (`loss-highlight-logic-diverges`).
+- **[=]** Типизировать сигнатуры `download*` реальными `TableRowData[]`/`ScoringPivot` вместо `any`
+  (`no-shared-calc-contract-any`, `implicit-any-tab-doc-contract`, `documents-any-boundary-untestable`,
+  `calc-object-implicit-any-contract`); включить eslint `no-explicit-any=error` на дотипизированных файлах.
+- **[Δ]** Единый `buildRowKey` в импорте/шаблоне; при `notFound` логировать конкретный ключ
+  (`metal-split-roundtrip-fragile`). Пустой `result` формулы — оставить тихий `0` (решение №4).
+
+**Выход:** golden документа == golden экрана; граница документов без `any` под strict.
+
+---
+
+## Фаза 5 — Состояние, поток данных, устойчивость · риск: средний · смешанное
+
+**Предусловие:** Фаза 2 (фабрика стора удобнее после выноса формул).
+
+- **[Δ]** `migrate` для 3 deal-сторов + `appStore`; чистить `past/future` при смене версии
+  (`persist-no-migrate-deal-stores`).
+- **[=]** Фабрика `createDealStore` (undo/redo/history/mass-actions); клэмп/НДС становятся общими
+  (`deal-store-boilerplate-x3`).
+- **[=]** Единый `fetchAllSheets` в `shared`; `App` импортирует; унифицировать `throw`
+  (`dup-fetchallsheets-divergent`). Убрать инициализацию терма из фетчера (`fetch-knows-wholesale-store`).
+- **[Δ]** Унифицировать `handleResetAll` — рефетчить справочники **везде** (решение №3;
+  `massaction-handlers-cloned-resetall-diverges`).
+- **[=]** SWR: ревалидация по фокусу (через `useEffect`) + один retry/backoff + `AbortController` +
+  диагностика по листам вместо общего `every(res.ok)` (`swr-onmount-only-no-revalidate`).
+- **[=]** `partialize` (не персистить `past/future`) + фильтр осиротевших `rowInputs`
+  (`stale-rowinputs-on-grouping-change`).
+- **[Δ]** Тех-авторизация: session-only (исключить `isTechAuth` из persist), единый путь входа,
+  заменить нативные `prompt/alert` на форму/`GlobalConfirm` (`tech-auth-persisted-two-paths`).
+
+---
+
+## Фаза 6 — Фронтенд: производительность и де-дуп UI · риск: низкий–средний · **[=]**
+
+**Предусловие:** Фаза 1 (визуальный smoke/golden); лучше после Фазы 2. Требует визуальной сверки.
+
+- **[=]** `columnHelper` на уровень модуля + убрать лишний dep `totalMetrics` → колонки реально
+  мемоизируются (`columnhelper-recreated-defeats-columns-memo`, `columns-spurious-totalmetrics-dep`).
+- **[=]** Дополнить компаратор `MemoizedTableRow` полем `isPromoApplied` (или render-fingerprint)
+  (`memoized-row-omits-ispromo-applied`).
+- **[=]** Декомпозиция монолита: memo presentational-компоненты (`DealHeaderBar`/`ClientProfilePanel`/
+  `DealSidebar`/модалки) (`monolith-inline-jsx-consts`).
+- **[=]** Фабрика `createMemoizedRow` + общие фабрики колонок (`memoized-tablerow-structural-clone-x3`,
+  `input-columns-isomorphic-jsx` — фабрики колонок помечены как трение с «логикой вкладки»; согласовать
+  с владельцем кода, иначе вынести только className-константы + bind-хелпер).
+- **[=]** `UiPopover`/`UiListbox(multiple)` вместо нативного `mousedown` в меню металлов ×3
+  (`native-mousedown-listener-metal-menu`); `handleWheel` на React-фокус (`wheel-handler-reads-document-activeelement`).
+- **[=]** Индикация импорта XLSX + защита от повторного клика (`xlsx-import-blocks-ui-no-feedback`);
+  починить или удалить `isModalReady` (`ismodalready-deferred-render-broken`).
+- **[=]** Хук `useDealActions` (mass-actions/reset) (`massaction-handlers-cloned-resetall-diverges`).
+
+---
+
+## Ориентир по эффекту
+
+Снять ~700–900 строк дубля без изменения финансового поведения (кроме согласованных багфиксов Фазы 3–4).
+Метрика прогресса консолидации — «строк, идентичных ≥2 вкладкам» до/после. Начинать сближение с пары
+Contract↔Agency (максимальное сходство, минимальный риск для уникального Опта).
