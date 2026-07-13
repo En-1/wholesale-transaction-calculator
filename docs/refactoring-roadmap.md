@@ -43,16 +43,16 @@
   на DOM-мутации и нативные `alert/confirm/prompt/addEventListener`, `no-explicit-any=warn` (baseline
   `documents.tsx`) (`eslint-minimal-flat-config-for-stack`).
 - **[=]** Установить `vitest`, реальный `test`-скрипт (`toolchain-stubbed-no-runner`).
-- **[=]** CI: заменить echo-заглушки на реальные `typecheck:strict`/`lint`/`vitest` через ramp
-  `allow_failure:true` → снять после зелёного (`ci-check-test-stubs-real-wiring-plan`).
+- **[=]** CI: заменить echo-заглушки на реальные `typecheck:strict`/`lint`/`vitest`; гейты
+  блокирующие (без `allow_failure`-ramp) (`ci-check-test-stubs-real-wiring-plan`).
 - **Quick wins [=]:** `SCRIPT_URL`→`import.meta.env` (fallback на текущее); единый источник пароля
   (`App.tsx` импортирует `TECH_PASSWORD`) (`api-url-hardcoded-secret-in-bundle`); удалить мёртвое —
   `isLoading` (`loading-state-unused`), решить судьбу листа `Metal` (`metal-sheet-fetched-unused`).
 
 **Выход:** зелёные реальные `typecheck:strict` + `lint` + раннер тестов в CI; endpoint конфигурируем через env.
 
-> **Follow-up (после первого зелёного CI-пайплайна):** снять `allow_failure:true` со стадий `check`/`test`
-> в `.gitlab-ci.yml`, чтобы гейты стали блокирующими. Введено как ramp — не потерять.
+> **Выполнено (2026-07-13):** `allow_failure` снят — гейты `check`/`test` блокирующие. Впредь CI-гейты
+> вводятся сразу блокирующими (ramp не нужен; обоснование — `docs/testing-baseline.md`).
 
 ---
 

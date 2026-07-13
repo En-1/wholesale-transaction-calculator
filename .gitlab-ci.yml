@@ -6,8 +6,8 @@
 #
 # Стадии:
 #   prepare       — установка зависимостей (npm) и кеш.
-#   check         — реальные ESLint + tsc --strict (Фаза 0; allow_failure на ramp).
-#   test          — vitest run (Фаза 0; allow_failure на ramp; тесты формул — Фаза 1).
+#   check         — реальные ESLint + tsc --strict (блокирующий гейт).
+#   test          — vitest run (блокирующий гейт; тесты формул — Фаза 1).
 #   build         — Docker-образ с собранной статикой (локально на хосте).
 #   deploy_test   — заглушка тест-стенда (TODO: настроить).
 #   approve_prod  — защищённое ручное подтверждение прод-выпуска.
@@ -73,9 +73,9 @@ prepare:
       - node_modules/
     expire_in: 1 hour
 
-# Реальные гейты качества (Фаза 0). Намеренно БЕЗ .fork_guard — ранняя обратная связь
-# и на форке. allow_failure:true — ramp на время внедрения; СНЯТЬ после первого зелёного
-# пайплайна, чтобы гейт стал блокирующим (см. docs/phase-0-task-spec.md, REQ-0.5).
+# Реальные гейты качества — блокирующие (без allow_failure). Намеренно БЕЗ .fork_guard:
+# ранняя обратная связь и на форке. Красный на форке не блокирует прямую работу в main
+# (merge-гейта нет); настоящий блокирующий гейт — MR форк → upstream. См. docs/testing-baseline.md.
 check:
   <<: *node_template
   stage: check
@@ -83,7 +83,6 @@ check:
     - int_service
   needs:
     - prepare
-  allow_failure: true
   script:
     - npm run lint
     - npm run typecheck:strict
@@ -95,7 +94,6 @@ test:
     - int_service
   needs:
     - prepare
-  allow_failure: true
   script:
     - npm test
 

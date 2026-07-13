@@ -91,8 +91,8 @@ CI гарантированно ложно-зелёный, регрессии р
 - **no-unused-vars:** намеренно `off` в Фазе 0 (13 пред-существующих неиспользуемых имён; ретайпинг/чистка —
   Фаза 5, `deal-store-boilerplate`/дедуп). `noUnusedLocals`/`noUnusedParameters` в tsconfig тоже `false` —
   контроль неиспользуемого включается в Фазе 5, не раньше (иначе — правки вне объёма без golden-master).
-- **allow_failure ramp:** `check`/`test` в CI введены с `allow_failure:true`; снять после первого зелёного
-  пайплайна (follow-up в роадмапе, Фаза 0 «Выход»). Комментарий-напоминание — в `.gitlab-ci.yml`.
+- **allow_failure ramp:** `check`/`test` были введены с `allow_failure:true`; **снято 2026-07-13** после
+  зелёного пайплайна — гейты блокирующие. Впредь CI-гейты вводятся сразу блокирующими (`docs/testing-baseline.md`).
 - **Применено (2026-07-13):** три `rawValue.result ?? null` заменены на `?? 0` вместо `?? null`.
   Причина: переменная `rawValue` имеет невыводимый-в-null тип `ExcelJS.CellValue`, поэтому `?? null`
   не проходит `tsc --strict`. `parseNum(0)` и `parseNum(undefined)` оба дают `0`, downstream
