@@ -131,10 +131,10 @@ description: "Task list — фича 008-calc-core (Фаза 2: чистое р�
 
 ## Phase 9: Polish & Гейты (DoD)
 
-- [ ] T037 [US1] grep чистоты `src/calc.ts`: нет `from 'react'`/`zustand`/`document.`/`window.`/`useApiStore`/`getState(` (кроме `import type` из `./shared`). Приложить вывод к трассе.
-- [ ] T038 [US2] grep устранения дублей: scoringMap-build, `>= 1 ? 0.9999`, ручные `calculatorRows`, циклы траншей, обратные формулы больше не встречаются в `*Tab.tsx`/`shared.tsx` (только вызовы `calc.*`). Приложить вывод.
-- [ ] T039 [US3] Полный прогон гейтов: `npm run typecheck:strict`, `npm run lint`, `npm test`, `npm run test:golden` — все exit 0; `git diff tests/golden/__snapshots__/` ПУСТ.
-- [ ] T040 Обновить статус Фазы 2 в `docs/refactoring-roadmap.md` (◀ ТЕКУЩАЯ → ✅ ЗАКРЫТА с датой/коммитами) — после зелёных гейтов.
+- [X] T037 [US1] grep чистоты `src/calc.ts`: нет `from 'react'`/`zustand`/`document.`/`window.`/`useApiStore`/`getState(` (кроме `import type` из `./shared`). Приложить вывод к трассе.
+- [X] T038 [US2] grep устранения дублей: scoringMap-build, `>= 1 ? 0.9999`, ручные `calculatorRows`, циклы траншей, обратные формулы больше не встречаются в `*Tab.tsx`/`shared.tsx` (только вызовы `calc.*`). Приложить вывод.
+- [X] T039 [US3] Полный прогон гейтов: `npm run typecheck:strict`, `npm run lint`, `npm test`, `npm run test:golden` — все exit 0; `git diff tests/golden/__snapshots__/` ПУСТ.
+- [X] T040 Обновить статус Фазы 2 в `docs/refactoring-roadmap.md` (◀ ТЕКУЩАЯ → ✅ ЗАКРЫТА с датой/коммитами) — после зелёных гейтов.
 - [ ] T041 `/speckit-analyze` (согласованность spec↔plan↔tasks) — устранить расхождения при наличии.
 - [ ] T042 `/speckit-verify` (formula-verifier): трасса REQ→код→проверка на КАЖДЫЙ перенос (примитивы, scoring, computeXxxDeal, обратные формулы); подтвердить сохранение разошедшихся копий.
 - [ ] T043 `/speckit-review` (code-reviewer) на суммарном diff; закрыть must-fix.
