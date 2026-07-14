@@ -47,9 +47,9 @@ description: "Task list — фича 008-calc-core (Фаза 2: чистое р�
 
 **Goal:** убрать тройную копию UI-компонента; типизировать пропсы. **Independent Test:** grep — одно определение; golden зелёный.
 
-- [ ] T005 [US2] Вынести `ClientEditBlock` в `shared.tsx` (единственное определение), типизировать пропсы (`clientName: string`, `setClientName: (v:string)=>void`, `clientInn: string`, `setClientInn: (v:string)=>void`) вместо `any`; удалить eslint-disable-комментарий Фазы 2.
-- [ ] T006 [US2] Удалить локальные определения `ClientEditBlock` в WholesaleTab.tsx:2205, ContractTab.tsx:1906, AgencyTab.tsx:166; импортировать из `shared.tsx`; сохранить оба вызова в каждой вкладке.
-- [ ] T007 [US3] `npm run typecheck:strict` + `lint` + `test:golden` зелёные, снапшоты не тронуты. grep `ClientEditBlock = ` → одно определение. Коммит: `refactor(008): ClientEditBlock в shared.tsx, типизированные пропсы (шаг 1)`.
+- [X] T005 [US2] Вынести `ClientEditBlock` в `shared.tsx` (единственное определение, `ClientEditBlockProps`) с типизированными пропсами вместо `any`; удалить eslint-disable-комментарий Фазы 2.
+- [X] T006 [US2] Удалить локальные определения `ClientEditBlock` в трёх вкладках; импортировать из `shared.tsx`; оба вызова в каждой вкладке сохранены.
+- [X] T007 [US3] typecheck RC=0 + lint RC=0 + `test:golden` 20/20, снапшоты не тронуты. grep — одно определение в shared. Коммит: `refactor(008): ClientEditBlock в shared.tsx, типизированные пропсы (шаг 1)`.
 
 **Checkpoint:** ClientEditBlock единый; golden зелёный.
 

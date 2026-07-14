@@ -1091,6 +1091,48 @@ export function CalculatorLayout({ header, filters, table, sidebar, modals }: Ca
   );
 }
 
+export interface ClientEditBlockProps {
+  clientName: string;
+  setClientName: (value: string) => void;
+  clientInn: string;
+  setClientInn: (value: string) => void;
+}
+
+/**
+ * Блок ввода клиента (наименование + ИНН). Вынесен из трёх вкладок (Опт/Подряд/Агент),
+ * где был байт-в-байт продублирован (client-edit-block-triplicated-identical, Фаза 2).
+ */
+export function ClientEditBlock({ clientName, setClientName, clientInn, setClientInn }: ClientEditBlockProps) {
+  return (
+    <div className="flex gap-8 mb-6 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+      <div className="flex-1 flex items-center gap-3 border-b border-slate-200 pb-1 focus-within:border-slate-800 transition-colors">
+        <Icons.User className="h-4 w-4 text-slate-400" />
+        <div className="flex flex-col flex-1">
+          <label className="text-[10px] font-bold uppercase text-slate-400">Наименование Клиента</label>
+          <input
+            value={clientName}
+            onChange={e => setClientName(e.target.value)}
+            className="w-full bg-transparent py-1 text-sm font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-300"
+            placeholder="Введите название..."
+          />
+        </div>
+      </div>
+      <div className="w-48 flex items-center gap-3 border-b border-slate-200 pb-1 focus-within:border-slate-800 transition-colors">
+        <Icons.Building className="h-4 w-4 text-slate-400" />
+        <div className="flex flex-col flex-1">
+          <label className="text-[10px] font-bold uppercase text-slate-400">ИНН</label>
+          <input
+            value={clientInn}
+            onChange={e => setClientInn(e.target.value)}
+            className="w-full bg-transparent py-1 text-sm font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-300"
+            placeholder="0000000000"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export interface VirtualizedTableProps<T> {
   tableContainerRef: React.RefObject<HTMLDivElement | null>;
   table: Table<T>;
