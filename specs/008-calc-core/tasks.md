@@ -36,8 +36,8 @@ description: "Task list — фича 008-calc-core (Фаза 2: чистое р�
 
 **⚠️ CRITICAL**: типы результата должны жить в `calc.ts` до переноса compute-функций.
 
-- [ ] T003 [US1] Перенести `CalcResult` (из WholesaleTab.tsx:93), `ContractCalcResult` (ContractTab.tsx:93), `AgencyCalcResult` (AgencyTab.tsx:90) и `CalculatorRowData` в `src/calc.ts`; ре-экспортировать/импортировать во вкладках так, чтобы `TableRowData`/`ContractTableRowData`/`AgencyTableRowData` и `documents.tsx` не сломались. Числа не трогаем.
-- [ ] T004 [US3] Прогон `npm run typecheck:strict` (перенос типов не должен ломать сборку) + `npm run test:golden` (снапшоты не изменились). Коммит: `refactor(008): перенос типов CalcResult/*CalcResult в calc.ts`.
+- [X] T003 [US1] Перенести `CalcResult` (из WholesaleTab.tsx:93), `ContractCalcResult` (ContractTab.tsx:93), `AgencyCalcResult` (AgencyTab.tsx:90) и `CalculatorRowData` (+`WeightedAverage`/`*WeightedAverage`) в `src/calc.ts`; вкладки импортируют их оттуда и ре-экспортируют `*CalcResult` (`export type`); `*TableRowData` и `documents.tsx` работают без правок. Числа не трогаем.
+- [X] T004 [US3] `npm run typecheck:strict` RC=0 + `npm run test:golden` 20/20 зелёный, снапшоты не изменились, lint RC=0. Коммит: `refactor(008): перенос типов CalcResult/*CalcResult в calc.ts`.
 
 **Checkpoint:** типы в ядре; вкладки компилируются; golden зелёный.
 

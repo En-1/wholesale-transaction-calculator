@@ -12,6 +12,117 @@
  * Направление зависимостей: shared.tsx → calc.ts (runtime); calc.ts → shared.tsx (только типы).
  */
 
+import type {
+  ExportRow,
+  RowInputState,
+  ContractRowInputState,
+  AgencyRowInputState,
+} from './shared';
+
+// ==========================================
+// 0. РЕЗУЛЬТАТ-ТИПЫ (перенесены из вкладок; вкладки импортируют их отсюда)
+// ==========================================
+
+/** Строка калькулятора — идентична во всех трёх вкладках (Опт/Подряд/Агент). */
+export interface CalculatorRowData {
+  id: string;
+  metal: string;
+  groupName: string;
+  analyticalGroupName: string;
+  rawRows: ExportRow[];
+}
+
+export interface WeightedAverage {
+  avgCC: number;
+  avgPrice: number;
+}
+
+export interface ContractWeightedAverage {
+  avgWorkPrice: number;
+  avgCC: number;
+  avgLossLom: number;
+  avgLossChistota: number;
+}
+
+export interface AgencyWeightedAverage {
+  avgWorkPrice: number;
+  avgCC: number;
+  avgLossCC: number;
+  avgLossClient: number;
+}
+
+/** Результат строки — Опт (перенос из WholesaleTab.tsx). */
+export interface CalcResult {
+  input: RowInputState;
+  isActive: boolean;
+  massDeal: number;
+  avgs: WeightedAverage;
+  markupPrice: number;
+  markupCC: number;
+  sumDeal: number;
+  ccDeal: number;
+  revenue: number;
+  margin: number;
+  profitability: number;
+  finalDiscount: number;
+  scoringDiscount: number;
+  localLimitMargin: number;
+  virtualSumDeal: number;
+  virtualRevenue: number;
+  virtualRowMargin: number;
+  virtualProfitability: number;
+  scoringBase: number;
+  isPromoApplied: boolean;
+  netProfitabilityRow: number;
+}
+
+/** Результат строки — Подряд (перенос из ContractTab.tsx). */
+export interface ContractCalcResult {
+  input: ContractRowInputState;
+  isActive: boolean;
+  massDeal: number;
+  avgs: ContractWeightedAverage;
+  baseMetal: number;
+  lossClient: number;
+  sumDeal: number;
+  ccDeal: number;
+  revenue: number;
+  cost: number;
+  margin: number;
+  profitability: number;
+  profitabilityWithMetal: number;
+  finalDiscount: number;
+  scoringDiscount: number;
+  localLimitMargin: number;
+  virtualProfitability: number;
+  equivalentMetalMass: number;
+}
+
+/** Результат строки — Агент (перенос из AgencyTab.tsx). */
+export interface AgencyCalcResult {
+  input: AgencyRowInputState;
+  isActive: boolean;
+  massDeal: number;
+  avgs: AgencyWeightedAverage;
+  metalPrice: number;
+  lossClient: number;
+  markupPrice: number;
+  workSum: number;
+  workSumWithMarkup: number;
+  sumDeal: number;
+  cost: number;
+  revenue: number;
+  margin: number;
+  profitability: number;
+  finalDiscount: number;
+  scoringDiscount: number;
+  localLimitMargin: number;
+  virtualRevenue: number;
+  virtualRowMargin: number;
+  virtualProfitability: number;
+  equivalentMetalMass: number;
+}
+
 // ==========================================
 // 1. PURE PARSERS (перенесены из shared.tsx §11; shared ре-экспортирует их отсюда)
 // ==========================================

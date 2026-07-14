@@ -72,47 +72,14 @@ import {
   downloadInternalApprovalXLSX,
   downloadImportTemplateXLSX
 } from './documents';
+// Типы результата расчёта перенесены в ядро calc.ts (ADR-001, Фаза 2).
+import type { CalculatorRowData, WeightedAverage, CalcResult } from './calc';
 
 // ==========================================
 // 1. TYPES (строки калькулятора)
 // ==========================================
 
-interface CalculatorRowData {
-  id: string;
-  metal: string;
-  groupName: string;
-  analyticalGroupName: string;
-  rawRows: ExportRow[];
-}
-
-interface WeightedAverage {
-  avgCC: number;
-  avgPrice: number;
-}
-
-export interface CalcResult {
-  input: RowInputState;
-  isActive: boolean;
-  massDeal: number;
-  avgs: WeightedAverage;
-  markupPrice: number;
-  markupCC: number;
-  sumDeal: number;
-  ccDeal: number;
-  revenue: number;
-  margin: number;
-  profitability: number;
-  finalDiscount: number;
-  scoringDiscount: number;
-  localLimitMargin: number;
-  virtualSumDeal: number;
-  virtualRevenue: number;
-  virtualRowMargin: number;
-  virtualProfitability: number;
-  scoringBase: number;
-  isPromoApplied: boolean;
-  netProfitabilityRow: number;
-}
+export type { CalcResult };
 
 interface DominantTermData {
   termName: string | null;

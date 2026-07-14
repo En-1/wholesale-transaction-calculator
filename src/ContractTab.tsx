@@ -70,46 +70,18 @@ import {
   downloadContractInternalApprovalXLSX,
   downloadContractImportTemplateXLSX
 } from './documents';
+// Типы результата расчёта перенесены в ядро calc.ts (ADR-001, Фаза 2).
+import type {
+  CalculatorRowData as ContractCalculatorRowData,
+  ContractWeightedAverage,
+  ContractCalcResult,
+} from './calc';
 
 // ==========================================
 // 1. TYPES
 // ==========================================
 
-interface ContractCalculatorRowData {
-  id: string;
-  metal: string;
-  groupName: string;
-  analyticalGroupName: string;
-  rawRows: ExportRow[];
-}
-
-interface ContractWeightedAverage {
-  avgWorkPrice: number;
-  avgCC: number;
-  avgLossLom: number;
-  avgLossChistota: number;
-}
-
-export interface ContractCalcResult {
-  input: ContractRowInputState;
-  isActive: boolean;
-  massDeal: number;
-  avgs: ContractWeightedAverage;
-  baseMetal: number;
-  lossClient: number;
-  sumDeal: number;
-  ccDeal: number;
-  revenue: number;
-  cost: number;
-  margin: number;
-  profitability: number;
-  profitabilityWithMetal: number;
-  finalDiscount: number;
-  scoringDiscount: number;
-  localLimitMargin: number;
-  virtualProfitability: number;
-  equivalentMetalMass: number;
-}
+export type { ContractCalcResult };
 
 interface DominantTermData {
   limitMargin: number;

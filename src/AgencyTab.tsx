@@ -67,49 +67,18 @@ import {
   downloadAgencyInternalApprovalXLSX,
   downloadAgencyImportTemplateXLSX
 } from './documents';
+// Типы результата расчёта перенесены в ядро calc.ts (ADR-001, Фаза 2).
+import type {
+  CalculatorRowData as AgencyCalculatorRowData,
+  AgencyWeightedAverage,
+  AgencyCalcResult,
+} from './calc';
 
 // ==========================================
 // 1. TYPES
 // ==========================================
 
-interface AgencyCalculatorRowData {
-  id: string;
-  metal: string;
-  groupName: string;
-  analyticalGroupName: string;
-  rawRows: ExportRow[];
-}
-
-interface AgencyWeightedAverage {
-  avgWorkPrice: number;
-  avgCC: number;
-  avgLossCC: number;
-  avgLossClient: number;
-}
-
-export interface AgencyCalcResult {
-  input: AgencyRowInputState;
-  isActive: boolean;
-  massDeal: number;
-  avgs: AgencyWeightedAverage;
-  metalPrice: number;
-  lossClient: number;
-  markupPrice: number;
-  workSum: number;
-  workSumWithMarkup: number;
-  sumDeal: number;
-  cost: number;
-  revenue: number;
-  margin: number;
-  profitability: number;
-  finalDiscount: number;
-  scoringDiscount: number;
-  localLimitMargin: number;
-  virtualRevenue: number;
-  virtualRowMargin: number;
-  virtualProfitability: number;
-  equivalentMetalMass: number;
-}
+export type { AgencyCalcResult };
 
 interface DominantTermData {
   limitMargin: number;
