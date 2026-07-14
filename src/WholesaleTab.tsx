@@ -75,7 +75,7 @@ import {
 } from './documents';
 // Типы результата расчёта перенесены в ядро calc.ts (ADR-001, Фаза 2).
 import type { CalculatorRowData, WeightedAverage, CalcResult } from './calc';
-import { getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows, computeWholesaleDeal } from './calc';
+import { getNds, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows, computeWholesaleDeal } from './calc';
 
 // ==========================================
 // 1. TYPES (строки калькулятора)

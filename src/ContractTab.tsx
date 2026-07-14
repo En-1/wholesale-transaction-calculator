@@ -77,7 +77,7 @@ import type {
   ContractWeightedAverage,
   ContractCalcResult,
 } from './calc';
-import { clampLoss, getBasePurity, getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier, buildCalculatorRows, computeContractDeal } from './calc';
+import { extractNumberFromCell, buildScoringMap, pickTier, buildCalculatorRows, computeContractDeal } from './calc';
 
 // ==========================================
 // 1. TYPES

@@ -74,7 +74,7 @@ import type {
   AgencyWeightedAverage,
   AgencyCalcResult,
 } from './calc';
-import { clampLoss, metalPricePerGram, getBasePurity, getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows, computeAgencyDeal } from './calc';
+import { clampLoss, metalPricePerGram, getBasePurity, getNds, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows, computeAgencyDeal } from './calc';
 
 // ==========================================
 // 1. TYPES
