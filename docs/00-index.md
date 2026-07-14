@@ -44,7 +44,8 @@
 - [architecture-review.md](architecture-review.md) — архитектурный анализ (8 измерений, 71 находка, корневая причина).
 - [refactoring-roadmap.md](refactoring-roadmap.md) — дорожная карта рефакторинга (Фазы 0–6, зависимости, риск).
 - [phase-0-task-spec.md](phase-0-task-spec.md) — task-spec на Фазу 0 (гейты качества, behavior-preserving). ✅ закрыта.
-- [phase-1-task-spec.md](phase-1-task-spec.md) — task-spec на Фазу 1 (golden-master, заморозка поведения). ◀ текущая.
+- [phase-1-task-spec.md](phase-1-task-spec.md) — task-spec на Фазу 1 (golden-master, заморозка поведения). ✅ закрыта.
+- [phase-2-task-spec.md](phase-2-task-spec.md) — task-spec на Фазу 2 (вынос чистого `src/calc.ts`, behavior-preserving). ◀ текущая.
 
 ## Внешние документы (форк стандарта)
 
