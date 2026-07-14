@@ -57,7 +57,11 @@ import type { Table, Row } from '@tanstack/react-table';
 import type { VirtualItem } from '@tanstack/react-virtual';
 // Чистые парсеры перенесены в ядро calc.ts (ADR-001, Фаза 2). Импортируем для внутреннего
 // использования (format*), ниже — ре-экспорт, чтобы внешние импортеры продолжали брать их из shared.
-import { parseNum, parsePercent, parseUserInputPercent, isNotZeroGroup, clampLoss, getNds } from './calc';
+import {
+  parseNum, parsePercent, parseUserInputPercent, isNotZeroGroup, clampLoss, getNds,
+  discountForTargetPrice, wholesaleDiscountForMargin, contractDiscountForMargin,
+  agencyDiscountForMargin, calculateGoldPrice as calcCalculateGoldPrice,
+} from './calc';
 
 // ==========================================
 // 1. TYPES & INTERFACES
@@ -1437,23 +1441,16 @@ export const useWholesaleStore = create<WholesaleStoreState>()(
           if (state.massActionType === 'discount') {
             newDiscount = parseUserInputPercent(state.massActionValue);
           } else if (state.massActionType === 'price') {
-            const targetPrice = val;
             const basePrice = calc.avgs.avgPrice * (1 + calc.markupPrice);
-            if (basePrice > 0) {
-              newDiscount = 1 - (targetPrice / basePrice);
-            }
+            newDiscount = discountForTargetPrice(val, basePrice);
           } else if (state.massActionType === 'margin') {
             const targetMargin = Math.min(parseUserInputPercent(state.massActionValue), 0.99);
-            const cost = calc.ccDeal;
-            const massDeal = calc.massDeal;
-            const baseRevenue = massDeal * calc.avgs.avgPrice * (1 + calc.markupPrice);
-            if (baseRevenue > 0) {
-              newDiscount = 1 - (((cost / (1 - targetMargin)) * nds) / baseRevenue);
-            }
+            const baseRevenue = calc.massDeal * calc.avgs.avgPrice * (1 + calc.markupPrice);
+            newDiscount = wholesaleDiscountForMargin(calc.ccDeal, baseRevenue, nds, targetMargin);
           }
 
           newDiscount = Math.min(newDiscount, 1);
-          
+
           const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', sumPlan: '' };
           nextInputs[id] = { ...currentInput, manualDiscount: (newDiscount * 100).toFixed(2) };
         });
@@ -1652,26 +1649,13 @@ export const useContractStore = create<ContractStoreState>()(
           if (state.massActionType === 'discount') {
             newDiscount = parseUserInputPercent(state.massActionValue);
           } else if (state.massActionType === 'price') {
-            const targetPrice = val;
-            const basePrice = calc.avgs.avgWorkPrice;
-            if (basePrice > 0) {
-              newDiscount = 1 - (targetPrice / basePrice);
-            }
+            newDiscount = discountForTargetPrice(val, calc.avgs.avgWorkPrice);
           } else if (state.massActionType === 'margin') {
             const targetMargin = Math.min(parseUserInputPercent(state.massActionValue), 0.99);
-            const C = calc.cost;
             const Rw = (calc.avgs.avgWorkPrice * calc.massDeal) / nds;
             const Rm = calc.massDeal * calc.lossClient * calc.baseMetal;
             const Mb = calc.massDeal * calc.baseMetal;
-            const T = targetMargin;
-
-            if (Rw > 0) {
-              if (state.marginWithMetal) {
-                newDiscount = 1 - (C - Rm + T * (Rm + Mb)) / (Rw * (1 - T));
-              } else {
-                newDiscount = 1 - (C - Rm * (1 - T)) / (Rw * (1 - T));
-              }
-            }
+            newDiscount = contractDiscountForMargin(calc.cost, Rw, Rm, Mb, targetMargin, state.marginWithMetal);
           }
 
           newDiscount = Math.max(0, Math.min(newDiscount, 1));
@@ -1790,14 +1774,9 @@ interface AgencyStoreState {
   redo: () => void;
 }
 
-const calculateGoldPrice = (type: 'Лом' | 'Чистота') => {
-  const constData = useApiStore.getState().const.parsed;
-  const gold585 = parseNum(constData['Золото (585)']);
-  const nds = getNds(constData);
-  if (gold585 === 0) return '';
-  if (type === 'Лом') return String(gold585 * nds);
-  return String((gold585 * nds / 585) * 999.9);
-};
+// Обёртка: чтение стора (getState) остаётся здесь, арифметика — в чистом ядре calc.ts.
+const calculateGoldPrice = (type: 'Лом' | 'Чистота') =>
+  calcCalculateGoldPrice(useApiStore.getState().const.parsed, type);
 
 export const useAgencyStore = create<AgencyStoreState>()(
   persist(
@@ -1892,23 +1871,15 @@ export const useAgencyStore = create<AgencyStoreState>()(
           if (state.massActionType === 'discount') {
             newDiscount = parseUserInputPercent(state.massActionValue);
           } else if (state.massActionType === 'price') {
-            const targetPrice = val;
-            const basePrice = calc.avgs.avgWorkPrice;
-            if (basePrice > 0) {
-              newDiscount = 1 - (targetPrice / basePrice);
-            }
+            newDiscount = discountForTargetPrice(val, calc.avgs.avgWorkPrice);
           } else if (state.massActionType === 'margin') {
             const targetMargin = Math.min(parseUserInputPercent(state.massActionValue), 0.99);
-            const C = calc.cost;
+            // ⚠️ agency-nds-no-fallback (architecture-review): делитель НДС БЕЗ ||1.2 — сохранён
+            // дословно (пустой «НДС Россия» → Infinity/NaN). Фикс — Фаза 3.
             const Rw = calc.avgs.avgWorkPrice * calc.massDeal * (1 + calc.markupPrice) / parseNum(constData['НДС Россия']);
-            
             const safeLoss = clampLoss(calc.lossClient);
             const Rm = calc.metalPrice / (1 - safeLoss) * calc.massDeal * (1 + calc.markupPrice) / parseNum(constData['НДС Россия']);
-            const T = targetMargin;
-
-            if (Rw > 0) {
-              newDiscount = 1 - (C - Rm * (1 - T)) / (Rw * (1 - T));
-            }
+            newDiscount = agencyDiscountForMargin(calc.cost, Rw, Rm, targetMargin);
           }
 
           newDiscount = Math.max(0, Math.min(newDiscount, 1));

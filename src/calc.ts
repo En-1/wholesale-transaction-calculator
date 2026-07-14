@@ -1033,3 +1033,81 @@ export function computeAgencyDeal(input: AgencyDealInput): Record<string, Agency
 
   return calcResults;
 }
+
+// ==========================================
+// 6. ОБРАТНЫЕ ФОРМУЛЫ (скидка под целевую цену/маржу) + цена золота
+// ==========================================
+// Извлечены из zustand-редьюсеров `applyMassAction` (shared.tsx). Чистая арифметика; клэмпы
+// (`Math.min`/`Math.max`) и запись в стор ОСТАЮТСЯ на call-site (различаются: Опт односторонний,
+// Подряд/Агент двусторонний — clamp-divergence → Фаза 3). Формула маржи различается по вкладкам,
+// поэтому три раздельные функции (не унифицировать).
+
+/** Скидка под целевую цену: `1 - target/base` (если база > 0, иначе 0). base — с наценкой (Опт) или avgWorkPrice. */
+export function discountForTargetPrice(targetPrice: number, basePrice: number): number {
+  if (basePrice > 0) return 1 - (targetPrice / basePrice);
+  return 0;
+}
+
+/** Скидка под целевую маржу — Опт (ДКП). `baseRevenue = massDeal*avgPrice*(1+markupPrice)`. */
+export function wholesaleDiscountForMargin(
+  cost: number,
+  baseRevenue: number,
+  nds: number,
+  targetMargin: number,
+): number {
+  if (baseRevenue > 0) {
+    return 1 - (((cost / (1 - targetMargin)) * nds) / baseRevenue);
+  }
+  return 0;
+}
+
+/**
+ * Скидка под целевую маржу — Подряд. Две формулы: с учётом металла (`withMetal`) и без.
+ * `Rw = avgWorkPrice*massDeal/nds`, `Rm = massDeal*lossClient*baseMetal`, `Mb = massDeal*baseMetal`.
+ */
+export function contractDiscountForMargin(
+  C: number,
+  Rw: number,
+  Rm: number,
+  Mb: number,
+  targetMargin: number,
+  withMetal: boolean,
+): number {
+  if (Rw > 0) {
+    const T = targetMargin;
+    return withMetal
+      ? 1 - (C - Rm + T * (Rm + Mb)) / (Rw * (1 - T))
+      : 1 - (C - Rm * (1 - T)) / (Rw * (1 - T));
+  }
+  return 0;
+}
+
+/**
+ * Скидка под целевую маржу — Агент. `1 - (C - Rm*(1-T)) / (Rw*(1-T))` при Rw>0.
+ * ⚠️ Rw/Rm на call-site делятся на НДС БЕЗ фолбэка (баг agency-nds-no-fallback → Фаза 3);
+ * здесь функция принимает уже вычисленные Rw/Rm — делитель НДС остаётся в редьюсере дословно.
+ */
+export function agencyDiscountForMargin(
+  C: number,
+  Rw: number,
+  Rm: number,
+  targetMargin: number,
+): number {
+  if (Rw > 0) {
+    const T = targetMargin;
+    return 1 - (C - Rm * (1 - T)) / (Rw * (1 - T));
+  }
+  return 0;
+}
+
+/**
+ * Цена золота по типу (Лом/Чистота) из справочника. Чистая: `constData` — аргумент (чтение
+ * `useApiStore.getState()` остаётся в редьюсере-обёртке). Перенос из shared.tsx:1793.
+ */
+export function calculateGoldPrice(constData: ConstDict, type: 'Лом' | 'Чистота'): string {
+  const gold585 = parseNum(constData['Золото (585)']);
+  const nds = getNds(constData);
+  if (gold585 === 0) return '';
+  if (type === 'Лом') return String(gold585 * nds);
+  return String((gold585 * nds / 585) * 999.9);
+}

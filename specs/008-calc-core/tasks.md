@@ -119,11 +119,11 @@ description: "Task list — фича 008-calc-core (Фаза 2: чистое р�
 
 **Goal:** вынести арифметику из zustand-редьюсеров; стор владеет set()/историей. **Independent Test:** reverse-margin golden зелёный; grep формул в редьюсерах пуст.
 
-- [ ] T032 [US1] Реализовать в `calc.ts`: `discountForTargetMargin(...)` (варианты per-store: Опт shared:1400–1407, Подряд:1615–1629 — **две** формулы margin с/без `marginWithMetal`, Агент:1855–1866); `discountForTargetPrice(...)` (Опт:1395, Подряд:1613, Агент:1853); `calculateGoldPrice(constData, type)` (перенос shared:1748–1755, `constData` аргументом).
-- [ ] T033 [US2] ⚠️ ЛОВУШКА Агент НДС: в `computeAgencyDeal`-обратной ветке делитель НДС передавать **БЕЗ** fallback (сырой `parseNum(constData['НДС Россия'])`, как shared.tsx:1858/1861) — воспроизвести баг дословно. Опт/Подряд — с `getNds`. Добавить комментарий-TODO `agency-nds-no-fallback → Фаза 3`.
-- [ ] T034 [US2] Переписать `applyMassAction` трёх сторов (shared:1380–1421, 1595–1642, 1836–1879) на вызовы `calc.discountForTargetMargin/Price`; `set()`/история/фильтр строк — остаются в сторе. `calculateGoldPrice` (setPriceType/resetDeal/resetFilters useAgencyStore) → вызов `calc.calculateGoldPrice(useApiStore.getState().const.parsed, type)` (чтение getState в обёртке).
-- [ ] T035 [P] [US1] Юнит-тесты `tests/unit/calc.reverse.test.ts`: `discountForTargetMargin` (target=0 no-op-граница, target=0.99, обе формулы Подряда), `discountForTargetPrice`, `calculateGoldPrice`; в т.ч. кейс деления Агента без fallback.
-- [ ] T036 [US3] `npm test` + `test:golden` зелёные (особо `tests/golden/reverse-margin.test.tsx`), снапшоты не тронуты. Коммит: `refactor(008): обратные формулы + calculateGoldPrice в calc.ts, редьюсеры делегируют (шаг 6)`.
+- [X] T032 [US1] Реализовать в `calc.ts`: `discountForTargetMargin(...)` (варианты per-store: Опт shared:1400–1407, Подряд:1615–1629 — **две** формулы margin с/без `marginWithMetal`, Агент:1855–1866); `discountForTargetPrice(...)` (Опт:1395, Подряд:1613, Агент:1853); `calculateGoldPrice(constData, type)` (перенос shared:1748–1755, `constData` аргументом).
+- [X] T033 [US2] ⚠️ ЛОВУШКА Агент НДС: в `computeAgencyDeal`-обратной ветке делитель НДС передавать **БЕЗ** fallback (сырой `parseNum(constData['НДС Россия'])`, как shared.tsx:1858/1861) — воспроизвести баг дословно. Опт/Подряд — с `getNds`. Добавить комментарий-TODO `agency-nds-no-fallback → Фаза 3`.
+- [X] T034 [US2] Переписать `applyMassAction` трёх сторов (shared:1380–1421, 1595–1642, 1836–1879) на вызовы `calc.discountForTargetMargin/Price`; `set()`/история/фильтр строк — остаются в сторе. `calculateGoldPrice` (setPriceType/resetDeal/resetFilters useAgencyStore) → вызов `calc.calculateGoldPrice(useApiStore.getState().const.parsed, type)` (чтение getState в обёртке).
+- [X] T035 [P] [US1] Юнит-тесты `tests/unit/calc.reverse.test.ts`: `discountForTargetMargin` (target=0 no-op-граница, target=0.99, обе формулы Подряда), `discountForTargetPrice`, `calculateGoldPrice`; в т.ч. кейс деления Агента без fallback.
+- [X] T036 [US3] `npm test` + `test:golden` зелёные (особо `tests/golden/reverse-margin.test.tsx`), снапшоты не тронуты. Коммит: `refactor(008): обратные формулы + calculateGoldPrice в calc.ts, редьюсеры делегируют (шаг 6)`.
 
 **Checkpoint:** обратные формулы в ядре; редьюсеры — тонкие обёртки; golden зелёный.
 
