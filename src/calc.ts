@@ -618,3 +618,169 @@ export function computeWholesaleDeal(input: WholesaleDealInput): Record<string, 
 
   return calcResults;
 }
+
+export interface ContractDealInput {
+  calculatorRows: CalculatorRowData[];
+  currentInputs: Record<string, ContractRowInputState>;
+  weightedAverages: Record<string, ContractWeightedAverage>;
+  scoring: ScoringRow[];
+  constData: ConstDict;
+  historyMass: string;
+  priceType: string;
+  marginWithMetal: boolean;
+}
+
+/**
+ * Расчёт сделки — Подряд. Дословный перенос тела `dealCalculations` useMemo из ContractTab.
+ * Уникально: revenue = работа + металл (`metalRevenue`), база оценки тира в ГРАММАХ (`totalEvalMass`),
+ * НЕТ промо/двойной корзины; `pickTier` без `??`, но `limitTier` для маржи. НДС с fallback (getNds).
+ */
+export function computeContractDeal(input: ContractDealInput): Record<string, ContractCalcResult> {
+  const {
+    calculatorRows,
+    currentInputs,
+    weightedAverages,
+    scoring,
+    constData,
+    historyMass,
+    priceType,
+    marginWithMetal,
+  } = input;
+
+  const calcResults: Record<string, ContractCalcResult> = {};
+  let totalEvalMass = parseNum(historyMass);
+
+  const defaultInput: ContractRowInputState = {
+    massPlan: '',
+    manualDiscount: '',
+    customLoss: '',
+  };
+
+  const scoringMap = buildScoringMap(scoring, 'Подряд');
+
+  const baseMetal585 = parseNum(constData['Золото (585)']);
+  const nds = getNds(constData);
+  const basePurity = getBasePurity(priceType);
+
+  // Pass 1: Calculate base values and total mass
+  calculatorRows.forEach((row) => {
+    const rowInput = currentInputs[row.id] ?? defaultInput;
+
+    const massDeal = parseNum(rowInput.massPlan);
+    const isActive = massDeal > 0;
+
+    if (isActive) {
+      totalEvalMass += massDeal;
+    }
+
+    const avgs = weightedAverages[row.id] ?? { avgWorkPrice: 0, avgCC: 0, avgLossLom: 0, avgLossChistota: 0 };
+
+    const customLoss = rowInput.customLoss !== '' ? parseUserInputPercent(rowInput.customLoss) : null;
+
+    const lossClient = customLoss !== null
+      ? customLoss
+      : (priceType === 'Лом' ? avgs.avgLossLom : avgs.avgLossChistota);
+
+    const rowPurity = parseNum(row.rawRows[0]?.['Проба']) || 585;
+    const safeLoss = clampLoss(lossClient);
+    const equivalentMetalMass = isActive ? (massDeal / (1 - safeLoss)) * (rowPurity / basePurity) : 0;
+
+    calcResults[row.id] = {
+      input: rowInput,
+      isActive,
+      massDeal,
+      avgs,
+      baseMetal: baseMetal585 * (rowPurity / 585),
+      lossClient,
+      sumDeal: 0,
+      ccDeal: 0,
+      revenue: 0,
+      cost: 0,
+      margin: 0,
+      profitability: 0,
+      profitabilityWithMetal: 0,
+      finalDiscount: 0,
+      scoringDiscount: 0,
+      localLimitMargin: 0,
+      virtualProfitability: 0,
+      equivalentMetalMass,
+    };
+  });
+
+  // Pass 2: Micro-level scoring and final calculations
+  calculatorRows.forEach((row) => {
+    const res = calcResults[row.id];
+    const groupScoring = scoringMap.get(row.analyticalGroupName) || [];
+
+    let matchedTier: ScoringRow | undefined;
+    let localLimitMargin = 0;
+
+    if (groupScoring.length > 0) {
+      matchedTier = pickTier(groupScoring, totalEvalMass);
+      const limitTier = matchedTier || groupScoring[groupScoring.length - 1];
+      localLimitMargin = parsePercent(limitTier['Маржа Граничная Группа']);
+    }
+
+    let sumWeightedDiscount = 0;
+    let sumShare = 0;
+
+    row.rawRows.forEach(rawRow => {
+      const share = parseNum(rawRow['Доля ДКП']);
+      let s1Discount = 0;
+
+      if (matchedTier) {
+        s1Discount = parsePercent(matchedTier['Скидка %'] ?? matchedTier['Скидка']);
+      }
+
+      sumWeightedDiscount += s1Discount * share;
+      sumShare += share;
+    });
+
+    const scoringDiscount = sumShare > 0 ? sumWeightedDiscount / sumShare : 0;
+    const activeDiscount = res.input.manualDiscount !== '' ? parseUserInputPercent(res.input.manualDiscount) : scoringDiscount;
+
+    if (!res.isActive) {
+      Object.assign(res, {
+        finalDiscount: activeDiscount,
+        scoringDiscount,
+        localLimitMargin,
+      });
+      return;
+    }
+
+    const workRevenue = nds > 0 ? (res.avgs.avgWorkPrice * res.massDeal * (1 - activeDiscount)) / nds : 0;
+    const metalRevenue = res.massDeal * res.lossClient * res.baseMetal;
+    const revenue = workRevenue + metalRevenue;
+
+    const cost = res.avgs.avgCC * res.massDeal;
+
+    const margin = revenue - cost;
+
+    const revenueWithMetal = revenue + (res.massDeal * res.baseMetal);
+    const profitabilityWithMetal = revenueWithMetal > 0 ? margin / revenueWithMetal : 0;
+    const profitability = marginWithMetal ? profitabilityWithMetal : (revenue > 0 ? margin / revenue : 0);
+
+    // Virtual (Scoring)
+    const virtualWorkRevenue = nds > 0 ? (res.avgs.avgWorkPrice * res.massDeal * (1 - scoringDiscount)) / nds : 0;
+    const virtualRevenue = virtualWorkRevenue + metalRevenue;
+    const virtualMargin = virtualRevenue - cost;
+    const virtualRevenueWithMetal = virtualRevenue + (res.massDeal * res.baseMetal);
+    const virtualProfitability = virtualRevenueWithMetal > 0 ? virtualMargin / virtualRevenueWithMetal : 0;
+
+    Object.assign(res, {
+      sumDeal: res.avgs.avgWorkPrice * res.massDeal * (1 - activeDiscount),
+      ccDeal: cost,
+      revenue,
+      cost,
+      margin,
+      profitability,
+      profitabilityWithMetal,
+      finalDiscount: activeDiscount,
+      scoringDiscount,
+      localLimitMargin,
+      virtualProfitability,
+    });
+  });
+
+  return calcResults;
+}
