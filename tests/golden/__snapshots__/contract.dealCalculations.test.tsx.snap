@@ -1,0 +1,173 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ContractTab: golden dealCalculations (docs/test-scenarios.md S3) > S3 — группировка Рарус, «Маржа с Ме» вкл, скидки скоринговые > S3 client 1`] = `
+{
+  "clientInn": "",
+  "clientName": "",
+}
+`;
+
+exports[`ContractTab: golden dealCalculations (docs/test-scenarios.md S3) > S3 — группировка Рарус, «Маржа с Ме» вкл, скидки скоринговые > S3 groupedData (calc по строкам) 1`] = `
+[
+  [
+    "Золото 585",
+    [
+      {
+        "analyticalGroupName": "Массовка",
+        "calc": {
+          "avgs": {
+            "avgCC": 534.139677,
+            "avgLossChistota": 0.035,
+            "avgLossLom": 0.045,
+            "avgWorkPrice": 813.3,
+          },
+          "baseMetal": 5986.55,
+          "ccDeal": 267069.8385,
+          "cost": 267069.8385,
+          "equivalentMetalMass": 523.5602094240838,
+          "finalDiscount": 0.05,
+          "input": {
+            "customLoss": "",
+            "manualDiscount": "",
+            "massPlan": "500",
+          },
+          "isActive": true,
+          "localLimitMargin": 0.03,
+          "lossClient": 0.045,
+          "margin": 184281.22502459015,
+          "massDeal": 500,
+          "profitability": 0.05349817995513597,
+          "profitabilityWithMetal": 0.05349817995513597,
+          "revenue": 451351.06352459016,
+          "scoringDiscount": 0.05,
+          "sumDeal": 386317.5,
+          "virtualProfitability": 0.05349817995513597,
+        },
+        "groupName": "1-9 фианитов",
+        "id": "Золото 585_1-9 фианитов",
+        "metal": "Золото 585",
+      },
+      {
+        "analyticalGroupName": "Цепи",
+        "calc": {
+          "avgs": {
+            "avgCC": 275.011,
+            "avgLossChistota": 0.035,
+            "avgLossLom": 0.045,
+            "avgWorkPrice": 284.7,
+          },
+          "baseMetal": 5986.55,
+          "ccDeal": 275.011,
+          "cost": 275.011,
+          "equivalentMetalMass": 1.0471204188481675,
+          "finalDiscount": 0.05,
+          "input": {
+            "customLoss": "",
+            "manualDiscount": "",
+            "massPlan": "1",
+          },
+          "isActive": true,
+          "localLimitMargin": 0.02,
+          "lossClient": 0.045,
+          "margin": 216.07637295081963,
+          "massDeal": 1,
+          "profitability": 0.0333572814454089,
+          "profitabilityWithMetal": 0.0333572814454089,
+          "revenue": 491.08737295081966,
+          "scoringDiscount": 0.05,
+          "sumDeal": 270.465,
+          "virtualProfitability": 0.0333572814454089,
+        },
+        "groupName": "Брасл.авт.вязки(биколор)",
+        "id": "Золото 585_Брасл.авт.вязки(биколор)",
+        "metal": "Золото 585",
+      },
+      {
+        "analyticalGroupName": "2-я группа",
+        "calc": {
+          "avgs": {
+            "avgCC": 1045.6378,
+            "avgLossChistota": 0.035,
+            "avgLossLom": 0.045,
+            "avgWorkPrice": 1413.2,
+          },
+          "baseMetal": 5986.55,
+          "ccDeal": 1045.6378,
+          "cost": 1045.6378,
+          "equivalentMetalMass": 1.0471204188481675,
+          "finalDiscount": 0.05,
+          "input": {
+            "customLoss": "",
+            "manualDiscount": "",
+            "massPlan": "1",
+          },
+          "isActive": true,
+          "localLimitMargin": 0.03,
+          "lossClient": 0.045,
+          "margin": 324.19957295081963,
+          "massDeal": 1,
+          "profitability": 0.04407048684560715,
+          "profitabilityWithMetal": 0.04407048684560715,
+          "revenue": 1369.8373729508196,
+          "scoringDiscount": 0.05,
+          "sumDeal": 1342.54,
+          "virtualProfitability": 0.04407048684560715,
+        },
+        "groupName": "Изд. с жемч или перлам 1",
+        "id": "Золото 585_Изд. с жемч или перлам 1",
+        "metal": "Золото 585",
+      },
+      {
+        "analyticalGroupName": "Обручалка - бескаменка",
+        "calc": {
+          "avgs": {
+            "avgCC": 341.80640900000003,
+            "avgLossChistota": 0.035,
+            "avgLossLom": 0.045,
+            "avgWorkPrice": 579.5,
+          },
+          "baseMetal": 5986.55,
+          "ccDeal": 341.80640900000003,
+          "cost": 341.80640900000003,
+          "equivalentMetalMass": 1.0471204188481675,
+          "finalDiscount": 0.05,
+          "input": {
+            "customLoss": "",
+            "manualDiscount": "",
+            "massPlan": "1",
+          },
+          "isActive": true,
+          "localLimitMargin": 0.02,
+          "lossClient": 0.045,
+          "margin": 378.8383409999999,
+          "massDeal": 1,
+          "profitability": 0.056482382742800166,
+          "profitabilityWithMetal": 0.056482382742800166,
+          "revenue": 720.6447499999999,
+          "scoringDiscount": 0.05,
+          "sumDeal": 550.525,
+          "virtualProfitability": 0.056482382742800166,
+        },
+        "groupName": "Обр.кольца синтер.(биколор) ЛВ",
+        "id": "Золото 585_Обр.кольца синтер.(биколор) ЛВ",
+        "metal": "Золото 585",
+      },
+    ],
+  ],
+]
+`;
+
+exports[`ContractTab: golden dealCalculations (docs/test-scenarios.md S3) > S3 — группировка Рарус, «Маржа с Ме» вкл, скидки скоринговые > S3 totalMetrics 1`] = `
+{
+  "avgLoss": 0.04500000000000001,
+  "dealMass": 503,
+  "dealSum": 388481.03,
+  "equivalentMetalMass": 526.7015706806284,
+  "grossMargin": 185200.33931149179,
+  "grossProfitability": 0.053446291097974837,
+  "netMargin": 185200.33931149179,
+  "netProfitability": 0.053446291097974837,
+  "netProfitabilityWithMetal": 0.053446291097974837,
+  "virtualProfitability": 0.053446291097974837,
+}
+`;

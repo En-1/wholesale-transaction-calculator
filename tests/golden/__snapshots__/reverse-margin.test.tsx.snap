@@ -1,0 +1,68 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Обратная маржа applyMassAction — target=0 (no-op guard) / target=0.99 (docs/phase-1-task-spec.md REQ-1.5) > Agency > target=0.99 (margin) — граница внутреннего клэмпа Math.min(target,0.99) (shared.tsx:1856) > Agency target=0.99 margin — manualDiscount по строкам 1`] = `
+{
+  "Золото 585_1-9 фианитов": {
+    "customLoss": "",
+    "manualDiscount": "0.00",
+    "massPlan": "50",
+    "paymentTerm": "1.Предоплата",
+  },
+  "Золото 585_Брасл.авт.вязки(биколор)": {
+    "customLoss": "",
+    "manualDiscount": "0.00",
+    "massPlan": "50",
+    "paymentTerm": "1.Предоплата",
+  },
+  "Золото 585_Изд. с жемч или перлам 1": {
+    "customLoss": "",
+    "manualDiscount": "0.00",
+    "massPlan": "50",
+    "paymentTerm": "1.Предоплата",
+  },
+  "Золото 585_Обр.кольца синтер.(биколор) ЛВ": {
+    "customLoss": "",
+    "manualDiscount": "0.00",
+    "massPlan": "50",
+    "paymentTerm": "1.Предоплата",
+  },
+}
+`;
+
+exports[`Обратная маржа applyMassAction — target=0 (no-op guard) / target=0.99 (docs/phase-1-task-spec.md REQ-1.5) > Agency > ИЗВЕСТНЫЙ БАГ agency-nds-no-fallback (architecture-review.md, shared.tsx:1858,1861): пустой "НДС Россия" в constData делит без фолбэка ||1.2 -> NaN/Infinity в manualDiscount, не чинится в Фазе 1 > Agency НДС='' target=0.99 margin — manualDiscount (NaN/Infinity замороженный факт) 1`] = `
+{
+  "Золото 585_1-9 фианитов": "NaN",
+  "Золото 585_Брасл.авт.вязки(биколор)": "NaN",
+  "Золото 585_Изд. с жемч или перлам 1": "NaN",
+  "Золото 585_Обр.кольца синтер.(биколор) ЛВ": "NaN",
+}
+`;
+
+exports[`Обратная маржа applyMassAction — target=0 (no-op guard) / target=0.99 (docs/phase-1-task-spec.md REQ-1.5) > Wholesale > target=0.99 (margin) — граница внутреннего клэмпа Math.min(target,0.99) (shared.tsx:1401) > Wholesale target=0.99 margin — manualDiscount по строкам 1`] = `
+{
+  "Золото 585_2-я группа": {
+    "manualDiscount": "-7688.24",
+    "massPlan": "1",
+    "paymentTerm": "1.Предоплата",
+    "sumPlan": "",
+  },
+  "Золото 585_Массовка": {
+    "manualDiscount": "-7890.77",
+    "massPlan": "1",
+    "paymentTerm": "1.Предоплата",
+    "sumPlan": "",
+  },
+  "Золото 585_Обручалка - бескаменка": {
+    "manualDiscount": "-7865.99",
+    "massPlan": "1",
+    "paymentTerm": "1.Предоплата",
+    "sumPlan": "",
+  },
+  "Золото 585_Цепи": {
+    "manualDiscount": "-7895.99",
+    "massPlan": "1",
+    "paymentTerm": "1.Предоплата",
+    "sumPlan": "",
+  },
+}
+`;

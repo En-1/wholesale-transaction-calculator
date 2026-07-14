@@ -1,0 +1,103 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Golden: края расчёта — нулевая/отрицательная маржа (docs/phase-1-task-spec.md, приоритет (4)) > нулевая валовая маржа (manualDiscount подобран так, что margin ≈ 0) — фиксируется как есть, без деления на ноль > Массовка — margin ≈ 0 1`] = `
+{
+  "avgs": {
+    "avgCC": 6520.025653925055,
+    "avgPrice": 9954.519894336945,
+  },
+  "ccDeal": 6520.025653925055,
+  "finalDiscount": 0.20092265999999998,
+  "input": {
+    "manualDiscount": "20.092266",
+    "massPlan": "1",
+    "paymentTerm": "1.Предоплата",
+    "sumPlan": "",
+  },
+  "isActive": true,
+  "isPromoApplied": false,
+  "localLimitMargin": 0.06,
+  "margin": -0.000016102229892567266,
+  "markupCC": 0,
+  "markupPrice": 0,
+  "massDeal": 1,
+  "netProfitabilityRow": 0,
+  "profitability": -2.46965745029557e-9,
+  "revenue": 6520.025637822825,
+  "scoringBase": 8859.522705959882,
+  "scoringDiscount": 0.10999999999999996,
+  "sumDeal": 7954.431278143847,
+  "virtualProfitability": 0.10216028991747511,
+  "virtualRevenue": 7261.903857344166,
+  "virtualRowMargin": 741.8782034191108,
+  "virtualSumDeal": 8859.522705959882,
+}
+`;
+
+exports[`Golden: края расчёта — нулевая/отрицательная маржа (docs/phase-1-task-spec.md, приоритет (4)) > отрицательная валовая маржа (скидка 90% — продажа ниже себестоимости) > Массовка — margin < 0 (скидка 90%) 1`] = `
+{
+  "avgs": {
+    "avgCC": 6520.025653925055,
+    "avgPrice": 9954.519894336945,
+  },
+  "ccDeal": 6520.025653925055,
+  "finalDiscount": 0.9,
+  "input": {
+    "manualDiscount": "90",
+    "massPlan": "1",
+    "paymentTerm": "1.Предоплата",
+    "sumPlan": "",
+  },
+  "isActive": true,
+  "isPromoApplied": false,
+  "localLimitMargin": 0.06,
+  "margin": -5704.081400290879,
+  "markupCC": 0,
+  "markupPrice": 0,
+  "massDeal": 1,
+  "netProfitabilityRow": 0,
+  "profitability": -6.990773419734474,
+  "revenue": 815.9442536341757,
+  "scoringBase": 8859.522705959882,
+  "scoringDiscount": 0.10999999999999996,
+  "sumDeal": 995.4519894336943,
+  "virtualProfitability": 0.10216028991747511,
+  "virtualRevenue": 7261.903857344166,
+  "virtualRowMargin": 741.8782034191108,
+  "virtualSumDeal": 8859.522705959882,
+}
+`;
+
+exports[`Golden: края расчёта — нулевая/отрицательная маржа (docs/phase-1-task-spec.md, приоритет (4)) > отрицательная скидка (наценка) — решение №1: допустима на всех вкладках, не клэмпится к 0 > Массовка — отрицательная скидка -15% (наценка) 1`] = `
+{
+  "avgs": {
+    "avgCC": 6520.025653925055,
+    "avgPrice": 9954.519894336945,
+  },
+  "ccDeal": 6520.025653925055,
+  "finalDiscount": -0.15,
+  "input": {
+    "manualDiscount": "-15",
+    "massPlan": "1",
+    "paymentTerm": "1.Предоплата",
+    "sumPlan": "",
+  },
+  "isActive": true,
+  "isPromoApplied": false,
+  "localLimitMargin": 0.06,
+  "margin": 2863.3332628679673,
+  "markupCC": 0,
+  "markupPrice": 0,
+  "massDeal": 1,
+  "netProfitabilityRow": 0,
+  "profitability": 0.30515013741439373,
+  "revenue": 9383.358916793022,
+  "scoringBase": 8859.522705959882,
+  "scoringDiscount": 0.10999999999999996,
+  "sumDeal": 11447.697878487486,
+  "virtualProfitability": 0.10216028991747511,
+  "virtualRevenue": 7261.903857344166,
+  "virtualRowMargin": 741.8782034191108,
+  "virtualSumDeal": 8859.522705959882,
+}
+`;
