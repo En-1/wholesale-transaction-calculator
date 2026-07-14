@@ -57,7 +57,7 @@ import type { Table, Row } from '@tanstack/react-table';
 import type { VirtualItem } from '@tanstack/react-virtual';
 // Чистые парсеры перенесены в ядро calc.ts (ADR-001, Фаза 2). Импортируем для внутреннего
 // использования (format*), ниже — ре-экспорт, чтобы внешние импортеры продолжали брать их из shared.
-import { parseNum, parsePercent, parseUserInputPercent } from './calc';
+import { parseNum, parsePercent, parseUserInputPercent, clampLoss, getNds } from './calc';
 
 // ==========================================
 // 1. TYPES & INTERFACES
@@ -1427,7 +1427,7 @@ export const useWholesaleStore = create<WholesaleStoreState>()(
         if (val === 0 && state.massActionType !== 'discount') return state;
 
         const nextInputs = { ...state.rowInputs };
-        const nds = parseNum(constData['НДС Россия']) || 1.2;
+        const nds = getNds(constData);
 
         visibleRowIds.forEach(id => {
           const calc = dealCalculations[id];
@@ -1642,7 +1642,7 @@ export const useContractStore = create<ContractStoreState>()(
         if (val === 0 && state.massActionType !== 'discount') return state;
 
         const nextInputs = { ...state.contractRowInputs };
-        const nds = parseNum(constData['НДС Россия']) || 1.2;
+        const nds = getNds(constData);
 
         visibleRowIds.forEach(id => {
           const calc = dealCalculations[id];
@@ -1793,7 +1793,7 @@ interface AgencyStoreState {
 const calculateGoldPrice = (type: 'Лом' | 'Чистота') => {
   const constData = useApiStore.getState().const.parsed;
   const gold585 = parseNum(constData['Золото (585)']);
-  const nds = parseNum(constData['НДС Россия']) || 1.2;
+  const nds = getNds(constData);
   if (gold585 === 0) return '';
   if (type === 'Лом') return String(gold585 * nds);
   return String((gold585 * nds / 585) * 999.9);
@@ -1902,7 +1902,7 @@ export const useAgencyStore = create<AgencyStoreState>()(
             const C = calc.cost;
             const Rw = calc.avgs.avgWorkPrice * calc.massDeal * (1 + calc.markupPrice) / parseNum(constData['НДС Россия']);
             
-            const safeLoss = calc.lossClient >= 1 ? 0.9999 : calc.lossClient;
+            const safeLoss = clampLoss(calc.lossClient);
             const Rm = calc.metalPrice / (1 - safeLoss) * calc.massDeal * (1 + calc.markupPrice) / parseNum(constData['НДС Россия']);
             const T = targetMargin;
 

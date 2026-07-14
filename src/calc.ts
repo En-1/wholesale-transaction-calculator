@@ -14,6 +14,7 @@
 
 import type {
   ExportRow,
+  ConstDict,
   RowInputState,
   ContractRowInputState,
   AgencyRowInputState,
@@ -150,4 +151,64 @@ export function parseUserInputPercent(val: unknown): number {
   const str = String(val).replace(/,/g, '.').replace(/[^\d.-]/g, '');
   const num = parseFloat(str);
   return Number.isNaN(num) ? 0 : num / 100;
+}
+
+// ==========================================
+// 2. ЧИСТЫЕ ПРИМИТИВЫ РАСЧЁТА (перенос дословно; поведение — как в исходных копиях)
+// ==========================================
+
+/**
+ * Клэмп потерь. ⚠️ ОДНОСТОРОННИЙ (только верхняя граница), как во всех 6 копиях `safeLoss`
+ * (AgencyTab/ContractTab/shared). Двусторонний клэмп [0, 0.9999] — Фаза 3 (safeloss-one-sided-clamp).
+ * НЕ «улучшать» здесь: golden покраснеет.
+ */
+export function clampLoss(x: number): number {
+  return x >= 1 ? 0.9999 : x;
+}
+
+/** Цена металла за грамм: `(цена золота / базовая проба) * проба строки`. */
+export function metalPricePerGram(goldPrice: number, basePurity: number, rowPurity: number): number {
+  return (goldPrice / basePurity) * rowPurity;
+}
+
+/** Базовая проба по типу цены: 'Лом' → 585, иначе (Чистота) → 999.9. */
+export function getBasePurity(priceType: string): number {
+  return priceType === 'Лом' ? 585 : 999.9;
+}
+
+/**
+ * Коэффициент НДС из справочника с фолбэком `|| 1.2`. Применять ТОЛЬКО там, где фолбэк уже есть
+ * (Опт/Подряд/Wholesale, все три `applyMassAction` кроме Агента). Агентский `applyMassAction`
+ * делит БЕЗ фолбэка (баг agency-nds-no-fallback → Фаза 3) — там getNds НЕ использовать.
+ */
+export function getNds(constData: ConstDict): number {
+  return parseNum(constData['НДС Россия']) || 1.2;
+}
+
+/** Минимальная форма ячейки таблицы (без зависимости от exceljs) для extractNumberFromCell. */
+export type NumericCellLike = { value: unknown } | null | undefined;
+
+/**
+ * Извлечь число из ячейки импортируемого XLSX: разворачивает формульную ячейку (`{ result }`),
+ * ошибочную (`{ error }`) → 0, иначе `parseNum`. Перенос трёх идентичных копий из handleFileUpload.
+ */
+export function extractNumberFromCell(cell: NumericCellLike): number {
+  if (!cell || cell.value === null || cell.value === undefined) return 0;
+
+  let rawValue: unknown = cell.value;
+
+  if (typeof rawValue === 'object' && rawValue !== null && 'result' in rawValue) {
+    rawValue = (rawValue as { result?: unknown }).result ?? 0;
+  }
+
+  if (typeof rawValue === 'object' && rawValue !== null && 'error' in rawValue) {
+    return 0;
+  }
+
+  return parseNum(rawValue);
+}
+
+/** Ключ строки калькулятора: `` `${metal}_${group}` `` (metal = «Металл Проба»). */
+export function buildRowKey(metal: string, group: string): string {
+  return `${metal}_${group}`;
 }

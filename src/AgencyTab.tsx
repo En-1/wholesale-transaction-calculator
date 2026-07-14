@@ -74,6 +74,7 @@ import type {
   AgencyWeightedAverage,
   AgencyCalcResult,
 } from './calc';
+import { clampLoss, metalPricePerGram, getBasePurity, getNds, buildRowKey, extractNumberFromCell } from './calc';
 
 // ==========================================
 // 1. TYPES
@@ -204,7 +205,7 @@ export const AgencyTab = memo(function AgencyTab() {
   useEffect(() => {
     if (!goldPrice || goldPrice === '0') {
       const gold585 = parseNum(constData['Золото (585)']);
-      const nds = parseNum(constData['НДС Россия']) || 1.2;
+      const nds = getNds(constData);
       if (gold585 > 0) {
         if (priceType === 'Лом') setGoldPrice(String(gold585 * nds));
         else setGoldPrice(String((gold585 * nds / 585) * 999.9));
@@ -308,7 +309,7 @@ export const AgencyTab = memo(function AgencyTab() {
       const group = row[groupKey];
       const analyticalGroupName = row['АналитическаяГруппа'] ?? '';
       if (!group) return;
-      const key = `${metal}_${group}`;
+      const key = buildRowKey(metal, group);
       if (!uniqueMap.has(key)) {
         uniqueMap.set(key, {
           id: key,
@@ -399,10 +400,10 @@ export const AgencyTab = memo(function AgencyTab() {
     });
     scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
 
-    const basePurity = priceType === 'Лом' ? 585 : 999.9;
+    const basePurity = getBasePurity(priceType);
     const parsedGoldPrice = parseNum(goldPrice);
     const constGold585 = parseNum(constData['Золото (585)']);
-    const nds = parseNum(constData['НДС Россия']) || 1.2;
+    const nds = getNds(constData);
     const isNewCalc = String(constData['Новый расчет']).toUpperCase() === 'TRUE';
 
     // Pass 1: Calculate base values and basket sums
@@ -428,12 +429,12 @@ export const AgencyTab = memo(function AgencyTab() {
           pass1Share += share;
           
           const rowPurity = parseNum(r['Проба']) || 585;
-          const metalPrice = (parsedGoldPrice / basePurity) * rowPurity;
+          const metalPrice = metalPricePerGram(parsedGoldPrice, basePurity, rowPurity);
           const workPrice = parseNum(r['Прайс Агентский']);
           const rLossClient = customLoss !== null ? customLoss : parsePercent(priceType === 'Лом' ? r['Потери Агентский Лом'] : r['Потери Агентский Чистота']);
           const termMarkup = term ? parsePercent(term['НаценкаЦена']) : 0;
 
-          const safeLoss = rLossClient >= 1 ? 0.9999 : rLossClient;
+          const safeLoss = clampLoss(rLossClient);
           const baseSum = (metalPrice / (1 - safeLoss) + workPrice) * massDeal * (1 + termMarkup);
           rowBaseSum += baseSum * share;
 
@@ -451,7 +452,7 @@ export const AgencyTab = memo(function AgencyTab() {
         totalScoringBasket += rowBaseSum;
       } else {
         const rowPurity = parseNum(row.rawRows[0]?.['Проба']) || 585;
-        rowMetalPrice = (parsedGoldPrice / basePurity) * rowPurity;
+        rowMetalPrice = metalPricePerGram(parsedGoldPrice, basePurity, rowPurity);
       }
 
       calcResults[row.id] = {
@@ -534,12 +535,12 @@ export const AgencyTab = memo(function AgencyTab() {
         pass2Share += share;
 
         const rowPurity = parseNum(r['Проба']) || 585;
-        const metalPrice = (parsedGoldPrice / basePurity) * rowPurity;
+        const metalPrice = metalPricePerGram(parsedGoldPrice, basePurity, rowPurity);
         const workPrice = parseNum(r['Прайс Агентский']);
         const rLossClient = res.input.customLoss !== '' ? parseUserInputPercent(res.input.customLoss) : parsePercent(priceType === 'Лом' ? r['Потери Агентский Лом'] : r['Потери Агентский Чистота']);
         const termMarkup = res.markupPrice;
 
-        const safeLoss = rLossClient >= 1 ? 0.9999 : rLossClient;
+        const safeLoss = clampLoss(rLossClient);
         const finalWorkPrice = workPrice * (1 - activeDiscount);
         const sum = (metalPrice / (1 - safeLoss) + finalWorkPrice) * res.massDeal * (1 + termMarkup);
         rowSum += sum * share;
@@ -674,7 +675,7 @@ export const AgencyTab = memo(function AgencyTab() {
     let totalWorkSum = 0;
     Object.values(dealCalculations).forEach(calc => {
       if (!calc.isActive) return;
-      const safeLoss = calc.lossClient >= 1 ? 0.9999 : calc.lossClient;
+      const safeLoss = clampLoss(calc.lossClient);
       const metalCostPart = (calc.metalPrice / (1 - safeLoss)) * calc.massDeal;
       totalWorkSum += calc.sumDeal - metalCostPart;
     });
@@ -814,9 +815,9 @@ export const AgencyTab = memo(function AgencyTab() {
       t['Условия']?.trim() === activeGlobalTerm
     );
     const termMarkup = termObj ? parsePercent(termObj['НаценкаЦена']) : 0;
-    const basePurity = priceType === 'Лом' ? 585 : 999.9;
+    const basePurity = getBasePurity(priceType);
     const parsedGoldPrice = parseNum(goldPrice);
-    const metalPrice = (parsedGoldPrice / basePurity) * 585;
+    const metalPrice = metalPricePerGram(parsedGoldPrice, basePurity, 585);
 
     return Array.from(map.values())
       .map(e => {
@@ -834,7 +835,7 @@ export const AgencyTab = memo(function AgencyTab() {
         }
 
         const finalPrice = avgPrice * (1 - scoringDiscount);
-        const safeLoss = avgLoss >= 1 ? 0.9999 : avgLoss;
+        const safeLoss = clampLoss(avgLoss);
         const finalSum = (metalPrice / (1 - safeLoss) + finalPrice) * (1 + termMarkup);
 
         return { ...e, avgPrice, scoringDiscount, finalPrice, defaultLoss: avgLoss, finalSum };
@@ -936,18 +937,6 @@ export const AgencyTab = memo(function AgencyTab() {
   };
 
   // --- IMPORT EXCEL LOGIC ---
-  const extractNumberFromCell = (cell: ExcelJS.Cell | undefined): number => {
-    if (!cell || cell.value === null || cell.value === undefined) return 0;
-    let rawValue = cell.value;
-    if (typeof rawValue === 'object' && 'result' in rawValue) {
-      rawValue = rawValue.result ?? 0;
-    }
-    if (typeof rawValue === 'object' && rawValue !== null && 'error' in rawValue) {
-      return 0;
-    }
-    return parseNum(rawValue);
-  };
-
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;

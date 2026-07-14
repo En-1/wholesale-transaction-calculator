@@ -75,6 +75,7 @@ import {
 } from './documents';
 // Типы результата расчёта перенесены в ядро calc.ts (ADR-001, Фаза 2).
 import type { CalculatorRowData, WeightedAverage, CalcResult } from './calc';
+import { getNds, buildRowKey, extractNumberFromCell } from './calc';
 
 // ==========================================
 // 1. TYPES (строки калькулятора)
@@ -308,7 +309,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
       const group = row[groupKey];
       const analyticalGroupName = row['АналитическаяГруппа'] ?? '';
       if (!group) return;
-      const key = `${metal}_${group}`;
+      const key = buildRowKey(metal, group);
       if (!uniqueMap.has(key)) {
         uniqueMap.set(key, {
           id: key,
@@ -383,7 +384,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
   const weightedAverages = useMemo<Record<string, WeightedAverage>>(() => {
     const isNewCalc = String(constData['Новый расчет']).toUpperCase() === 'TRUE';
     const marginDiamonds = parsePercent(constData['Маржинальность Бриллианты']) || 0.55;
-    const nds = parseNum(constData['НДС Россия']) || 1.2;
+    const nds = getNds(constData);
 
     const averages: Record<string, WeightedAverage> = {};
     calculatorRows.forEach((row) => {
@@ -524,7 +525,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
 
     const shipmentTotal = parseNum(totalShipment);
     const shipmentDiamonds = parseNum(totalShipmentDiamonds);
-    const nds = parseNum(constData['НДС Россия']) || 1.2;
+    const nds = getNds(constData);
     const onlyBasket = String(constData['Акция: Только корзина']).toUpperCase() === 'TRUE';
 
     // Pass 2: Micro-level scoring and final calculations
@@ -1008,22 +1009,6 @@ export const WholesaleTab = memo(function WholesaleTab() {
   };
 
   // --- IMPORT EXCEL LOGIC ---
-  const extractNumberFromCell = (cell: ExcelJS.Cell | undefined): number => {
-    if (!cell || cell.value === null || cell.value === undefined) return 0;
-    
-    let rawValue = cell.value;
-    
-    if (typeof rawValue === 'object' && 'result' in rawValue) {
-      rawValue = rawValue.result ?? 0;
-    }
-    
-    if (typeof rawValue === 'object' && rawValue !== null && 'error' in rawValue) {
-      return 0;
-    }
-  
-    return parseNum(rawValue);
-  };
-
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1092,7 +1077,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
     const delivery = parseNum(deliveryCost);
     const hasDelivery = delivery > 0;
     
-    const nds = parseNum(constData['НДС Россия']) || 1.2;
+    const nds = getNds(constData);
     const dealRevenue = totalMetrics.dealSum / nds; 
     
     const deliveryRatio = dealRevenue > 0 ? delivery / dealRevenue : 0;

@@ -77,6 +77,7 @@ import type {
   ContractWeightedAverage,
   ContractCalcResult,
 } from './calc';
+import { clampLoss, getBasePurity, getNds, buildRowKey, extractNumberFromCell } from './calc';
 
 // ==========================================
 // 1. TYPES
@@ -271,7 +272,7 @@ export const ContractTab = memo(function ContractTab() {
       const group = row[groupKey];
       const analyticalGroupName = row['АналитическаяГруппа'] ?? '';
       if (!group) return;
-      const key = `${metal}_${group}`;
+      const key = buildRowKey(metal, group);
       if (!uniqueMap.has(key)) {
         uniqueMap.set(key, {
           id: key,
@@ -359,8 +360,8 @@ export const ContractTab = memo(function ContractTab() {
     scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
 
     const baseMetal585 = parseNum(constData['Золото (585)']);
-    const nds = parseNum(constData['НДС Россия']) || 1.2;
-    const basePurity = priceType === 'Лом' ? 585 : 999.9;
+    const nds = getNds(constData);
+    const basePurity = getBasePurity(priceType);
 
     // Pass 1: Calculate base values and total mass
     calculatorRows.forEach((row) => {
@@ -382,7 +383,7 @@ export const ContractTab = memo(function ContractTab() {
         : (priceType === 'Лом' ? avgs.avgLossLom : avgs.avgLossChistota);
 
       const rowPurity = parseNum(row.rawRows[0]?.['Проба']) || 585;
-      const safeLoss = lossClient >= 1 ? 0.9999 : lossClient;
+      const safeLoss = clampLoss(lossClient);
       const equivalentMetalMass = isActive ? (massDeal / (1 - safeLoss)) * (rowPurity / basePurity) : 0;
 
       calcResults[row.id] = {
@@ -819,21 +820,6 @@ export const ContractTab = memo(function ContractTab() {
   };
 
   // --- IMPORT EXCEL LOGIC ---
-  const extractNumberFromCell = (cell: ExcelJS.Cell | undefined): number => {
-    if (!cell || cell.value === null || cell.value === undefined) return 0;
-    
-    let rawValue = cell.value;
-    
-    if (typeof rawValue === 'object' && 'result' in rawValue) {
-      rawValue = rawValue.result ?? 0;
-    }
-    
-    if (typeof rawValue === 'object' && rawValue !== null && 'error' in rawValue) {
-      return 0;
-    }
-  
-    return parseNum(rawValue);
-  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

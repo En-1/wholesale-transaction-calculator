@@ -59,12 +59,12 @@ description: "Task list — фича 008-calc-core (Фаза 2: чистое р�
 
 **Goal:** извлечь чистые примитивы дословно, покрыть тестами, заменить все копии. **Independent Test:** юнит-тесты примитивов зелёные; grep инлайн-копий пуст; golden зелёный.
 
-- [ ] T008 [P] [US1] Реализовать в `src/calc.ts` примитивы дословно: `clampLoss(x)=x>=1?0.9999:x` (⚠️ односторонний — НЕ делать двусторонним, это Фаза 3); `metalPricePerGram(goldPrice,basePurity,rowPurity)`; `getBasePurity(priceType)`; `getNds(constData)=parseNum(...)||1.2`; `extractNumberFromCell(cell)`; `buildRowKey(metal,group)`.
-- [ ] T009 [P] [US1] Юнит-тесты `tests/unit/calc.primitives.test.ts`: табличные края (`clampLoss`: 0, 0.5, 0.9999, 1, 1.5, отриц.; `getBasePurity`: 'Лом'/'Чистота'/иное; `getNds`: пусто→1.2, '1.15'→1.15; `buildRowKey`; `metalPricePerGram`).
-- [ ] T010 [US2] Заменить копии `safeLoss` вызовом `clampLoss`: AgencyTab.tsx:496, 602, 737, 897; ContractTab.tsx:412. ⚠️ shared.tsx:1860 (`applyMassAction` Агента) — заменить тоже на `clampLoss`, но делитель НДС на строках 1858/1861 оставить **БЕЗ** fallback (см. T017/ловушка).
-- [ ] T011 [US2] Заменить копии `metalPricePerGram` (AgencyTab.tsx:491, 514, 597, 879) и `getBasePurity` (AgencyTab.tsx:462, 877; ContractTab.tsx:390) вызовами ядра.
-- [ ] T012 [US2] Заменить `getNds` **только там, где fallback уже есть** (Agency 465, Contract 389, Wholesale 559, shared 1385/1600/1751); НЕ добавлять fallback туда, где его нет (shared 1858/1861 Агент, Contract 544). Заменить 3 копии `extractNumberFromCell` (WholesaleTab:1043, ContractTab:849, AgencyTab:999) и `buildRowKey` (WholesaleTab:343, ContractTab:301, AgencyTab:371).
-- [ ] T013 [US3] `npm test` (вкл. новые юнит-тесты) + `test:golden` зелёные, снапшоты не тронуты. grep `>= 1 \? 0.9999`, `(parsedGoldPrice / basePurity)` вне `calc.ts` — пусто. Коммит: `refactor(008): примитивы calc.ts + замена копий (шаг 2)`.
+- [X] T008 [P] [US1] Реализовать в `src/calc.ts` примитивы дословно: `clampLoss(x)=x>=1?0.9999:x` (⚠️ односторонний — НЕ делать двусторонним, это Фаза 3); `metalPricePerGram(goldPrice,basePurity,rowPurity)`; `getBasePurity(priceType)`; `getNds(constData)=parseNum(...)||1.2`; `extractNumberFromCell(cell)`; `buildRowKey(metal,group)`.
+- [X] T009 [P] [US1] Юнит-тесты `tests/unit/calc.primitives.test.ts`: табличные края (`clampLoss`: 0, 0.5, 0.9999, 1, 1.5, отриц.; `getBasePurity`: 'Лом'/'Чистота'/иное; `getNds`: пусто→1.2, '1.15'→1.15; `buildRowKey`; `metalPricePerGram`).
+- [X] T010 [US2] Заменить копии `safeLoss` вызовом `clampLoss`: AgencyTab.tsx:496, 602, 737, 897; ContractTab.tsx:412. ⚠️ shared.tsx:1860 (`applyMassAction` Агента) — заменить тоже на `clampLoss`, но делитель НДС на строках 1858/1861 оставить **БЕЗ** fallback (см. T017/ловушка).
+- [X] T011 [US2] Заменить копии `metalPricePerGram` (AgencyTab.tsx:491, 514, 597, 879) и `getBasePurity` (AgencyTab.tsx:462, 877; ContractTab.tsx:390) вызовами ядра.
+- [X] T012 [US2] Заменить `getNds` **только там, где fallback уже есть** (Agency 465, Contract 389, Wholesale 559, shared 1385/1600/1751); НЕ добавлять fallback туда, где его нет (shared 1858/1861 Агент, Contract 544). Заменить 3 копии `extractNumberFromCell` (WholesaleTab:1043, ContractTab:849, AgencyTab:999) и `buildRowKey` (WholesaleTab:343, ContractTab:301, AgencyTab:371).
+- [X] T013 [US3] `npm test` (вкл. новые юнит-тесты) + `test:golden` зелёные, снапшоты не тронуты. grep `>= 1 \? 0.9999`, `(parsedGoldPrice / basePurity)` вне `calc.ts` — пусто. Коммит: `refactor(008): примитивы calc.ts + замена копий (шаг 2)`.
 
 **Checkpoint:** примитивы в ядре, покрыты, копии убраны; golden зелёный.
 
