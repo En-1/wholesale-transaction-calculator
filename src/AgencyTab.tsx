@@ -74,7 +74,7 @@ import type {
   AgencyWeightedAverage,
   AgencyCalcResult,
 } from './calc';
-import { clampLoss, metalPricePerGram, getBasePurity, getNds, buildRowKey, extractNumberFromCell } from './calc';
+import { clampLoss, metalPricePerGram, getBasePurity, getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule } from './calc';
 
 // ==========================================
 // 1. TYPES
@@ -388,17 +388,7 @@ export const AgencyTab = memo(function AgencyTab() {
     const termsMap = new Map<string, TermsRow>();
     terms.forEach(t => { if (t['Условия']) termsMap.set(t['Условия'], t); });
 
-    const scoringMap = new Map<string, ScoringRow[]>();
-    scoring.forEach(s => {
-      if (s['Договор'] === 'Агентский') {
-        const group = s['АналитическаяГруппа'] || s['Группа'];
-        if (group) {
-          if (!scoringMap.has(group)) scoringMap.set(group,[]);
-          scoringMap.get(group)!.push(s);
-        }
-      }
-    });
-    scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
+    const scoringMap = buildScoringMap(scoring, 'Агентский');
 
     const basePurity = getBasePurity(priceType);
     const parsedGoldPrice = parseNum(goldPrice);
@@ -489,7 +479,7 @@ export const AgencyTab = memo(function AgencyTab() {
       let localLimitMargin = 0;
       
       if (groupScoring.length > 0) {
-        matchedTier = groupScoring.find((s: ScoringRow) => totalScoringBasket >= parseNum(s['Сумма']));
+        matchedTier = pickTier(groupScoring, totalScoringBasket);
         const limitTier = matchedTier || groupScoring[groupScoring.length - 1];
         localLimitMargin = parsePercent(limitTier['Маржа Граничная Группа']);
       }
@@ -696,27 +686,10 @@ export const AgencyTab = memo(function AgencyTab() {
       if (!calc.isActive) return;
       
       const term = terms.find((t: TermsRow) => t['Условия'] === calc.input.paymentTerm);
-      let hasTranches = false;
-      
-      if (term) {
-        for (let i = 1; i <= 4; i++) {
-          const shareStr = term[`Транш ${i} Доля` as keyof TermsRow];
-          const daysStr = term[`Транш ${i} Дни` as keyof TermsRow];
-          if (shareStr) {
-            const share = parsePercent(shareStr);
-            const days = parseNum(daysStr);
-            if (share > 0) {
-              hasTranches = true;
-              const amount = calc.equivalentMetalMass * share;
-              massSchedule.set(days, (massSchedule.get(days) || 0) + amount);
-            }
-          }
-        }
-      }
 
-      if (!hasTranches) {
-        massSchedule.set(0, (massSchedule.get(0) || 0) + calc.equivalentMetalMass);
-      }
+      buildTrancheSchedule(term, calc.equivalentMetalMass).forEach((amount, days) => {
+        massSchedule.set(days, (massSchedule.get(days) || 0) + amount);
+      });
     });
 
     const sortedDays = Array.from(massSchedule.keys()).sort((a, b) => a - b);
@@ -798,17 +771,7 @@ export const AgencyTab = memo(function AgencyTab() {
        }
     });
 
-    const scoringMap = new Map<string, ScoringRow[]>();
-    scoring.forEach(s => {
-      if (s['Договор'] === 'Агентский') {
-        const group = s['АналитическаяГруппа'] || s['Группа'];
-        if (group) {
-          if (!scoringMap.has(group)) scoringMap.set(group,[]);
-          scoringMap.get(group)!.push(s);
-        }
-      }
-    });
-    scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
+    const scoringMap = buildScoringMap(scoring, 'Агентский');
 
     const termObj = terms.find((t: TermsRow) => 
       t['Договор']?.trim() === 'Агентский' && 
@@ -828,7 +791,7 @@ export const AgencyTab = memo(function AgencyTab() {
         const groupScoring = scoringMap.get(e.analyticalGroup) || [];
         
         if (groupScoring.length > 0) {
-          const matchedTier = groupScoring.find((s: ScoringRow) => evalSumAll >= parseNum(s['Сумма']));
+          const matchedTier = pickTier(groupScoring, evalSumAll);
           if (matchedTier) {
             scoringDiscount = parsePercent(matchedTier['Скидка %'] ?? matchedTier['Скидка']);
           }

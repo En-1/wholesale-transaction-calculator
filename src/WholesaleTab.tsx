@@ -75,7 +75,7 @@ import {
 } from './documents';
 // Типы результата расчёта перенесены в ядро calc.ts (ADR-001, Фаза 2).
 import type { CalculatorRowData, WeightedAverage, CalcResult } from './calc';
-import { getNds, buildRowKey, extractNumberFromCell } from './calc';
+import { getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule } from './calc';
 
 // ==========================================
 // 1. TYPES (строки калькулятора)
@@ -451,17 +451,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
     const termsMap = new Map<string, TermsRow>();
     terms.forEach(t => { if (t['Условия']) termsMap.set(t['Условия'], t); });
 
-    const scoringMap = new Map<string, ScoringRow[]>();
-    scoring.forEach(s => {
-      if (s['Договор'] === 'ДКП') {
-        const group = s['АналитическаяГруппа'] || s['Группа'];
-        if (group) {
-          if (!scoringMap.has(group)) scoringMap.set(group,[]);
-          scoringMap.get(group)!.push(s);
-        }
-      }
-    });
-    scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
+    const scoringMap = buildScoringMap(scoring, 'ДКП');
 
     // Pass 1: Calculate base values and basket sums
     calculatorRows.forEach((row) => {
@@ -544,7 +534,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
 
       let matchedTier: ScoringRow | undefined;
       if (groupScoring.length > 0) {
-        matchedTier = groupScoring.find((s: ScoringRow) => evalSum >= parseNum(s['Сумма'])) ?? groupScoring[groupScoring.length - 1];
+        matchedTier = pickTier(groupScoring, evalSum) ?? groupScoring[groupScoring.length - 1];
         localLimitMargin = parsePercent(matchedTier['Маржа Граничная Группа']);
       }
 
@@ -732,27 +722,10 @@ export const WholesaleTab = memo(function WholesaleTab() {
     Object.values(dealCalculations).forEach(calc => {
       if (!calc.isActive) return;
       const term = terms.find((t: TermsRow) => t['Условия'] === calc.input.paymentTerm);
-      
-      let hasTranches = false;
-      if (term) {
-        for (let i = 1; i <= 4; i++) {
-          const shareStr = term[`Транш ${i} Доля` as keyof TermsRow];
-          const daysStr = term[`Транш ${i} Дни` as keyof TermsRow];
-          if (shareStr) {
-            const share = parsePercent(shareStr);
-            const days = parseNum(daysStr);
-            if (share > 0) {
-              hasTranches = true;
-              const amount = calc.sumDeal * share;
-              schedule.set(days, (schedule.get(days) || 0) + amount);
-            }
-          }
-        }
-      }
 
-      if (!hasTranches) {
-        schedule.set(0, (schedule.get(0) || 0) + calc.sumDeal);
-      }
+      buildTrancheSchedule(term, calc.sumDeal).forEach((amount, days) => {
+        schedule.set(days, (schedule.get(days) || 0) + amount);
+      });
     });
 
     const sortedDays = Array.from(schedule.keys()).sort((a, b) => a - b);
@@ -798,17 +771,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
        }
     });
 
-    const scoringMap = new Map<string, ScoringRow[]>();
-    scoring.forEach(s => {
-      if (s['Договор'] === 'ДКП') {
-        const group = s['АналитическаяГруппа'] || s['Группа'];
-        if (group) {
-          if (!scoringMap.has(group)) scoringMap.set(group,[]);
-          scoringMap.get(group)!.push(s);
-        }
-      }
-    });
-    scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
+    const scoringMap = buildScoringMap(scoring, 'ДКП');
 
     const fallbackTerm = globalPaymentTerm || (terms.length > 0 ? terms[0]['Условия'] ?? '' : '');
     const termObj = terms.find(t => t['Условия'] === fallbackTerm);
@@ -824,7 +787,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
         let scoringDiscount = 0;
         const groupScoring = scoringMap.get(e.analyticalGroup) || [];
         if (groupScoring.length > 0) {
-          const matchedTier = groupScoring.find((s: ScoringRow) => evalSum >= parseNum(s['Сумма'])) ?? groupScoring[groupScoring.length - 1];
+          const matchedTier = pickTier(groupScoring, evalSum) ?? groupScoring[groupScoring.length - 1];
           
           if (isPromoMode && matchedTier['Акция']) {
             scoringDiscount = parsePercent(matchedTier['Акция']);

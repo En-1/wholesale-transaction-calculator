@@ -74,12 +74,12 @@ description: "Task list — фича 008-calc-core (Фаза 2: чистое р�
 
 **Goal:** дедуп scoringMap/pickTier/tranche; сохранить расходящиеся fallback на call-site. **Independent Test:** grep scoringMap-build вне ядра пуст; golden зелёный.
 
-- [ ] T014 [P] [US1] Реализовать в `calc.ts`: `buildScoringMap(scoring, contractType)` (фильтр `Договор`, группировка, сортировка по `Сумма` DESC — дословно); `pickTier(sortedTiers, evalSum)` → `find(evalSum>=parseNum(Сумма))` **без** fallback (возвращает `undefined`); `buildTrancheSchedule(term, amount)` (цикл i=1..4, `Транш i Доля/Дни`, fallback amount@day0).
-- [ ] T015 [P] [US1] Юнит-тесты `tests/unit/calc.scoring.test.ts`: `buildScoringMap` для 'ДКП'/'Подряд'/'Агентский'; `pickTier` — попадание в тир, ниже минимума (→undefined), пустой список; `buildTrancheSchedule` — с траншами и fallback.
-- [ ] T016 [US2] Заменить 6 scoringMap-build-блоков вызовом `buildScoringMap`: WholesaleTab 485+832, ContractTab 376+671, AgencyTab 450+860 (обе зоны: dealCalculations + priceListTable).
-- [ ] T017 [US2] ⚠️ ЛОВУШКА pickTier-fallback: заменить поиск тира на `pickTier(...)`, но **сохранить fallback дословно на каждом call-site**: Опт (WholesaleTab:578, 858) `?? groupScoring[last]`; Подряд(:446,:694)/Агент(:551) `limitTier = matched || last`; Агент priceListTable(:890) — **без** `??` (скидка 0 если не найден). НЕ унифицировать.
-- [ ] T018 [US2] Заменить циклы траншей вызовом `buildTrancheSchedule`: WholesaleTab:760 (по деньгам), AgencyTab:751 (по граммам). ContractTab — без траншей, не трогать.
-- [ ] T019 [US3] `npm test` + `test:golden` зелёные, снапшоты не тронуты. grep `s['Договор'] ===`, ручного `new Map<string, ScoringRow[]>` в `*Tab.tsx` — пусто (кроме вызовов). Коммит: `refactor(008): buildScoringMap/pickTier/buildTrancheSchedule + замена ≥6 копий (шаг 3)`.
+- [X] T014 [P] [US1] Реализовать в `calc.ts`: `buildScoringMap(scoring, contractType)` (фильтр `Договор`, группировка, сортировка по `Сумма` DESC — дословно); `pickTier(sortedTiers, evalSum)` → `find(evalSum>=parseNum(Сумма))` **без** fallback (возвращает `undefined`); `buildTrancheSchedule(term, amount)` (цикл i=1..4, `Транш i Доля/Дни`, fallback amount@day0).
+- [X] T015 [P] [US1] Юнит-тесты `tests/unit/calc.scoring.test.ts`: `buildScoringMap` для 'ДКП'/'Подряд'/'Агентский'; `pickTier` — попадание в тир, ниже минимума (→undefined), пустой список; `buildTrancheSchedule` — с траншами и fallback.
+- [X] T016 [US2] Заменить 6 scoringMap-build-блоков вызовом `buildScoringMap`: WholesaleTab 485+832, ContractTab 376+671, AgencyTab 450+860 (обе зоны: dealCalculations + priceListTable).
+- [X] T017 [US2] ⚠️ ЛОВУШКА pickTier-fallback: заменить поиск тира на `pickTier(...)`, но **сохранить fallback дословно на каждом call-site**: Опт (WholesaleTab:578, 858) `?? groupScoring[last]`; Подряд(:446,:694)/Агент(:551) `limitTier = matched || last`; Агент priceListTable(:890) — **без** `??` (скидка 0 если не найден). НЕ унифицировать.
+- [X] T018 [US2] Заменить циклы траншей вызовом `buildTrancheSchedule`: WholesaleTab:760 (по деньгам), AgencyTab:751 (по граммам). ContractTab — без траншей, не трогать.
+- [X] T019 [US3] `npm test` + `test:golden` зелёные, снапшоты не тронуты. grep `s['Договор'] ===`, ручного `new Map<string, ScoringRow[]>` в `*Tab.tsx` — пусто (кроме вызовов). Коммит: `refactor(008): buildScoringMap/pickTier/buildTrancheSchedule + замена ≥6 копий (шаг 3)`.
 
 **Checkpoint:** скоринг/транши в ядре; расходящиеся fallback сохранены; golden зелёный.
 

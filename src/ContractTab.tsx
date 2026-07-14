@@ -77,7 +77,7 @@ import type {
   ContractWeightedAverage,
   ContractCalcResult,
 } from './calc';
-import { clampLoss, getBasePurity, getNds, buildRowKey, extractNumberFromCell } from './calc';
+import { clampLoss, getBasePurity, getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier } from './calc';
 
 // ==========================================
 // 1. TYPES
@@ -347,17 +347,7 @@ export const ContractTab = memo(function ContractTab() {
       customLoss: '',
     };
 
-    const scoringMap = new Map<string, ScoringRow[]>();
-    scoring.forEach(s => {
-      if (s['Договор'] === 'Подряд') {
-        const group = s['АналитическаяГруппа'] || s['Группа'];
-        if (group) {
-          if (!scoringMap.has(group)) scoringMap.set(group,[]);
-          scoringMap.get(group)!.push(s);
-        }
-      }
-    });
-    scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
+    const scoringMap = buildScoringMap(scoring, 'Подряд');
 
     const baseMetal585 = parseNum(constData['Золото (585)']);
     const nds = getNds(constData);
@@ -417,7 +407,7 @@ export const ContractTab = memo(function ContractTab() {
       let localLimitMargin = 0;
       
       if (groupScoring.length > 0) {
-        matchedTier = groupScoring.find((s: ScoringRow) => totalEvalMass >= parseNum(s['Сумма']));
+        matchedTier = pickTier(groupScoring, totalEvalMass);
         const limitTier = matchedTier || groupScoring[groupScoring.length - 1];
         localLimitMargin = parsePercent(limitTier['Маржа Граничная Группа']);
       }
@@ -642,17 +632,7 @@ export const ContractTab = memo(function ContractTab() {
        }
     });
 
-    const scoringMap = new Map<string, ScoringRow[]>();
-    scoring.forEach(s => {
-      if (s['Договор'] === 'Подряд') {
-        const group = s['АналитическаяГруппа'] || s['Группа'];
-        if (group) {
-          if (!scoringMap.has(group)) scoringMap.set(group,[]);
-          scoringMap.get(group)!.push(s);
-        }
-      }
-    });
-    scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
+    const scoringMap = buildScoringMap(scoring, 'Подряд');
 
     const lossClientLom = parsePercent(constData['Потери клиенты Лом']);
     const lossClientChistota = parsePercent(constData['Потери клиенты Чистота']);
@@ -665,7 +645,7 @@ export const ContractTab = memo(function ContractTab() {
         let scoringDiscount = 0;
         const groupScoring = scoringMap.get(e.analyticalGroup) || [];
         if (groupScoring.length > 0) {
-          const matchedTier = groupScoring.find((s: ScoringRow) => evalSumAll >= parseNum(s['Сумма'])) ?? groupScoring[groupScoring.length - 1];
+          const matchedTier = pickTier(groupScoring, evalSumAll) ?? groupScoring[groupScoring.length - 1];
           scoringDiscount = parsePercent(matchedTier['Скидка %'] ?? matchedTier['Скидка']);
         }
 

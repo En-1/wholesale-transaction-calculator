@@ -14,6 +14,8 @@
 
 import type {
   ExportRow,
+  ScoringRow,
+  TermsRow,
   ConstDict,
   RowInputState,
   ContractRowInputState,
@@ -211,4 +213,74 @@ export function extractNumberFromCell(cell: NumericCellLike): number {
 /** Ключ строки калькулятора: `` `${metal}_${group}` `` (metal = «Металл Проба»). */
 export function buildRowKey(metal: string, group: string): string {
   return `${metal}_${group}`;
+}
+
+// ==========================================
+// 3. СКОРИНГ / ТРАНШИ (дедуп ≥6 копий; расходящийся fallback pickTier — на call-site)
+// ==========================================
+
+/**
+ * Карта скоринга по аналитической группе для заданного типа договора. Дословный перенос
+ * 6 идентичных блоков (dealCalculations + priceListTable × 3 вкладки); различие — только
+ * `contractType` ('ДКП'/'Подряд'/'Агентский'). Группа = `АналитическаяГруппа || Группа`;
+ * внутри группы — сортировка по `Сумма` DESC.
+ */
+export function buildScoringMap(
+  scoring: ScoringRow[],
+  contractType: 'ДКП' | 'Подряд' | 'Агентский',
+): Map<string, ScoringRow[]> {
+  const scoringMap = new Map<string, ScoringRow[]>();
+  scoring.forEach(s => {
+    if (s['Договор'] === contractType) {
+      const group = s['АналитическаяГруппа'] || s['Группа'];
+      if (group) {
+        if (!scoringMap.has(group)) scoringMap.set(group, []);
+        scoringMap.get(group)!.push(s);
+      }
+    }
+  });
+  scoringMap.forEach(arr => arr.sort((a, b) => parseNum(b['Сумма']) - parseNum(a['Сумма'])));
+  return scoringMap;
+}
+
+/**
+ * Подбор тарифа: первый тир (в отсортированном по `Сумма` DESC списке), чью границу `Сумма`
+ * достигает `evalValue`. Возвращает `undefined`, если ни один не подходит. ⚠️ Fallback
+ * (`?? последний тир` / `limitTier` / отсутствие) РАЗЛИЧАЕТСЯ по вкладкам — остаётся на
+ * call-site дословно (не унифицировать здесь: golden покраснеет).
+ */
+export function pickTier(sortedTiers: ScoringRow[], evalValue: number): ScoringRow | undefined {
+  return sortedTiers.find((s: ScoringRow) => evalValue >= parseNum(s['Сумма']));
+}
+
+/**
+ * График траншей для ОДНОЙ строки: карта `{дни → сумма}`. Цикл `i=1..4` по
+ * `Транш i Доля`/`Транш i Дни`; при отсутствии активных траншей — весь `amount` на день 0.
+ * `amount` — деньги (Опт) или граммы металла (Агент). Вызывающий мержит в общий аккумулятор.
+ */
+export function buildTrancheSchedule(term: TermsRow | undefined, amount: number): Map<number, number> {
+  const schedule = new Map<number, number>();
+  let hasTranches = false;
+
+  if (term) {
+    for (let i = 1; i <= 4; i++) {
+      const shareStr = term[`Транш ${i} Доля` as keyof TermsRow];
+      const daysStr = term[`Транш ${i} Дни` as keyof TermsRow];
+      if (shareStr) {
+        const share = parsePercent(shareStr);
+        const days = parseNum(daysStr);
+        if (share > 0) {
+          hasTranches = true;
+          const amt = amount * share;
+          schedule.set(days, (schedule.get(days) || 0) + amt);
+        }
+      }
+    }
+  }
+
+  if (!hasTranches) {
+    schedule.set(0, (schedule.get(0) || 0) + amount);
+  }
+
+  return schedule;
 }
