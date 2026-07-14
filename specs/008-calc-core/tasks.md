@@ -102,14 +102,14 @@ description: "Task list — фича 008-calc-core (Фаза 2: чистое р�
 
 **Goal:** вынести тела dealCalculations useMemo; useMemo делегирует. **Independent Test:** юнит-тесты computeXxxDeal на фикстуре зелёные; golden зелёный. ⚠️ НЕ сливать в один проход.
 
-- [ ] T024 [US1][US2] `computeWholesaleDeal(input)` в `calc.ts` — дословный перенос тела WholesaleTab.tsx:466–690; вход = 10 deps useMemo; сохранить **двухпроходность**, **двойную корзину** all/diamonds, чтение `weightedAverages` (metalDeltas). ⚠️ per-tab evalSum (рубли+история) остаётся внутри функции.
-- [ ] T025 [US2][US3] WholesaleTab useMemo dealCalculations → `return computeWholesaleDeal({...})` с тем же массивом deps. `npm test` + `test:golden` зелёные, снапшоты не тронуты.
-- [ ] T026 [US1][US2] `computeContractDeal(input)` — дословный перенос ContractTab.tsx:366–522; revenue=work+metal, база в **граммах** (`totalEvalMass`), без промо; ⚠️ getNds с fallback (Contract 389) — сохранить; per-tab weighting внутри.
-- [ ] T027 [US2][US3] ContractTab useMemo → `return computeContractDeal({...})`. `npm test` + `test:golden` зелёные, снапшоты не тронуты.
-- [ ] T028 [US1][US2] `computeAgencyDeal(input)` — дословный перенос AgencyTab.tsx:434–670; ⚠️ сохранить **двойную итерацию rawRows** (Pass1+Pass2 с per-share взвешиванием — уникально Agency), goldPrice из стора (не constData), базу eval в рублях без истории.
-- [ ] T029 [US2][US3] AgencyTab useMemo → `return computeAgencyDeal({...})`. `npm test` + `test:golden` зелёные, снапшоты не тронуты.
-- [ ] T030 [P] [US1] Юнит-тесты `tests/unit/calc.deals.test.ts`: `computeWholesaleDeal`/`computeContractDeal`/`computeAgencyDeal` на пиновой фикстуре `api-snapshot-2026-07-13.json` (сценарии S1–S4) — проверяют ключевые поля результата (sumDeal/revenue/margin/discount).
-- [ ] T031 [US3] Коммит(ы) по-вкладочно (T025/T027/T029 можно тремя коммитами): `refactor(008): computeWholesaleDeal|Contract|Agency, useMemo делегирует (шаг 5)`.
+- [X] T024 [US1][US2] `computeWholesaleDeal(input)` в `calc.ts` — дословный перенос тела WholesaleTab.tsx:466–690; вход = 10 deps useMemo; сохранить **двухпроходность**, **двойную корзину** all/diamonds, чтение `weightedAverages` (metalDeltas). ⚠️ per-tab evalSum (рубли+история) остаётся внутри функции.
+- [X] T025 [US2][US3] WholesaleTab useMemo dealCalculations → `return computeWholesaleDeal({...})` с тем же массивом deps. `npm test` + `test:golden` зелёные, снапшоты не тронуты.
+- [X] T026 [US1][US2] `computeContractDeal(input)` — дословный перенос ContractTab.tsx:366–522; revenue=work+metal, база в **граммах** (`totalEvalMass`), без промо; ⚠️ getNds с fallback (Contract 389) — сохранить; per-tab weighting внутри.
+- [X] T027 [US2][US3] ContractTab useMemo → `return computeContractDeal({...})`. `npm test` + `test:golden` зелёные, снапшоты не тронуты.
+- [X] T028 [US1][US2] `computeAgencyDeal(input)` — дословный перенос AgencyTab.tsx:434–670; ⚠️ сохранить **двойную итерацию rawRows** (Pass1+Pass2 с per-share взвешиванием — уникально Agency), goldPrice из стора (не constData), базу eval в рублях без истории.
+- [X] T029 [US2][US3] AgencyTab useMemo → `return computeAgencyDeal({...})`. `npm test` + `test:golden` зелёные, снапшоты не тронуты.
+- [X] T030 [P] [US1] Юнит-тесты `tests/unit/calc.deals.test.ts`: `computeWholesaleDeal`/`computeContractDeal`/`computeAgencyDeal` на пиновой фикстуре `api-snapshot-2026-07-13.json` (сценарии S1–S4) — проверяют ключевые поля результата (sumDeal/revenue/margin/discount).
+- [X] T031 [US3] Коммит(ы) по-вкладочно (T025/T027/T029 можно тремя коммитами): `refactor(008): computeWholesaleDeal|Contract|Agency, useMemo делегирует (шаг 5)`.
 
 **Checkpoint:** ядро расчёта вынесено, три раздельные функции; golden зелёный бит-в-бит.
 

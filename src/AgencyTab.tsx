@@ -74,7 +74,7 @@ import type {
   AgencyWeightedAverage,
   AgencyCalcResult,
 } from './calc';
-import { clampLoss, metalPricePerGram, getBasePurity, getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows } from './calc';
+import { clampLoss, metalPricePerGram, getBasePurity, getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows, computeAgencyDeal } from './calc';
 
 // ==========================================
 // 1. TYPES
@@ -332,221 +332,17 @@ export const AgencyTab = memo(function AgencyTab() {
   const currentInputs = useAgencyStore(s => s.agencyRowInputs);
 
   const dealCalculations = useMemo<Record<string, AgencyCalcResult>>(() => {
-    const calcResults: Record<string, AgencyCalcResult> = {};
-    let totalScoringBasket = 0;
-
-    const fallbackTerm = activeGlobalTerm;
-
-    const defaultInput: AgencyRowInputState = {
-      paymentTerm: fallbackTerm,
-      massPlan: '',
-      manualDiscount: '',
-      customLoss: '',
-    };
-
-    const termsMap = new Map<string, TermsRow>();
-    terms.forEach(t => { if (t['Условия']) termsMap.set(t['Условия'], t); });
-
-    const scoringMap = buildScoringMap(scoring, 'Агентский');
-
-    const basePurity = getBasePurity(priceType);
-    const parsedGoldPrice = parseNum(goldPrice);
-    const constGold585 = parseNum(constData['Золото (585)']);
-    const nds = getNds(constData);
-    const isNewCalc = String(constData['Новый расчет']).toUpperCase() === 'TRUE';
-
-    // Pass 1: Calculate base values and basket sums
-    calculatorRows.forEach((row) => {
-      const input = currentInputs[row.id] ?? defaultInput;
-      const massDeal = parseNum(input.massPlan);
-      const isActive = massDeal > 0;
-
-      const avgs = weightedAverages[row.id] ?? { avgWorkPrice: 0, avgCC: 0, avgLossCC: 0, avgLossClient: 0 };
-      const term = termsMap.get(input.paymentTerm);
-      const markupPrice = term ? parsePercent(term['НаценкаЦена']) : 0;
-      const customLoss = input.customLoss !== '' ? parseUserInputPercent(input.customLoss) : null;
-      const lossClient = customLoss !== null ? customLoss : avgs.avgLossClient;
-
-      let rowBaseSum = 0;
-      let rowEqMass = 0;
-      let rowMetalPrice = 0;
-      let pass1Share = 0;
-
-      if (isActive) {
-        row.rawRows.forEach(r => {
-          const share = parseNum(r['Доля ДКП']);
-          pass1Share += share;
-          
-          const rowPurity = parseNum(r['Проба']) || 585;
-          const metalPrice = metalPricePerGram(parsedGoldPrice, basePurity, rowPurity);
-          const workPrice = parseNum(r['Прайс Агентский']);
-          const rLossClient = customLoss !== null ? customLoss : parsePercent(priceType === 'Лом' ? r['Потери Агентский Лом'] : r['Потери Агентский Чистота']);
-          const termMarkup = term ? parsePercent(term['НаценкаЦена']) : 0;
-
-          const safeLoss = clampLoss(rLossClient);
-          const baseSum = (metalPrice / (1 - safeLoss) + workPrice) * massDeal * (1 + termMarkup);
-          rowBaseSum += baseSum * share;
-
-          const eqMass = (massDeal * share) / (1 - safeLoss) * (rowPurity / basePurity);
-          rowEqMass += eqMass;
-          rowMetalPrice += metalPrice * share;
-        });
-
-        if (pass1Share > 0) {
-          rowBaseSum /= pass1Share;
-          rowEqMass /= pass1Share;
-          rowMetalPrice /= pass1Share;
-        }
-
-        totalScoringBasket += rowBaseSum;
-      } else {
-        const rowPurity = parseNum(row.rawRows[0]?.['Проба']) || 585;
-        rowMetalPrice = metalPricePerGram(parsedGoldPrice, basePurity, rowPurity);
-      }
-
-      calcResults[row.id] = {
-        input,
-        isActive,
-        massDeal,
-        avgs,
-        metalPrice: rowMetalPrice,
-        lossClient,
-        markupPrice,
-        workSum: 0,
-        workSumWithMarkup: 0,
-        sumDeal: 0,
-        cost: 0,
-        revenue: 0,
-        margin: 0,
-        profitability: 0,
-        finalDiscount: 0,
-        scoringDiscount: 0,
-        localLimitMargin: 0,
-        virtualRevenue: 0,
-        virtualRowMargin: 0,
-        virtualProfitability: 0,
-        equivalentMetalMass: rowEqMass,
-      };
+    return computeAgencyDeal({
+      calculatorRows,
+      currentInputs,
+      weightedAverages,
+      scoring,
+      constData,
+      priceType,
+      goldPrice,
+      activeGlobalTerm,
+      terms,
     });
-
-    // Pass 2: Micro-level scoring and final calculations
-    calculatorRows.forEach((row) => {
-      const res = calcResults[row.id];
-      const groupScoring = scoringMap.get(row.analyticalGroupName) || [];
-
-      let matchedTier: ScoringRow | undefined;
-      let localLimitMargin = 0;
-      
-      if (groupScoring.length > 0) {
-        matchedTier = pickTier(groupScoring, totalScoringBasket);
-        const limitTier = matchedTier || groupScoring[groupScoring.length - 1];
-        localLimitMargin = parsePercent(limitTier['Маржа Граничная Группа']);
-      }
-
-      let sumWeightedDiscount = 0;
-      let sumShare = 0;
-
-      row.rawRows.forEach(rawRow => {
-        const share = parseNum(rawRow['Доля ДКП']);
-        let s1Discount = 0;
-        
-        if (matchedTier) {
-          s1Discount = parsePercent(matchedTier['Скидка %'] ?? matchedTier['Скидка']);
-        }
-        
-        sumWeightedDiscount += s1Discount * share;
-        sumShare += share;
-      });
-
-      const scoringDiscount = sumShare > 0 ? sumWeightedDiscount / sumShare : 0;
-      const activeDiscount = res.input.manualDiscount !== '' ? parseUserInputPercent(res.input.manualDiscount) : scoringDiscount;
-
-      if (!res.isActive) {
-        Object.assign(res, {
-          finalDiscount: activeDiscount,
-          scoringDiscount,
-          localLimitMargin,
-        });
-        return;
-      }
-
-      let rowSum = 0;
-      let rowCost = 0;
-      let rowRevenue = 0;
-      let rowWorkSum = 0;
-      let rowWorkSumWithMarkup = 0;
-      let rowVirtualRevenue = 0;
-      let rowVirtualCost = 0;
-      let pass2Share = 0;
-
-      row.rawRows.forEach(r => {
-        const share = parseNum(r['Доля ДКП']);
-        pass2Share += share;
-
-        const rowPurity = parseNum(r['Проба']) || 585;
-        const metalPrice = metalPricePerGram(parsedGoldPrice, basePurity, rowPurity);
-        const workPrice = parseNum(r['Прайс Агентский']);
-        const rLossClient = res.input.customLoss !== '' ? parseUserInputPercent(res.input.customLoss) : parsePercent(priceType === 'Лом' ? r['Потери Агентский Лом'] : r['Потери Агентский Чистота']);
-        const termMarkup = res.markupPrice;
-
-        const safeLoss = clampLoss(rLossClient);
-        const finalWorkPrice = workPrice * (1 - activeDiscount);
-        const sum = (metalPrice / (1 - safeLoss) + finalWorkPrice) * res.massDeal * (1 + termMarkup);
-        rowSum += sum * share;
-        rowWorkSum += finalWorkPrice * res.massDeal * share;
-        rowWorkSumWithMarkup += finalWorkPrice * res.massDeal * (1 + termMarkup) * share;
-
-        const revenue = nds > 0 ? sum / nds : 0;
-        rowRevenue += revenue * share;
-
-        const deltaMe = nds > 0 ? (metalPrice / nds) - constGold585 : 0;
-        const lossCC = parsePercent(isNewCalc ? r['Потери СС нов'] : r['Потери СС old']);
-        const cc = parseNum(isNewCalc ? r['CC ДКП нов'] : r['CC ДКП old']);
-        const cost = (cc + deltaMe * (1 + lossCC)) * res.massDeal;
-        rowCost += cost * share;
-
-        // Virtual (Scoring)
-        const virtualWorkPrice = workPrice * (1 - scoringDiscount);
-        const virtualSum = (metalPrice / (1 - safeLoss) + virtualWorkPrice) * res.massDeal * (1 + termMarkup);
-        const virtualRev = nds > 0 ? virtualSum / nds : 0;
-        rowVirtualRevenue += virtualRev * share;
-        rowVirtualCost += cost * share;
-      });
-
-      if (pass2Share > 0) {
-        rowSum /= pass2Share;
-        rowWorkSum /= pass2Share;
-        rowWorkSumWithMarkup /= pass2Share;
-        rowRevenue /= pass2Share;
-        rowCost /= pass2Share;
-        rowVirtualRevenue /= pass2Share;
-        rowVirtualCost /= pass2Share;
-      }
-
-      const margin = rowRevenue - rowCost;
-      const profitability = rowRevenue > 0 ? margin / rowRevenue : 0;
-
-      const virtualMargin = rowVirtualRevenue - rowVirtualCost;
-      const virtualProfitability = rowVirtualRevenue > 0 ? virtualMargin / rowVirtualRevenue : 0;
-
-      Object.assign(res, {
-        workSum: rowWorkSum,
-        workSumWithMarkup: rowWorkSumWithMarkup,
-        sumDeal: rowSum,
-        cost: rowCost,
-        revenue: rowRevenue,
-        margin,
-        profitability,
-        finalDiscount: activeDiscount,
-        scoringDiscount,
-        localLimitMargin,
-        virtualRevenue: rowVirtualRevenue,
-        virtualRowMargin: virtualMargin,
-        virtualProfitability,
-      });
-    });
-
-    return calcResults;
   },[
     calculatorRows,
     currentInputs,
