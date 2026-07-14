@@ -4,6 +4,16 @@ _По шаблону [templates/task-spec.md](../templates/task-spec.md). Фаз
 [refactoring-roadmap.md](refactoring-roadmap.md). Предусловие — Фаза 1 (закрыта: golden-master зелёный,
 97 тестов, хук `posttool-check` активен). **Behavior-preserving под защитой golden-master.**_
 
+## Модель и эффорт (экономия токенов)
+
+- **База: Sonnet, эффорт high.** Шаги 1–4 (ClientEditBlock, примитивы, скоринг/цены/транши,
+  `buildCalculatorRows`) — механический дедуп под сеткой golden-master; Sonnet/high достаточно.
+- **⏸️ ПЕРЕКЛЮЧЕНИЕ (1×↑, перед шагом 5):** останови фазу, попроси человека `/model → Opus/high`,
+  дождись «продолжай». Шаги 5 (три `compute*Deal`) и 6 (обратные формулы из редьюсеров) + `/speckit-verify`
+  (formula-verifier) — на **Opus**: тонкое сохранение поведения, ловушки разошедшихся копий. Возврат на
+  Sonnet не требуется (фаза завершается верификацией/ревью на Opus).
+- Extra-эффорт НЕ нужен — golden-master служит сеткой; `high` покрывает.
+
 ## Что нужно сделать
 
 Вынести финансовые формулы из `useMemo`-тел вкладок и из zustand-редьюсеров в один чистый плоский
