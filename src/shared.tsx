@@ -57,7 +57,7 @@ import type { Table, Row } from '@tanstack/react-table';
 import type { VirtualItem } from '@tanstack/react-virtual';
 // Чистые парсеры перенесены в ядро calc.ts (ADR-001, Фаза 2). Импортируем для внутреннего
 // использования (format*), ниже — ре-экспорт, чтобы внешние импортеры продолжали брать их из shared.
-import { parseNum, parsePercent, parseUserInputPercent, clampLoss, getNds } from './calc';
+import { parseNum, parsePercent, parseUserInputPercent, isNotZeroGroup, clampLoss, getNds } from './calc';
 
 // ==========================================
 // 1. TYPES & INTERFACES
@@ -2109,19 +2109,9 @@ export function parseRuDate(dateStr: string): number {
   return 0;
 }
 
-// parseNum / parsePercent / parseUserInputPercent перенесены в ./calc (ADR-001, Фаза 2).
-// Ре-экспорт сохраняет прежний путь импорта `from './shared'` для вкладок/документов/тестов.
-export { parseNum, parsePercent, parseUserInputPercent } from './calc';
-
-export function isNotZeroGroup(val: unknown): boolean {
-  if (val === undefined || val === null) return false;
-  const s = String(val).trim().replace(',', '.');
-  if (s === '') return false;
-  if (s === '0' || s === '0.0' || s === '-') return false;
-  const n = parseFloat(s);
-  if (!Number.isNaN(n) && n === 0) return false;
-  return true;
-}
+// parseNum / parsePercent / parseUserInputPercent / isNotZeroGroup перенесены в ./calc (ADR-001,
+// Фаза 2). Ре-экспорт сохраняет прежний путь импорта `from './shared'` для вкладок/документов/тестов.
+export { parseNum, parsePercent, parseUserInputPercent, isNotZeroGroup } from './calc';
 
 export function formatMoney(val: unknown): string {
   return new Intl.NumberFormat('ru-RU', {

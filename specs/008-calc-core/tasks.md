@@ -89,10 +89,10 @@ description: "Task list — фича 008-calc-core (Фаза 2: чистое р�
 
 **Goal:** объединить три `calculatorRows` через флаги. **Independent Test:** три вкладки зовут `buildCalculatorRows`; golden зелёный.
 
-- [ ] T020 [P] [US1] Реализовать `buildCalculatorRows(exportData, {includeSilver, includeDiamonds, metalOrder, diamondsFirst})` в `calc.ts` — дословный перенос логики фильтрации/группировки/сортировки (Wholesale-вариант — суперсет с серебром/бриллиантами/diamondsFirst).
-- [ ] T021 [P] [US1] Юнит-тест `tests/unit/calc.rows.test.ts` на фикстуре: Опт-опции (серебро+бриллианты, diamondsFirst) и Подряд/Агент-опции (без серебра/бриллиантов) дают ожидаемый порядок/состав строк.
-- [ ] T022 [US2] Заменить `calculatorRows` useMemo во всех трёх вкладках вызовом `buildCalculatorRows(exportData, opts)`: WholesaleTab:320 (`{includeSilver:true,includeDiamonds:true,metalOrder:{'Золото 585':1,'Золото 375':2,'Серебро 925':3},diamondsFirst:true}`), ContractTab:275 и AgencyTab:345 (`{includeSilver:false,includeDiamonds:false,metalOrder:{'Золото 585':1,'Золото 375':2},diamondsFirst:false}`). `useMemo` сохраняется, тело делегирует.
-- [ ] T023 [US3] `npm test` + `test:golden` зелёные, снапшоты не тронуты. Коммит: `refactor(008): buildCalculatorRows с флагами, замена 3 копий (шаг 4)`.
+- [X] T020 [P] [US1] Реализовать `buildCalculatorRows(exportData, {includeSilver, includeDiamonds, metalOrder, diamondsFirst})` в `calc.ts` — дословный перенос логики фильтрации/группировки/сортировки (Wholesale-вариант — суперсет с серебром/бриллиантами/diamondsFirst).
+- [X] T021 [P] [US1] Юнит-тест `tests/unit/calc.rows.test.ts` на фикстуре: Опт-опции (серебро+бриллианты, diamondsFirst) и Подряд/Агент-опции (без серебра/бриллиантов) дают ожидаемый порядок/состав строк.
+- [X] T022 [US2] Заменить `calculatorRows` useMemo во всех трёх вкладках вызовом `buildCalculatorRows(exportData, opts)`: WholesaleTab:320 (`{includeSilver:true,includeDiamonds:true,metalOrder:{'Золото 585':1,'Золото 375':2,'Серебро 925':3},diamondsFirst:true}`), ContractTab:275 и AgencyTab:345 (`{includeSilver:false,includeDiamonds:false,metalOrder:{'Золото 585':1,'Золото 375':2},diamondsFirst:false}`). `useMemo` сохраняется, тело делегирует.
+- [X] T023 [US3] `npm test` + `test:golden` зелёные, снапшоты не тронуты. Коммит: `refactor(008): buildCalculatorRows с флагами, замена 3 копий (шаг 4)`.
 
 **Checkpoint:** calculatorRows единый; golden зелёный.
 

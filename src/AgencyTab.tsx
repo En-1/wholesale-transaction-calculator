@@ -74,7 +74,7 @@ import type {
   AgencyWeightedAverage,
   AgencyCalcResult,
 } from './calc';
-import { clampLoss, metalPricePerGram, getBasePurity, getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule } from './calc';
+import { clampLoss, metalPricePerGram, getBasePurity, getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows } from './calc';
 
 // ==========================================
 // 1. TYPES
@@ -284,54 +284,13 @@ export const AgencyTab = memo(function AgencyTab() {
   );
 
   const calculatorRows = useMemo<AgencyCalculatorRowData[]>(() => {
-    let groupKey: keyof ExportRow = 'АналитическаяГруппа';
-    if (grouping === 'Прайсовая группа') groupKey = 'Группа прайс';
-    if (grouping === 'Группа Рарус') groupKey = 'ГруппаРарус';
-
-    const filtered = exportData.filter((r: ExportRow) => {
-      const combinedMetal = `${r['Металл'] ?? ''} ${r['Проба'] ?? ''}`.trim();
-      const isMetalMatch =
-        selectedMetals.includes(combinedMetal) ||
-        selectedMetals.includes(r['Металл'] ?? '');
-      const isNotZero =
-        isNotZeroGroup(r['АналитическаяГруппа']) &&
-        isNotZeroGroup(r[groupKey]);
-      const isNotSilver = !(r['Металл']?.toLowerCase().includes('серебро'));
-      const isNotDiamond = r['АналитическаяГруппа'] !== 'Бриллианты';
-      
-      return isMetalMatch && isNotZero && isNotSilver && isNotDiamond;
-    });
-
-    const uniqueMap = new Map<string, AgencyCalculatorRowData>();
-
-    filtered.forEach((row: ExportRow) => {
-      const metal = `${row['Металл'] ?? ''} ${row['Проба'] ?? ''}`.trim();
-      const group = row[groupKey];
-      const analyticalGroupName = row['АналитическаяГруппа'] ?? '';
-      if (!group) return;
-      const key = buildRowKey(metal, group);
-      if (!uniqueMap.has(key)) {
-        uniqueMap.set(key, {
-          id: key,
-          metal,
-          groupName: group,
-          analyticalGroupName,
-          rawRows:[],
-        });
-      }
-      uniqueMap.get(key)!.rawRows.push(row);
-    });
-
-    const rowsArray = Array.from(uniqueMap.values());
-    const metalOrder: Record<string, number> = {
-      'Золото 585': 1,
-      'Золото 375': 2,
-    };
-    return rowsArray.sort((a, b) => {
-      if (metalOrder[a.metal] !== metalOrder[b.metal]) {
-        return (metalOrder[a.metal] ?? 99) - (metalOrder[b.metal] ?? 99);
-      }
-      return a.groupName.localeCompare(b.groupName, 'ru');
+    return buildCalculatorRows(exportData, {
+      selectedMetals,
+      grouping,
+      includeSilver: false,
+      includeDiamonds: false,
+      metalOrder: { 'Золото 585': 1, 'Золото 375': 2 },
+      diamondsFirst: false,
     });
   },[exportData, selectedMetals, grouping]);
 

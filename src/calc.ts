@@ -17,6 +17,7 @@ import type {
   ScoringRow,
   TermsRow,
   ConstDict,
+  DealGrouping,
   RowInputState,
   ContractRowInputState,
   AgencyRowInputState,
@@ -155,6 +156,16 @@ export function parseUserInputPercent(val: unknown): number {
   return Number.isNaN(num) ? 0 : num / 100;
 }
 
+export function isNotZeroGroup(val: unknown): boolean {
+  if (val === undefined || val === null) return false;
+  const s = String(val).trim().replace(',', '.');
+  if (s === '') return false;
+  if (s === '0' || s === '0.0' || s === '-') return false;
+  const n = parseFloat(s);
+  if (!Number.isNaN(n) && n === 0) return false;
+  return true;
+}
+
 // ==========================================
 // 2. ЧИСТЫЕ ПРИМИТИВЫ РАСЧЁТА (перенос дословно; поведение — как в исходных копиях)
 // ==========================================
@@ -283,4 +294,87 @@ export function buildTrancheSchedule(term: TermsRow | undefined, amount: number)
   }
 
   return schedule;
+}
+
+// ==========================================
+// 4. СТРОКИ КАЛЬКУЛЯТОРА (дедуп 3 копий через флаги)
+// ==========================================
+
+export interface BuildCalculatorRowsOpts {
+  /** Выбранные металлы (фильтр по «Металл Проба» или «Металл»). */
+  selectedMetals: string[];
+  /** Текущая группировка (определяет ключ группы). */
+  grouping: DealGrouping;
+  /** Включать серебро (Опт=true; Подряд/Агент=false → отфильтровать серебро). */
+  includeSilver: boolean;
+  /** Включать бриллианты (Опт=true; Подряд/Агент=false → отфильтровать «Бриллианты»). */
+  includeDiamonds: boolean;
+  /** Порядок металлов в сортировке. */
+  metalOrder: Record<string, number>;
+  /** Ставить «Бриллианты» первыми внутри металла (только Опт). */
+  diamondsFirst: boolean;
+}
+
+/**
+ * Построение строк калькулятора из выгрузки. Дедуп трёх копий (`calculatorrows-triplicated-identical`):
+ * Опт — суперсет (серебро+бриллианты, diamondsFirst); Подряд/Агент — без серебра/бриллиантов, без
+ * diamondsFirst. Различия вынесены в флаги; логика фильтра/группировки/сортировки — дословный перенос.
+ */
+export function buildCalculatorRows(
+  exportData: ExportRow[],
+  opts: BuildCalculatorRowsOpts,
+): CalculatorRowData[] {
+  const { selectedMetals, grouping, includeSilver, includeDiamonds, metalOrder, diamondsFirst } = opts;
+
+  let groupKey: keyof ExportRow = 'АналитическаяГруппа';
+  if (grouping === 'Прайсовая группа') groupKey = 'Группа прайс';
+  if (grouping === 'Группа Рарус') groupKey = 'ГруппаРарус';
+
+  const filtered = exportData.filter((r: ExportRow) => {
+    const combinedMetal = `${r['Металл'] ?? ''} ${r['Проба'] ?? ''}`.trim();
+    const isMetalMatch =
+      selectedMetals.includes(combinedMetal) ||
+      selectedMetals.includes(r['Металл'] ?? '');
+    const isNotZero =
+      isNotZeroGroup(r['АналитическаяГруппа']) &&
+      isNotZeroGroup(r[groupKey]);
+    const isNotSilver = includeSilver || !(r['Металл']?.toLowerCase().includes('серебро'));
+    const isNotDiamond = includeDiamonds || r['АналитическаяГруппа'] !== 'Бриллианты';
+    return isMetalMatch && isNotZero && isNotSilver && isNotDiamond;
+  });
+
+  const uniqueMap = new Map<string, CalculatorRowData>();
+
+  filtered.forEach((row: ExportRow) => {
+    const metal = `${row['Металл'] ?? ''} ${row['Проба'] ?? ''}`.trim();
+    const group = row[groupKey];
+    const analyticalGroupName = row['АналитическаяГруппа'] ?? '';
+    if (!group) return;
+    const key = buildRowKey(metal, group);
+    if (!uniqueMap.has(key)) {
+      uniqueMap.set(key, {
+        id: key,
+        metal,
+        groupName: group,
+        analyticalGroupName,
+        rawRows: [],
+      });
+    }
+    uniqueMap.get(key)!.rawRows.push(row);
+  });
+
+  const rowsArray = Array.from(uniqueMap.values());
+
+  return rowsArray.sort((a, b) => {
+    if (metalOrder[a.metal] !== metalOrder[b.metal]) {
+      return (metalOrder[a.metal] ?? 99) - (metalOrder[b.metal] ?? 99);
+    }
+    if (diamondsFirst) {
+      const isADiamond = a.groupName === 'Бриллианты';
+      const isBDiamond = b.groupName === 'Бриллианты';
+      if (isADiamond && !isBDiamond) return -1;
+      if (!isADiamond && isBDiamond) return 1;
+    }
+    return a.groupName.localeCompare(b.groupName, 'ru');
+  });
 }
