@@ -25,8 +25,8 @@ description: "Task list — фича 008-calc-core (Фаза 2: чистое р�
 
 ## Phase 1: Setup
 
-- [ ] T001 Зафиксировать baseline: `npm run test:golden` зелёный (20 golden-тестов, 6 файлов), `npm test` зелёный, `npm run typecheck:strict` + `npm run lint` exit 0. Записать хэш baseline-коммита.
-- [ ] T002 Создать пустой `src/calc.ts` с шапкой-комментарием (чистый модуль ядра, ADR-001) и подтвердить, что `import type` из `./shared` работает без цикла; grep `src/calc.ts` — нет `from 'react'`/`zustand`/DOM.
+- [X] T001 Зафиксировать baseline: `npm run test:golden` зелёный (20 golden-тестов, 6 файлов), `npm test` зелёный, `npm run typecheck:strict` + `npm run lint` exit 0. Записать хэш baseline-коммита.
+- [X] T002 Создать `src/calc.ts` с шапкой-комментарием (чистый модуль ядра, ADR-001); чистые парсеры `parseNum`/`parsePercent`/`parseUserInputPercent` перенесены сюда, `shared.tsx` ре-экспортирует (направление shared→calc, без цикла); grep `src/calc.ts` — нет `from 'react'`/`zustand`/DOM.
 
 **Checkpoint:** baseline зафиксирован, `calc.ts` заведён, гейты зелёные.
 

@@ -55,6 +55,9 @@ import { NumericFormat } from 'react-number-format';
 import { toast } from 'sonner';
 import type { Table, Row } from '@tanstack/react-table';
 import type { VirtualItem } from '@tanstack/react-virtual';
+// Чистые парсеры перенесены в ядро calc.ts (ADR-001, Фаза 2). Импортируем для внутреннего
+// использования (format*), ниже — ре-экспорт, чтобы внешние импортеры продолжали брать их из shared.
+import { parseNum, parsePercent, parseUserInputPercent } from './calc';
 
 // ==========================================
 // 1. TYPES & INTERFACES
@@ -2064,30 +2067,9 @@ export function parseRuDate(dateStr: string): number {
   return 0;
 }
 
-export function parseNum(val: unknown): number {
-  if (val === undefined || val === null || val === '') return 0;
-  if (typeof val === 'number') return val;
-  const str = String(val).replace(/\s/g, '').replace(',', '.');
-  const num = parseFloat(str);
-  return Number.isNaN(num) ? 0 : num;
-}
-
-export function parsePercent(val: unknown): number {
-  if (val === undefined || val === null || val === '') return 0;
-  if (typeof val === 'number') return val > 1 ? val / 100 : val;
-  const str = String(val).replace(/\s/g, '').replace(',', '.');
-  const num = parseFloat(str);
-  if (Number.isNaN(num)) return 0;
-  
-  return str.includes('%') || num > 1 ? num / 100 : num;
-}
-
-export function parseUserInputPercent(val: unknown): number {
-  if (val === undefined || val === null || val === '') return 0;
-  const str = String(val).replace(/,/g, '.').replace(/[^\d.-]/g, '');
-  const num = parseFloat(str);
-  return Number.isNaN(num) ? 0 : num / 100;
-}
+// parseNum / parsePercent / parseUserInputPercent перенесены в ./calc (ADR-001, Фаза 2).
+// Ре-экспорт сохраняет прежний путь импорта `from './shared'` для вкладок/документов/тестов.
+export { parseNum, parsePercent, parseUserInputPercent } from './calc';
 
 export function isNotZeroGroup(val: unknown): boolean {
   if (val === undefined || val === null) return false;
