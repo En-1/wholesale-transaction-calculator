@@ -75,7 +75,7 @@ import {
 } from './documents';
 // Типы результата расчёта перенесены в ядро calc.ts (ADR-001, Фаза 2).
 import type { CalculatorRowData, WeightedAverage, CalcResult } from './calc';
-import { getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows } from './calc';
+import { getNds, buildRowKey, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows, computeWholesaleDeal } from './calc';
 
 // ==========================================
 // 1. TYPES (строки калькулятора)
@@ -389,208 +389,18 @@ export const WholesaleTab = memo(function WholesaleTab() {
   const currentInputs = useWholesaleStore(s => s.rowInputs);
 
   const dealCalculations = useMemo<Record<string, CalcResult>>(() => {
-    const calcResults: Record<string, CalcResult> = {};
-    let totalScoringBasketAll = 0;
-    let totalScoringBasketDiamonds = 0;
-
-    const fallbackTerm =
-      globalPaymentTerm ||
-      (terms.length > 0 ? terms[0]['Условия'] ?? '' : '');
-
-    const defaultInput: RowInputState = {
-      paymentTerm: fallbackTerm,
-      manualDiscount: '',
-      massPlan: '',
-      sumPlan: '',
-    };
-
-    const termsMap = new Map<string, TermsRow>();
-    terms.forEach(t => { if (t['Условия']) termsMap.set(t['Условия'], t); });
-
-    const scoringMap = buildScoringMap(scoring, 'ДКП');
-
-    // Pass 1: Calculate base values and basket sums
-    calculatorRows.forEach((row) => {
-      const input = currentInputs[row.id] ?? defaultInput;
-      
-      const massPlan = parseNum(input.massPlan);
-      const sumPlan = parseNum(input.sumPlan);
-      const isActive = massPlan > 0 || sumPlan > 0;
-
-      const avgs = weightedAverages[row.id] ?? { avgCC: 0, avgPrice: 0 };
-      const term = termsMap.get(input.paymentTerm);
-      const markupPrice = term ? parsePercent(term['НаценкаЦена']) : 0;
-      const markupCC = term ? parsePercent(term['НаценкаСС']) : 0;
-
-      const massDeal =
-        massPlan > 0 ? massPlan : avgs.avgPrice > 0 ? sumPlan / avgs.avgPrice : 0;
-
-      const groupScoring = scoringMap.get(row.analyticalGroupName) ||[];
-      let minDiscount = 0;
-      if (groupScoring.length > 0) {
-        minDiscount = Math.min(
-          ...groupScoring.map((s: ScoringRow) =>
-            parsePercent(s['Скидка %'] ?? s['Скидка']),
-          ),
-        );
-      }
-
-      const scoringBase = massDeal * avgs.avgPrice * (1 - minDiscount) * (1 + markupPrice);
-      
-      if (isActive) {
-        totalScoringBasketAll += scoringBase;
-        if (row.groupName === 'Бриллианты') {
-          totalScoringBasketDiamonds += scoringBase;
-        }
-      }
-
-      calcResults[row.id] = {
-        input,
-        isActive,
-        massDeal,
-        avgs,
-        markupPrice,
-        markupCC,
-        sumDeal: 0,
-        ccDeal: 0,
-        revenue: 0,
-        margin: 0,
-        profitability: 0,
-        finalDiscount: 0,
-        scoringDiscount: 0,
-        localLimitMargin: 0,
-        virtualSumDeal: 0,
-        virtualRevenue: 0,
-        virtualRowMargin: 0,
-        virtualProfitability: 0,
-        scoringBase: isActive ? scoringBase : 0,
-        isPromoApplied: false,
-        netProfitabilityRow: 0,
-      };
+    return computeWholesaleDeal({
+      calculatorRows,
+      currentInputs,
+      weightedAverages,
+      terms,
+      scoring,
+      constData,
+      globalPaymentTerm,
+      totalShipment,
+      totalShipmentDiamonds,
+      isPromoMode,
     });
-
-    const shipmentTotal = parseNum(totalShipment);
-    const shipmentDiamonds = parseNum(totalShipmentDiamonds);
-    const nds = getNds(constData);
-    const onlyBasket = String(constData['Акция: Только корзина']).toUpperCase() === 'TRUE';
-
-    // Pass 2: Micro-level scoring and final calculations
-    calculatorRows.forEach((row) => {
-      const res = calcResults[row.id];
-      const isDiamond = row.groupName === 'Бриллианты';
-
-      const basketSum = isDiamond ? totalScoringBasketDiamonds : totalScoringBasketAll;
-      const historySum = isDiamond ? shipmentDiamonds : shipmentTotal;
-      
-      const evalSum = (isPromoMode && onlyBasket) ? basketSum : basketSum + historySum;
-
-      let scoringDiscount = 0;
-      let localLimitMargin = 0;
-      const groupScoring = scoringMap.get(row.analyticalGroupName) || [];
-
-      let matchedTier: ScoringRow | undefined;
-      if (groupScoring.length > 0) {
-        matchedTier = pickTier(groupScoring, evalSum) ?? groupScoring[groupScoring.length - 1];
-        localLimitMargin = parsePercent(matchedTier['Маржа Граничная Группа']);
-      }
-
-      let sumWeightedDiscount = 0;
-      let sumShare = 0;
-      let isPromoApplied = false;
-
-      row.rawRows.forEach(rawRow => {
-        const share = parseNum(rawRow['Доля ДКП']);
-        
-        // Source 1: Scoring Matrix
-        let s1Discount = 0;
-        if (matchedTier) {
-          if (isPromoMode && matchedTier['Акция']) {
-            s1Discount = parsePercent(matchedTier['Акция']);
-            isPromoApplied = true;
-          } else {
-            s1Discount = parsePercent(matchedTier['Скидка %'] ?? matchedTier['Скидка']);
-          }
-        }
-
-        // Source 2: Promo Prices (Rarus)
-        let s2Discount = 0;
-        if (isPromoMode) {
-          const promoPriceStr = evalSum < 1000000 ? rawRow['Акция до 1млн'] : rawRow['Акция от 1 млн'];
-          const promoPrice = parseNum(promoPriceStr);
-          const basePriceRaw = parseNum(rawRow['Прайс ДКП']);
-          if (promoPrice > 0 && basePriceRaw > 0) {
-            s2Discount = 1 - (promoPrice / basePriceRaw);
-            isPromoApplied = true;
-          }
-        }
-
-        const microDiscount = isPromoMode ? Math.max(s1Discount, s2Discount) : s1Discount;
-        sumWeightedDiscount += microDiscount * share;
-        sumShare += share;
-      });
-
-      scoringDiscount = sumShare > 0 ? sumWeightedDiscount / sumShare : 0;
-
-      const activeDiscount =
-        res.input.manualDiscount !== ''
-          ? parseUserInputPercent(res.input.manualDiscount)
-          : scoringDiscount;
-
-      if (!res.isActive) {
-        Object.assign(res, {
-          finalDiscount: activeDiscount,
-          scoringDiscount,
-          localLimitMargin,
-        });
-        return;
-      }
-
-      const massPlan = parseNum(res.input.massPlan);
-      const sumPlan = parseNum(res.input.sumPlan);
-
-      const sumDeal =
-        massPlan > 0
-          ? massPlan *
-            res.avgs.avgPrice *
-            (1 - activeDiscount) *
-            (1 + res.markupPrice)
-          : sumPlan * (1 - activeDiscount) * (1 + res.markupPrice);
-      const ccDeal = res.avgs.avgCC * res.massDeal * (1 + res.markupCC);
-      const revenue = nds > 0 ? sumDeal / nds : 0;
-      const margin = revenue - ccDeal;
-      const profitability = revenue > 0 ? margin / revenue : 0;
-
-      const virtualSumDeal =
-        massPlan > 0
-          ? massPlan *
-            res.avgs.avgPrice *
-            (1 - scoringDiscount) *
-            (1 + res.markupPrice)
-          : sumPlan * (1 - scoringDiscount) * (1 + res.markupPrice);
-      const virtualRevenue = nds > 0 ? virtualSumDeal / nds : 0;
-      const virtualRowMargin = virtualRevenue - ccDeal;
-      const virtualProfitability =
-        virtualRevenue > 0 ? virtualRowMargin / virtualRevenue : 0;
-
-      Object.assign(res, {
-        sumDeal,
-        ccDeal,
-        revenue,
-        margin,
-        profitability,
-        finalDiscount: activeDiscount,
-        scoringDiscount,
-        localLimitMargin,
-        virtualSumDeal,
-        virtualRevenue,
-        virtualRowMargin,
-        virtualProfitability,
-        isPromoApplied,
-        netProfitabilityRow: 0,
-      });
-    });
-
-    return calcResults;
   },[
     calculatorRows,
     currentInputs,
