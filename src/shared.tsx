@@ -1658,7 +1658,7 @@ export const useContractStore = create<ContractStoreState>()(
             newDiscount = contractDiscountForMargin(calc.cost, Rw, Rm, Mb, targetMargin, state.marginWithMetal);
           }
 
-          newDiscount = Math.max(0, Math.min(newDiscount, 1));
+          newDiscount = Math.min(newDiscount, 1); // REQ-3.2 (Фаза 3): только верхний клэмп; наценка (скидка<0) допустима везде (решение №1)
           const currentInput = nextInputs[id] || { manualDiscount: '', massPlan: '', customLoss: '' };
           nextInputs[id] = { ...currentInput, manualDiscount: (newDiscount * 100).toFixed(2) };
         });
@@ -1883,7 +1883,7 @@ export const useAgencyStore = create<AgencyStoreState>()(
             newDiscount = agencyDiscountForMargin(calc.cost, Rw, Rm, targetMargin);
           }
 
-          newDiscount = Math.max(0, Math.min(newDiscount, 1));
+          newDiscount = Math.min(newDiscount, 1); // REQ-3.2 (Фаза 3): только верхний клэмп; наценка (скидка<0) допустима везде (решение №1)
           const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', customLoss: '' };
           nextInputs[id] = { ...currentInput, manualDiscount: (newDiscount * 100).toFixed(2) };
         });

@@ -2,8 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { WholesaleTab } from '../../src/WholesaleTab';
 import { AgencyTab } from '../../src/AgencyTab';
-import { useWholesaleStore, useAgencyStore, useApiStore } from '../../src/shared';
-import { buildWholesaleScenario, buildAgencyScenario } from '../helpers/scenarios';
+import { ContractTab } from '../../src/ContractTab';
+import { useWholesaleStore, useAgencyStore, useContractStore, useApiStore } from '../../src/shared';
+import { buildWholesaleScenario, buildAgencyScenario, buildContractScenario } from '../helpers/scenarios';
 
 vi.mock('../../src/documents', () => ({
   downloadSpecificationPDF: vi.fn(),
@@ -20,9 +21,17 @@ vi.mock('../../src/documents', () => ({
   downloadAgencyPriceListXLSX: vi.fn(),
   downloadAgencyInternalApprovalXLSX: vi.fn(),
   downloadAgencyImportTemplateXLSX: vi.fn(),
+  downloadContractSpecificationPDF: vi.fn(),
+  downloadContractSpecificationXLSX: vi.fn(),
+  downloadContractScoringPDF: vi.fn(),
+  downloadContractScoringXLSX: vi.fn(),
+  downloadContractPriceListPDF: vi.fn(),
+  downloadContractPriceListXLSX: vi.fn(),
+  downloadContractInternalApprovalXLSX: vi.fn(),
+  downloadContractImportTemplateXLSX: vi.fn(),
 }));
 
-function triggerMassAction(type: 'margin' | 'discount' | 'price', value: string, store: typeof useWholesaleStore | typeof useAgencyStore) {
+function triggerMassAction(type: 'margin' | 'discount' | 'price', value: string, store: typeof useWholesaleStore | typeof useAgencyStore | typeof useContractStore) {
   store.getState().setMassActionType(type);
   store.getState().setMassActionValue(value);
   fireEvent.click(screen.getByText('Применить'));
@@ -89,7 +98,7 @@ describe('Обратная маржа applyMassAction — target=0 (no-op guard)
       });
     });
 
-    it('target=0.99 (margin) — граница внутреннего клэмпа Math.min(target,0.99) (shared.tsx:1856)', async () => {
+    it('target=0.99 (margin) — граница Math.min(target,0.99) + REQ-3.2: отрицательная скидка (наценка) СОХРАНЯЕТСЯ (нижний клэмп Math.max(0,…) снят, решение №1)', async () => {
       buildAgencyScenario();
       render(<AgencyTab />);
 
@@ -98,6 +107,10 @@ describe('Обратная маржа applyMassAction — target=0 (no-op guard)
         const rows = useAgencyStore.getState().agencyRowInputs;
         expect(Object.values(rows).some((r) => r.manualDiscount !== '')).toBe(true);
       });
+
+      // REQ-3.2 (Фаза 3): при цели 99% нужна наценка -> скидка < 0 сохраняется (было: срезалось в 0.00).
+      const discounts = Object.values(useAgencyStore.getState().agencyRowInputs).map((r) => parseFloat(r.manualDiscount));
+      expect(discounts.some((d) => d < 0)).toBe(true);
 
       expect(useAgencyStore.getState().agencyRowInputs).toMatchSnapshot('Agency target=0.99 margin — manualDiscount по строкам');
     });
@@ -126,6 +139,23 @@ describe('Обратная маржа applyMassAction — target=0 (no-op guard)
         expect(Number.isFinite(parseFloat(v as string))).toBe(true);
       }
       expect(discounts).toMatchSnapshot('Agency НДС=\'\' target=0.99 margin — manualDiscount (конечно; фолбэк getNds ||1.2, REQ-3.1)');
+    });
+  });
+
+  describe('Contract', () => {
+    it('target=0.99 (margin) — REQ-3.2: отрицательная скидка (наценка) СОХРАНЯЕТСЯ на Подряде (нижний клэмп Math.max(0,…) снят, решение №1)', async () => {
+      buildContractScenario();
+      render(<ContractTab />);
+
+      triggerMassAction('margin', '99', useContractStore);
+      await waitFor(() => {
+        const rows = useContractStore.getState().contractRowInputs;
+        expect(Object.values(rows).some((r) => r.manualDiscount !== '')).toBe(true);
+      });
+
+      // REQ-3.2 (Фаза 3): цель 99% требует наценки -> скидка < 0 сохраняется (было: срезалось в 0.00).
+      const discounts = Object.values(useContractStore.getState().contractRowInputs).map((r) => parseFloat(r.manualDiscount));
+      expect(discounts.some((d) => d < 0)).toBe(true);
     });
   });
 });

@@ -560,7 +560,7 @@ export function computeWholesaleDeal(input: WholesaleDealInput): Record<string, 
 
     const activeDiscount =
       res.input.manualDiscount !== ''
-        ? parseUserInputPercent(res.input.manualDiscount)
+        ? Math.min(parseUserInputPercent(res.input.manualDiscount), 1) // REQ-3.2: верхний клэмп 100%; наценка (<0) сохраняется
         : scoringDiscount;
 
     if (!res.isActive) {
@@ -738,7 +738,7 @@ export function computeContractDeal(input: ContractDealInput): Record<string, Co
     });
 
     const scoringDiscount = sumShare > 0 ? sumWeightedDiscount / sumShare : 0;
-    const activeDiscount = res.input.manualDiscount !== '' ? parseUserInputPercent(res.input.manualDiscount) : scoringDiscount;
+    const activeDiscount = res.input.manualDiscount !== '' ? Math.min(parseUserInputPercent(res.input.manualDiscount), 1) : scoringDiscount; // REQ-3.2: верхний клэмп 100%; наценка (<0) сохраняется
 
     if (!res.isActive) {
       Object.assign(res, {
@@ -945,7 +945,7 @@ export function computeAgencyDeal(input: AgencyDealInput): Record<string, Agency
     });
 
     const scoringDiscount = sumShare > 0 ? sumWeightedDiscount / sumShare : 0;
-    const activeDiscount = res.input.manualDiscount !== '' ? parseUserInputPercent(res.input.manualDiscount) : scoringDiscount;
+    const activeDiscount = res.input.manualDiscount !== '' ? Math.min(parseUserInputPercent(res.input.manualDiscount), 1) : scoringDiscount; // REQ-3.2: верхний клэмп 100%; наценка (<0) сохраняется
 
     if (!res.isActive) {
       Object.assign(res, {

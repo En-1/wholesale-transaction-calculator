@@ -2,36 +2,36 @@
 
 exports[`Обратная маржа applyMassAction — target=0 (no-op guard) / target=0.99 (docs/phase-1-task-spec.md REQ-1.5) > Agency > REQ-3.1 (Фаза 3, фича 009): пустой "НДС Россия" -> фолбэк ||1.2 (getNds) в обратной марже Агента (shared.tsx:1879,1881); скидка КОНЕЧНА, не NaN/Infinity. Закрыт баг agency-nds-no-fallback (был заморожен в Фазе 1) > Agency НДС='' target=0.99 margin — manualDiscount (конечно; фолбэк getNds ||1.2, REQ-3.1) 1`] = `
 {
-  "Золото 585_1-9 фианитов": "0.00",
-  "Золото 585_Брасл.авт.вязки(биколор)": "0.00",
-  "Золото 585_Изд. с жемч или перлам 1": "0.00",
-  "Золото 585_Обр.кольца синтер.(биколор) ЛВ": "0.00",
+  "Золото 585_1-9 фианитов": "-85313.38",
+  "Золото 585_Брасл.авт.вязки(биколор)": "-157123.89",
+  "Золото 585_Изд. с жемч или перлам 1": "-105341.82",
+  "Золото 585_Обр.кольца синтер.(биколор) ЛВ": "-115669.56",
 }
 `;
 
-exports[`Обратная маржа applyMassAction — target=0 (no-op guard) / target=0.99 (docs/phase-1-task-spec.md REQ-1.5) > Agency > target=0.99 (margin) — граница внутреннего клэмпа Math.min(target,0.99) (shared.tsx:1856) > Agency target=0.99 margin — manualDiscount по строкам 1`] = `
+exports[`Обратная маржа applyMassAction — target=0 (no-op guard) / target=0.99 (docs/phase-1-task-spec.md REQ-1.5) > Agency > target=0.99 (margin) — граница Math.min(target,0.99) + REQ-3.2: отрицательная скидка (наценка) СОХРАНЯЕТСЯ (нижний клэмп Math.max(0,…) снят, решение №1) > Agency target=0.99 margin — manualDiscount по строкам 1`] = `
 {
   "Золото 585_1-9 фианитов": {
     "customLoss": "",
-    "manualDiscount": "0.00",
+    "manualDiscount": "-85400.02",
     "massPlan": "50",
     "paymentTerm": "1.Предоплата",
   },
   "Золото 585_Брасл.авт.вязки(биколор)": {
     "customLoss": "",
-    "manualDiscount": "0.00",
+    "manualDiscount": "-157204.05",
     "massPlan": "50",
     "paymentTerm": "1.Предоплата",
   },
   "Золото 585_Изд. с жемч или перлам 1": {
     "customLoss": "",
-    "manualDiscount": "0.00",
+    "manualDiscount": "-104987.46",
     "massPlan": "50",
     "paymentTerm": "1.Предоплата",
   },
   "Золото 585_Обр.кольца синтер.(биколор) ЛВ": {
     "customLoss": "",
-    "manualDiscount": "0.00",
+    "manualDiscount": "-115730.22",
     "massPlan": "50",
     "paymentTerm": "1.Предоплата",
   },
