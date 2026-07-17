@@ -328,6 +328,13 @@ export const ContractTab = memo(function ContractTab() {
     let totalLossMass = 0;
     let totalEqMass = 0;
 
+    // REQ-3.4 (Фаза 3): тот же getNds-фолбэк (||1.2), что и построчный computeContractDeal — убран
+    // расходящийся сырой делитель под гардом >0. Закрыт contract-virtual-nds-divergence. Вынесен из
+    // цикла (loop-invariant), симметрично редьюсерам applyMassAction.
+    // ДОЛГ (Фаза 4): virtual-выручка здесь дублирует calc.ts (построчный путь) — corень расхождения.
+    // Вынести virtualRevenue/virtualRowMargin в ContractCalcResult (как у Агента) и суммировать готовое.
+    const nds = getNds(constData);
+
     Object.values(dealCalculations).forEach((res) => {
       if (res.isActive) {
         totalSum += res.sumDeal;
@@ -336,10 +343,8 @@ export const ContractTab = memo(function ContractTab() {
         totalMass += res.massDeal;
         totalEqMass += res.equivalentMetalMass;
         totalRevenueWithMetal += res.revenue + (res.massDeal * res.baseMetal);
-        
-        // REQ-3.4 (Фаза 3): тот же getNds-фолбэк (||1.2), что и построчный computeContractDeal — убран
-        // расходящийся сырой делитель под гардом >0. Закрыт contract-virtual-nds-divergence.
-        const virtualWorkRevenue = (res.avgs.avgWorkPrice * res.massDeal * (1 - res.scoringDiscount)) / getNds(constData);
+
+        const virtualWorkRevenue = (res.avgs.avgWorkPrice * res.massDeal * (1 - res.scoringDiscount)) / nds;
         const virtualRevenue = virtualWorkRevenue + (res.massDeal * res.lossClient * res.baseMetal);
         totalVirtualMarginRaw += virtualRevenue - res.cost;
         totalVirtualRevenueWithMetal += virtualRevenue + (res.massDeal * res.baseMetal);
