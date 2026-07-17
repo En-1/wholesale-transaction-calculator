@@ -139,6 +139,12 @@ export function parseNum(val: unknown): number {
   return Number.isNaN(num) ? 0 : num;
 }
 
+/**
+ * Процент → доля. ИНВАРИАНТ ЕДИНИЦ (REQ-3.5, решение владельца №5): в справочнике проценты приходят
+ * ТОЛЬКО как `"25%"` или как доля `"0.25"`, НИКОГДА голым числом `"25"`. При этом контракте данных
+ * эвристика `str.includes('%') || num > 1 → /100` однозначна (неоднозначность на `1.0` не возникает:
+ * `1.0` — это уже доля 100%, а `"100%"`/`"25%"` несут явный `%`). Код НЕ менять без пересмотра контракта.
+ */
 export function parsePercent(val: unknown): number {
   if (val === undefined || val === null || val === '') return 0;
   if (typeof val === 'number') return val > 1 ? val / 100 : val;
