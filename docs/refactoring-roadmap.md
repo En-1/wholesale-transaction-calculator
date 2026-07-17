@@ -135,7 +135,7 @@
 
 ---
 
-## Фаза 3 — Починка подтверждённых багов расчёта · риск: средний · **[Δ]** (task-spec) · ◀ ТЕКУЩАЯ · task-spec: [phase-3-task-spec.md](phase-3-task-spec.md)
+## Фаза 3 — Починка подтверждённых багов расчёта · риск: средний · **[Δ]** (task-spec) · ✅ ЗАКРЫТА (2026-07-17, фича 009-calc-bugfixes — 5 фиксов, коммит по фиксу; golden: изменён только `reverse-margin.snap` (Агент), остальные байт-в-байт; +12 юнит-тестов (172 всего); typecheck:strict/lint/test зелёные; гейты /speckit-analyze + formula-verifier + code-review — PASS) · task-spec: [phase-3-task-spec.md](phase-3-task-spec.md)
 
 **Цель:** устранить краевые `NaN`/искажения денег. **Предусловие:** Фаза 2 (формулы вынесены и покрыты).
 
