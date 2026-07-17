@@ -77,7 +77,7 @@ import type {
   ContractWeightedAverage,
   ContractCalcResult,
 } from './calc';
-import { extractNumberFromCell, buildScoringMap, pickTier, buildCalculatorRows, computeContractDeal, getNds } from './calc';
+import { extractNumberFromCell, buildScoringMap, pickTier, buildCalculatorRows, computeContractDeal } from './calc';
 
 // ==========================================
 // 1. TYPES
@@ -328,13 +328,9 @@ export const ContractTab = memo(function ContractTab() {
     let totalLossMass = 0;
     let totalEqMass = 0;
 
-    // REQ-3.4 (Фаза 3): тот же getNds-фолбэк (||1.2), что и построчный computeContractDeal — убран
-    // расходящийся сырой делитель под гардом >0. Закрыт contract-virtual-nds-divergence. Вынесен из
-    // цикла (loop-invariant), симметрично редьюсерам applyMassAction.
-    // ДОЛГ (Фаза 4): virtual-выручка здесь дублирует calc.ts (построчный путь) — corень расхождения.
-    // Вынести virtualRevenue/virtualRowMargin в ContractCalcResult (как у Агента) и суммировать готовое.
-    const nds = getNds(constData);
-
+    // Фаза 4 (фича 010): долг contract-virtual-nds-divergence ЗАКРЫТ — virtual-выручка/маржа берутся
+    // готовыми из ContractCalcResult (построчный путь computeContractDeal, тот же getNds-фолбэк), без
+    // дубля формулы здесь. totalVirtualMarginRaw = Σ virtualRowMargin; withMetal — + металл-добавка.
     Object.values(dealCalculations).forEach((res) => {
       if (res.isActive) {
         totalSum += res.sumDeal;
@@ -344,11 +340,9 @@ export const ContractTab = memo(function ContractTab() {
         totalEqMass += res.equivalentMetalMass;
         totalRevenueWithMetal += res.revenue + (res.massDeal * res.baseMetal);
 
-        const virtualWorkRevenue = (res.avgs.avgWorkPrice * res.massDeal * (1 - res.scoringDiscount)) / nds;
-        const virtualRevenue = virtualWorkRevenue + (res.massDeal * res.lossClient * res.baseMetal);
-        totalVirtualMarginRaw += virtualRevenue - res.cost;
-        totalVirtualRevenueWithMetal += virtualRevenue + (res.massDeal * res.baseMetal);
-        
+        totalVirtualMarginRaw += res.virtualRowMargin;
+        totalVirtualRevenueWithMetal += res.virtualRevenue + (res.massDeal * res.baseMetal);
+
         totalLossMass += res.massDeal * res.lossClient;
       }
     });

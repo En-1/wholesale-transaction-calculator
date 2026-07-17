@@ -78,6 +78,10 @@ export interface CalcResult {
   scoringBase: number;
   isPromoApplied: boolean;
   netProfitabilityRow: number;
+  // Фаза 4 (фича 010): явные величины для документов (presentation-слой их только форматирует).
+  baseSum: number; // сумма сделки ДО ручной/скоринговой скидки (заменяет doc-реконструкцию sumDeal/(1-disc))
+  basePriceDisplay: number; // сырой avgPrice БЕЗ наценки (база прайса == экран == XLSX == PDF; решение №2)
+  pricePerGram: number; // sumDeal/massDeal (правило «бриллиант → скрыть» остаётся в документе)
 }
 
 /** Результат строки — Подряд (перенос из ContractTab.tsx). */
@@ -100,6 +104,12 @@ export interface ContractCalcResult {
   localLimitMargin: number;
   virtualProfitability: number;
   equivalentMetalMass: number;
+  // Фаза 4 (фича 010): явные величины для документов + закрытие долга Фазы 3 (virtual в сводку).
+  baseSum: number; // базовая работа avgWorkPrice*massDeal (заменяет doc-локальный baseWorkSum)
+  basePriceDisplay: number; // сырая цена работы avgWorkPrice (БЕЗ наценки — у Подряда наценки нет)
+  pricePerGram: number; // sumDeal/massDeal
+  virtualRevenue: number; // virtual-выручка строки (для сводки; закрывает дубль ContractTab totalMetrics)
+  virtualRowMargin: number; // virtual-маржа строки = virtualRevenue - cost
 }
 
 /** Результат строки — Агент (перенос из AgencyTab.tsx). */
@@ -125,6 +135,10 @@ export interface AgencyCalcResult {
   virtualRowMargin: number;
   virtualProfitability: number;
   equivalentMetalMass: number;
+  // Фаза 4 (фича 010): явные величины для документов.
+  baseSum: number; // базовая работа avgWorkPrice*massDeal (заменяет doc-локальный baseWorkSum)
+  basePriceDisplay: number; // сырая цена работы avgWorkPrice (БЕЗ наценки)
+  pricePerGram: number; // workSum/massDeal (Агент показывает работу за грамм)
 }
 
 // ==========================================
@@ -499,6 +513,9 @@ export function computeWholesaleDeal(input: WholesaleDealInput): Record<string, 
       scoringBase: isActive ? scoringBase : 0,
       isPromoApplied: false,
       netProfitabilityRow: 0,
+      baseSum: 0,
+      basePriceDisplay: avgs.avgPrice, // сырой avgPrice, БЕЗ наценки (решение №2)
+      pricePerGram: 0,
     };
   });
 
@@ -605,6 +622,13 @@ export function computeWholesaleDeal(input: WholesaleDealInput): Record<string, 
     const virtualProfitability =
       virtualRevenue > 0 ? virtualRowMargin / virtualRevenue : 0;
 
+    // Базовая сумма ДО скидки (= sumDeal/(1-activeDiscount) при disc≠1; устойчива при disc>1).
+    const baseSum =
+      massPlan > 0
+        ? massPlan * res.avgs.avgPrice * (1 + res.markupPrice)
+        : sumPlan * (1 + res.markupPrice);
+    const pricePerGram = res.massDeal > 0 ? sumDeal / res.massDeal : 0;
+
     Object.assign(res, {
       sumDeal,
       ccDeal,
@@ -620,6 +644,8 @@ export function computeWholesaleDeal(input: WholesaleDealInput): Record<string, 
       virtualProfitability,
       isPromoApplied,
       netProfitabilityRow: 0,
+      baseSum,
+      pricePerGram,
     });
   });
 
@@ -711,6 +737,11 @@ export function computeContractDeal(input: ContractDealInput): Record<string, Co
       localLimitMargin: 0,
       virtualProfitability: 0,
       equivalentMetalMass,
+      baseSum: 0,
+      basePriceDisplay: avgs.avgWorkPrice, // сырая цена работы (у Подряда наценки нет)
+      pricePerGram: 0,
+      virtualRevenue: 0,
+      virtualRowMargin: 0,
     };
   });
 
@@ -774,8 +805,12 @@ export function computeContractDeal(input: ContractDealInput): Record<string, Co
     const virtualRevenueWithMetal = virtualRevenue + (res.massDeal * res.baseMetal);
     const virtualProfitability = virtualRevenueWithMetal > 0 ? virtualMargin / virtualRevenueWithMetal : 0;
 
+    const sumDeal = res.avgs.avgWorkPrice * res.massDeal * (1 - activeDiscount);
+    const baseSum = res.avgs.avgWorkPrice * res.massDeal; // базовая работа ДО скидки
+    const pricePerGram = res.massDeal > 0 ? sumDeal / res.massDeal : 0;
+
     Object.assign(res, {
-      sumDeal: res.avgs.avgWorkPrice * res.massDeal * (1 - activeDiscount),
+      sumDeal,
       ccDeal: cost,
       revenue,
       cost,
@@ -786,6 +821,10 @@ export function computeContractDeal(input: ContractDealInput): Record<string, Co
       scoringDiscount,
       localLimitMargin,
       virtualProfitability,
+      baseSum,
+      pricePerGram,
+      virtualRevenue, // Фаза 4: в сводку (закрыт долг contract-virtual-nds-divergence)
+      virtualRowMargin: virtualMargin,
     });
   });
 
@@ -918,6 +957,9 @@ export function computeAgencyDeal(input: AgencyDealInput): Record<string, Agency
       virtualRowMargin: 0,
       virtualProfitability: 0,
       equivalentMetalMass: rowEqMass,
+      baseSum: 0,
+      basePriceDisplay: avgs.avgWorkPrice, // сырая цена работы, БЕЗ наценки
+      pricePerGram: 0,
     };
   });
 
@@ -1021,6 +1063,9 @@ export function computeAgencyDeal(input: AgencyDealInput): Record<string, Agency
     const virtualMargin = rowVirtualRevenue - rowVirtualCost;
     const virtualProfitability = rowVirtualRevenue > 0 ? virtualMargin / rowVirtualRevenue : 0;
 
+    const baseSum = res.avgs.avgWorkPrice * res.massDeal; // базовая работа ДО скидки
+    const pricePerGram = res.massDeal > 0 ? rowWorkSum / res.massDeal : 0; // работа за грамм
+
     Object.assign(res, {
       workSum: rowWorkSum,
       workSumWithMarkup: rowWorkSumWithMarkup,
@@ -1035,6 +1080,8 @@ export function computeAgencyDeal(input: AgencyDealInput): Record<string, Agency
       virtualRevenue: rowVirtualRevenue,
       virtualRowMargin: virtualMargin,
       virtualProfitability,
+      baseSum,
+      pricePerGram,
     });
   });
 
