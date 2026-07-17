@@ -171,12 +171,13 @@ export function isNotZeroGroup(val: unknown): boolean {
 // ==========================================
 
 /**
- * Клэмп потерь. ⚠️ ОДНОСТОРОННИЙ (только верхняя граница), как во всех 6 копиях `safeLoss`
- * (AgencyTab/ContractTab/shared). Двусторонний клэмп [0, 0.9999] — Фаза 3 (safeloss-one-sided-clamp).
- * НЕ «улучшать» здесь: golden покраснеет.
+ * Клэмп потерь — ДВУСТОРОННИЙ `[0, 0.9999]` (REQ-3.3, Фаза 3, фича 009). Нижняя граница `0`
+ * не даёт отрицательным потерям завышать металл-компенсацию; верхняя `0.9999` — деление `1/(1-loss)`
+ * без взрыва/нуля. Единый источник для всех ≥6 call-site (AgencyTab/ContractTab/shared/compute*Deal).
+ * Закрыт баг safeloss-one-sided-clamp.
  */
 export function clampLoss(x: number): number {
-  return x >= 1 ? 0.9999 : x;
+  return Math.min(Math.max(x, 0), 0.9999);
 }
 
 /** Цена металла за грамм: `(цена золота / базовая проба) * проба строки`. */
