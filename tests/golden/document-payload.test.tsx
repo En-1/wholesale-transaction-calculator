@@ -103,17 +103,13 @@ describe('«Документ == экран»: payload, передаваемый 
       const pdfArgs = vi.mocked(downloadPriceListPDF).mock.calls[0];
       const xlsxArgs = vi.mocked(downloadPriceListXLSX).mock.calls[0];
 
-      // ИЗВЕСТНЫЙ БАГ pricelist-base-price-pdf-vs-screen-xlsx (architecture-review.md,
-      // documents.tsx:254 vs 810): PDF домножает avgPrice на (1+markupPrice) ВНУТРИ documents.tsx —
-      // это происходит ПОСЛЕ этой границы и НЕ воспроизводится этим тестом (documents.tsx замокан
-      // целиком, react-pdf не рендерится). Проверка ниже подтверждает: на входе (здесь) аргументы
-      // PDF и XLSX идентичны — расхождение полностью внутреннее. Фаза 4 обязана свести оба пути и
-      // обновить это примечание. По той же причине (внутренний пересчёт после мокнутой границы,
-      // не воспроизводится этим тестом) здесь же фиксируются: rounding-only-in-pdf,
-      // discount-representation-pdf-vs-xlsx, doc-recomputes-base-sum-work и doc-basesum-negative
-      // (documents.tsx:114,649 — baseSumTotal=sumDeal/(1-finalDiscount) защищён только от ==0; при
-      // finalDiscount>1 даёт мусор в документе — см. edge-cases.test.tsx для сценария с discount>1
-      // на экране, где сам расчёт уже характеризован).
+      // СВЕДЕНО в Фазе 4 (фича 010): pricelist-base-price-pdf-vs-screen-xlsx, rounding-only-in-pdf,
+      // discount-representation-pdf-vs-xlsx закрыты — PDF больше НЕ домножает avgPrice на наценку
+      // (база == сырой avgPrice == экран == XLSX; наценка раскрыта шапкой прайса, аргумент markupPrice),
+      // округление денег единым formatMoneyPlain на слое представления, скидка единообразно долей/formatPercent.
+      // doc-basesum-negative снят: базовая сумма приходит готовым полем calc.baseSum (устойчиво при
+      // finalDiscount>1), documents.tsx не реконструирует sumDeal/(1-finalDiscount).
+      // Граница по-прежнему подтверждает идентичность аргументов PDF/XLSX; markupPrice — новый аргумент.
       expect(pdfArgs).toEqual(xlsxArgs);
       expect(summarizePriceListArgs(pdfArgs)).toMatchSnapshot('Wholesale PriceList args (data, paymentTerm, evalSum)');
     });
@@ -126,9 +122,9 @@ describe('«Документ == экран»: payload, передаваемый 
       fireEvent.click(screen.getByText('Внутреннее согласование (XLSX)'));
       await waitFor(() => expect(downloadInternalApprovalXLSX).toHaveBeenCalled());
 
-      // ИЗВЕСТНЫЙ БАГ doc-recomputes-base-sum-work (architecture-review.md, documents.tsx:114,314,
-      // 485,1040,1402): CalcResult пока не содержит baseSum/basePriceDisplay явно — documents.tsx
-      // реконструирует их из payload'а ниже. Фаза 4 добавит явные поля в CalcResult.
+      // СВЕДЕНО в Фазе 4 (фича 010): doc-recomputes-base-sum-work закрыт — CalcResult теперь содержит
+      // baseSum/basePriceDisplay/pricePerGram (см. новые ключи в снапшоте calc); documents.tsx их только
+      // форматирует, не реконструирует. Граница типизирована (WholesaleInternalApprovalPayload, без any).
       expect(summarizeInternalApproval(vi.mocked(downloadInternalApprovalXLSX).mock.calls[0][0])).toMatchSnapshot(
         'Wholesale InternalApproval payload',
       );
