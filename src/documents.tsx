@@ -206,12 +206,13 @@ const ScoringPDF = ({ pivotTable, isPromoMode, promoPricesTable }: { pivotTable:
   </Document>
 );
 
-const PriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn }: { 
-  data: any[], 
-  paymentTerm: string, 
+const PriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn, markupPrice }: {
+  data: any[],
+  paymentTerm: string,
   evalSum: number,
   clientName: string,
-  clientInn: string
+  clientInn: string,
+  markupPrice: number
 }) => (
   <Document>
     <Page size="A4" style={styles.page}>
@@ -233,6 +234,10 @@ const PriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn }: {
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>Условия оплаты:</Text>
           <Text style={styles.infoValue}>{paymentTerm || '-'}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Наценка:</Text>
+          <Text style={styles.infoValue}>{formatPercent(markupPrice)}</Text>
         </View>
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>База для расчета скидки:</Text>
@@ -517,12 +522,13 @@ const AgencySpecificationPDF = ({ groupedData, clientName, clientInn, totals }: 
   </Document>
 );
 
-const AgencyPriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn }: { 
-  data: any[], 
-  paymentTerm: string, 
+const AgencyPriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn, markupPrice }: {
+  data: any[],
+  paymentTerm: string,
   evalSum: number,
   clientName: string,
-  clientInn: string
+  clientInn: string,
+  markupPrice: number
 }) => (
   <Document>
     <Page size="A4" style={styles.page}>
@@ -544,6 +550,10 @@ const AgencyPriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn 
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>Условия оплаты:</Text>
           <Text style={styles.infoValue}>{paymentTerm || '-'}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Наценка:</Text>
+          <Text style={styles.infoValue}>{formatPercent(markupPrice)}</Text>
         </View>
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>База для расчета скидки:</Text>
@@ -597,8 +607,8 @@ export const downloadScoringPDF = async (pivotTable: any, isPromoMode?: boolean,
   saveAs(blob, 'Scoring.pdf');
 };
 
-export const downloadPriceListPDF = async (data: any[], paymentTerm: string, evalSum: number) => {
-  const blob = await pdf(<PriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} clientName="" clientInn="" />).toBlob();
+export const downloadPriceListPDF = async (data: any[], paymentTerm: string, evalSum: number, markupPrice: number) => {
+  const blob = await pdf(<PriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} clientName="" clientInn="" markupPrice={markupPrice} />).toBlob();
   saveAs(blob, 'PriceList.pdf');
 };
 
@@ -763,7 +773,7 @@ export const downloadScoringXLSX = async (pivotTable: any, isPromoMode?: boolean
   saveAs(new Blob([buffer]), 'Scoring.xlsx');
 };
 
-export const downloadPriceListXLSX = async (data: any[], paymentTerm: string, evalSum: number) => {
+export const downloadPriceListXLSX = async (data: any[], paymentTerm: string, evalSum: number, markupPrice: number) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Прайс-лист');
 
@@ -780,6 +790,12 @@ export const downloadPriceListXLSX = async (data: any[], paymentTerm: string, ev
   const termRow = ws.addRow(['Условия оплаты:', paymentTerm || '-']);
   termRow.getCell(1).font = { color: { argb: 'FF64748B' }, size: 10 };
   termRow.getCell(2).font = { bold: true, color: { argb: 'FF0F172A' }, size: 11 };
+
+  const markupRow = ws.addRow(['Наценка:', markupPrice]);
+  markupRow.getCell(1).font = { color: { argb: 'FF64748B' }, size: 10 };
+  const markupCell = markupRow.getCell(2);
+  markupCell.font = { bold: true, color: { argb: 'FF0F172A' }, size: 11 };
+  markupCell.numFmt = '0.0%';
 
   const sumRow = ws.addRow(['База для расчета скидки:', evalSum]);
   sumRow.getCell(1).font = { color: { argb: 'FF64748B' }, size: 10 };
@@ -1360,8 +1376,8 @@ export const downloadAgencySpecificationPDF = async (groupedData: Map<string, Ag
   saveAs(blob, `Спецификация_Агентский_${safeName}_${dateStr}.pdf`);
 };
 
-export const downloadAgencyPriceListPDF = async (data: any[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string) => {
-  const blob = await pdf(<AgencyPriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} clientName={clientName} clientInn={clientInn} />).toBlob();
+export const downloadAgencyPriceListPDF = async (data: any[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string, markupPrice: number) => {
+  const blob = await pdf(<AgencyPriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} clientName={clientName} clientInn={clientInn} markupPrice={markupPrice} />).toBlob();
   saveAs(blob, 'PriceList_Agency.pdf');
 };
 
@@ -1442,7 +1458,7 @@ export const downloadAgencySpecificationXLSX = async (groupedData: Map<string, A
   saveAs(new Blob([buffer]), `Спецификация_Агентский_${safeName}_${dateStr}.xlsx`);
 };
 
-export const downloadAgencyPriceListXLSX = async (data: any[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string) => {
+export const downloadAgencyPriceListXLSX = async (data: any[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string, markupPrice: number) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Прайс-лист Агентский');
 
@@ -1463,6 +1479,12 @@ export const downloadAgencyPriceListXLSX = async (data: any[], paymentTerm: stri
   const termRow = ws.addRow(['Условия оплаты:', paymentTerm || '-']);
   termRow.getCell(1).font = { color: { argb: 'FF64748B' }, size: 10 };
   termRow.getCell(2).font = { bold: true, color: { argb: 'FF0F172A' }, size: 11 };
+
+  const markupRow = ws.addRow(['Наценка:', markupPrice]);
+  markupRow.getCell(1).font = { color: { argb: 'FF64748B' }, size: 10 };
+  const markupCell = markupRow.getCell(2);
+  markupCell.font = { bold: true, color: { argb: 'FF0F172A' }, size: 11 };
+  markupCell.numFmt = '0.0%';
 
   const sumRow = ws.addRow(['База для расчета скидки:', evalSum]);
   sumRow.getCell(1).font = { color: { argb: 'FF64748B' }, size: 10 };

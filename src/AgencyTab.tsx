@@ -472,6 +472,15 @@ export const AgencyTab = memo(function AgencyTab() {
 
   // --- MODALS DATA & EXPORT ---
 
+  // Фаза 4 (фича 010): наценка активного условия — для шапки прайса и finalSum priceListTable (единый источник).
+  const priceListMarkup = useMemo(() => {
+    const termObj = terms.find((t: TermsRow) =>
+      t['Договор']?.trim() === 'Агентский' &&
+      t['Условия']?.trim() === activeGlobalTerm
+    );
+    return termObj ? parsePercent(termObj['НаценкаЦена']) : 0;
+  }, [terms, activeGlobalTerm]);
+
   const priceListTable = useMemo(() => {
     const map = new Map<string, { 
       analyticalGroup: string, 
@@ -530,11 +539,7 @@ export const AgencyTab = memo(function AgencyTab() {
 
     const scoringMap = buildScoringMap(scoring, 'Агентский');
 
-    const termObj = terms.find((t: TermsRow) => 
-      t['Договор']?.trim() === 'Агентский' && 
-      t['Условия']?.trim() === activeGlobalTerm
-    );
-    const termMarkup = termObj ? parsePercent(termObj['НаценкаЦена']) : 0;
+    const termMarkup = priceListMarkup;
     const basePurity = getBasePurity(priceType);
     const parsedGoldPrice = parseNum(goldPrice);
     const metalPrice = metalPricePerGram(parsedGoldPrice, basePurity, 585);
@@ -566,7 +571,7 @@ export const AgencyTab = memo(function AgencyTab() {
         if (aCmp !== 0) return aCmp;
         return a.rarusGroup.localeCompare(b.rarusGroup, 'ru');
       });
-  }, [exportData, calculatorRows, dealCalculations, scoring, priceType, terms, activeGlobalTerm, goldPrice]);
+  }, [exportData, calculatorRows, dealCalculations, scoring, priceType, priceListMarkup, goldPrice]);
 
   const handleExportPDF = async (type: 'Calculator' | 'PriceList') => {
     setIsExportingPdf(true);
@@ -585,7 +590,7 @@ export const AgencyTab = memo(function AgencyTab() {
         await downloadAgencySpecificationPDF(groupedByMetal, clientName, clientInn, totalMetrics);
       } else if (type === 'PriceList') {
         const evalSum = Object.values(dealCalculations).reduce((acc, c) => acc + (c.isActive ? c.sumDeal : 0), 0);
-        await downloadAgencyPriceListPDF(priceListTable, activeGlobalTerm, evalSum, clientName, clientInn);
+        await downloadAgencyPriceListPDF(priceListTable, activeGlobalTerm, evalSum, clientName, clientInn, priceListMarkup);
       }
       toast.success('PDF успешно сгенерирован');
     } catch (e) {
@@ -613,7 +618,7 @@ export const AgencyTab = memo(function AgencyTab() {
         await downloadAgencySpecificationXLSX(groupedByMetal, clientName, clientInn, totalMetrics);
       } else if (type === 'PriceList') {
         const evalSum = Object.values(dealCalculations).reduce((acc, c) => acc + (c.isActive ? c.sumDeal : 0), 0);
-        await downloadAgencyPriceListXLSX(priceListTable, activeGlobalTerm, evalSum, clientName, clientInn);
+        await downloadAgencyPriceListXLSX(priceListTable, activeGlobalTerm, evalSum, clientName, clientInn, priceListMarkup);
       }
       toast.success('XLSX успешно сгенерирован');
     } catch (e) {
@@ -1477,6 +1482,11 @@ export const AgencyTab = memo(function AgencyTab() {
         </div>
       }>
         <ClientEditBlock clientName={clientName} setClientName={setClientName} clientInn={clientInn} setClientInn={setClientInn} />
+        {/* Фаза 4 (фича 010): шапка условий — раскрывает наценку, спрятанную в итоговой сумме (в базовой её нет). */}
+        <div className="max-w-5xl mx-auto mb-3 text-sm text-slate-600">
+          Условия: <span className="font-semibold text-slate-800">{activeGlobalTerm || '—'}</span>, наценка{' '}
+          <span className="font-semibold text-slate-800">{formatPercent(priceListMarkup)}</span>
+        </div>
         {!isModalReady ? (
           <TableSkeleton rows={10} />
         ) : (

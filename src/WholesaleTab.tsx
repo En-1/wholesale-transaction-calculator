@@ -504,6 +504,14 @@ export const WholesaleTab = memo(function WholesaleTab() {
 
   // --- MODALS DATA & EXPORT ---
 
+  // Фаза 4 (фича 010): наценка активного условия оплаты — для шапки прайса (раскрывает наценку,
+  // спрятанную в finalPrice; в базовой цене её нет). Единый источник для priceListTable и документа.
+  const priceListMarkup = useMemo(() => {
+    const fallbackTerm = globalPaymentTerm || (terms.length > 0 ? terms[0]['Условия'] ?? '' : '');
+    const termObj = terms.find(t => t['Условия'] === fallbackTerm);
+    return termObj ? parsePercent(termObj['НаценкаЦена']) : 0;
+  }, [globalPaymentTerm, terms]);
+
   const priceListTable = useMemo(() => {
     const map = new Map<string, { analyticalGroup: string, priceGroup: string, sumPriceWeighted: number, sumShare: number }>();
     exportData.forEach(r => {
@@ -539,9 +547,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
 
     const scoringMap = buildScoringMap(scoring, 'ДКП');
 
-    const fallbackTerm = globalPaymentTerm || (terms.length > 0 ? terms[0]['Условия'] ?? '' : '');
-    const termObj = terms.find(t => t['Условия'] === fallbackTerm);
-    const markupPrice = termObj ? parsePercent(termObj['НаценкаЦена']) : 0;
+    const markupPrice = priceListMarkup;
 
     return Array.from(map.values())
       .map(e => {
@@ -572,7 +578,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
         if (aCmp !== 0) return aCmp;
         return a.priceGroup.localeCompare(b.priceGroup, 'ru');
       });
-  }, [exportData, calculatorRows, dealCalculations, totalShipment, totalShipmentDiamonds, scoring, terms, globalPaymentTerm, isPromoMode]);
+  }, [exportData, calculatorRows, dealCalculations, totalShipment, totalShipmentDiamonds, scoring, priceListMarkup, isPromoMode]);
 
   const scoringPivotTable = useMemo(() => {
     const dkpScoring = scoring.filter(s => s['Договор'] === 'ДКП');
@@ -662,7 +668,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
         await downloadScoringPDF(scoringPivotTable, isPromoMode, promoPricesTable);
       } else if (type === 'PriceList') {
         const evalSum = parseNum(totalShipment) + Object.values(dealCalculations).reduce((acc, c) => acc + (c.isActive ? c.scoringBase : 0), 0);
-        await downloadPriceListPDF(priceListTable, globalPaymentTerm, evalSum);
+        await downloadPriceListPDF(priceListTable, globalPaymentTerm, evalSum, priceListMarkup);
       }
       toast.success('PDF успешно сгенерирован');
     } catch (e) {
@@ -692,7 +698,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
         await downloadScoringXLSX(scoringPivotTable, isPromoMode, promoPricesTable);
       } else if (type === 'PriceList') {
         const evalSum = parseNum(totalShipment) + Object.values(dealCalculations).reduce((acc, c) => acc + (c.isActive ? c.scoringBase : 0), 0);
-        await downloadPriceListXLSX(priceListTable, globalPaymentTerm, evalSum);
+        await downloadPriceListXLSX(priceListTable, globalPaymentTerm, evalSum, priceListMarkup);
       }
       toast.success('XLSX успешно сгенерирован');
     } catch (e) {
@@ -1825,9 +1831,15 @@ export const WholesaleTab = memo(function WholesaleTab() {
           clientName={clientName} 
           setClientName={setClientName} 
           clientInn={clientInn} 
-          setClientInn={setClientInn} 
+          setClientInn={setClientInn}
         />
-        
+
+        {/* Фаза 4 (фича 010): шапка условий — раскрывает наценку, спрятанную в итоговой цене (в базовой её нет). */}
+        <div className="max-w-4xl mx-auto mb-3 text-sm text-slate-600">
+          Условия: <span className="font-semibold text-slate-800">{globalPaymentTerm || '—'}</span>, наценка{' '}
+          <span className="font-semibold text-slate-800">{formatPercent(priceListMarkup)}</span>
+        </div>
+
         {!isModalReady ? (
           <TableSkeleton rows={10} />
         ) : (
