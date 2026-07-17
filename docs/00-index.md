@@ -46,7 +46,8 @@
 - [phase-0-task-spec.md](phase-0-task-spec.md) — task-spec на Фазу 0 (гейты качества, behavior-preserving). ✅ закрыта.
 - [phase-1-task-spec.md](phase-1-task-spec.md) — task-spec на Фазу 1 (golden-master, заморозка поведения). ✅ закрыта.
 - [phase-2-task-spec.md](phase-2-task-spec.md) — task-spec на Фазу 2 (вынос чистого `src/calc.ts`, behavior-preserving). ✅ закрыта.
-- [phase-3-task-spec.md](phase-3-task-spec.md) — task-spec на Фазу 3 (починка багов расчёта, behavior-changing). ◀ текущая.
+- [phase-3-task-spec.md](phase-3-task-spec.md) — task-spec на Фазу 3 (починка багов расчёта, behavior-changing). ✅ закрыта.
+- [phase-4-task-spec.md](phase-4-task-spec.md) — task-spec на Фазу 4 («документ == экран» + шапка прайса + типизация границы). ◀ текущая.
 
 ## Внешние документы (форк стандарта)
 
