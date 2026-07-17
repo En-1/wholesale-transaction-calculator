@@ -111,14 +111,13 @@ const SpecificationPDF = ({ groupedData, clientName, clientInn, totals }: {
             <Text style={styles.metalHeader}>{metal}</Text>
             {rows.map((row, i) => {
               const calc = row.calc;
-              const baseSumTotal = (1 - calc.finalDiscount) !== 0 ? calc.sumDeal / (1 - calc.finalDiscount) : 0;
 
               return (
                 <View key={i} style={styles.tableRow}>
                   <Text style={[styles.colText, { width: '25%' }]}>{row.groupName}</Text>
                   <Text style={[styles.colText, { width: '20%' }]}>{calc.input.paymentTerm}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{Number(calc.massDeal).toFixed(2)}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(Math.round(baseSumTotal))}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(Math.round(calc.baseSum))}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(calc.finalDiscount * 100).toFixed(1)}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '15%', fontWeight: 'bold' }]}>{formatNumStr(Math.round(calc.sumDeal))}</Text>
                 </View>
@@ -251,12 +250,13 @@ const PriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn }: {
         </View>
         
           {data.map((row, i) => {
-          const basePrice0 = row.avgPrice * (1 + (row.markupPrice || 0));
+          // Фаза 4 (фича 010): база прайса — сырой avgPrice БЕЗ наценки (== экран == XLSX; решение №2).
+          // Наценка раскрыта в шапке прайса. Закрыт pricelist-base-price-pdf-vs-screen-xlsx.
           return (
             <View key={i} style={styles.tableRow}>
               <Text style={[styles.colText, { width: '30%' }]}>{row.analyticalGroup}</Text>
               <Text style={[styles.colText, { width: '25%' }]}>{row.priceGroup}</Text>
-              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(basePrice0)}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(row.avgPrice)}</Text>
               <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{(row.scoringDiscount * 100).toFixed(1)}</Text>
               <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '15%' }]}>{formatNumStr(row.finalPrice)}</Text>
             </View>
@@ -311,14 +311,13 @@ const ContractSpecificationPDF = ({ groupedData, clientName, clientInn, totals }
             <Text style={styles.metalHeader}>{metal}</Text>
             {rows.map((row, i) => {
               const calc = row.calc;
-              const baseWorkSum = calc.avgs.avgWorkPrice * calc.massDeal;
 
               return (
                 <View key={i} style={styles.tableRow}>
                   <Text style={[styles.colText, { width: '30%' }]}>{row.groupName}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{Number(calc.massDeal).toFixed(2)}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{(calc.lossClient * 100).toFixed(1)}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(Math.round(baseWorkSum))}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(Math.round(calc.baseSum))}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(calc.finalDiscount * 100).toFixed(1)}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '15%', fontWeight: 'bold' }]}>{formatNumStr(Math.round(calc.sumDeal))}</Text>
                 </View>
@@ -482,7 +481,6 @@ const AgencySpecificationPDF = ({ groupedData, clientName, clientInn, totals }: 
             <Text style={styles.metalHeader}>{metal}</Text>
             {rows.map((row, i) => {
               const calc = row.calc;
-              const baseWorkSum = calc.avgs.avgWorkPrice * calc.massDeal;
 
               return (
                 <View key={i} style={styles.tableRow}>
@@ -490,7 +488,7 @@ const AgencySpecificationPDF = ({ groupedData, clientName, clientInn, totals }: 
                   <Text style={[styles.colText, { width: '15%' }]}>{calc.input.paymentTerm}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{Number(calc.massDeal).toFixed(2)}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(calc.lossClient * 100).toFixed(1)}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(Math.round(baseWorkSum))}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(Math.round(calc.baseSum))}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(calc.finalDiscount * 100).toFixed(1)}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '15%', fontWeight: 'bold' }]}>{formatNumStr(Math.round(calc.sumDeal))}</Text>
                 </View>
@@ -646,13 +644,12 @@ export const downloadSpecificationXLSX = async (groupedData: Map<string, TableRo
 
     rows.forEach(row => {
       const calc = row.calc;
-      const baseSumTotal = (1 - calc.finalDiscount) !== 0 ? calc.sumDeal / (1 - calc.finalDiscount) : 0;
 
       const r = ws.addRow([
         row.groupName,
         calc.input.paymentTerm,
         calc.massDeal,
-        baseSumTotal,
+        calc.baseSum,
         calc.finalDiscount,
         calc.sumDeal
       ]);
@@ -892,7 +889,7 @@ export const downloadInternalApprovalXLSX = async ({ rows, client, metrics, domi
   rows.forEach((row: any) => {
     const c = row.calc;
     const isDiamond = row.groupName === 'Бриллианты';
-    const pricePerGram = !isDiamond && c.massDeal > 0 ? (c.sumDeal / c.massDeal) : null;
+    const pricePerGram = !isDiamond && c.massDeal > 0 ? c.pricePerGram : null; // бриллиант → скрыть (представление)
 
     const r = ws.addRow([
       row.metal, row.groupName, c.input.paymentTerm, c.scoringDiscount, 
@@ -1037,13 +1034,12 @@ export const downloadContractSpecificationXLSX = async (groupedData: Map<string,
 
     rows.forEach(row => {
       const calc = row.calc;
-      const baseWorkSum = calc.avgs.avgWorkPrice * calc.massDeal;
 
       const r = ws.addRow([
         row.groupName,
         calc.massDeal,
         calc.lossClient,
-        baseWorkSum,
+        calc.baseSum,
         calc.finalDiscount,
         calc.sumDeal
       ]);
@@ -1256,7 +1252,7 @@ export const downloadContractInternalApprovalXLSX = async ({ rows, client, metri
 
   rows.forEach((row: any) => {
     const c = row.calc;
-    const pricePerGram = c.massDeal > 0 ? (c.sumDeal / c.massDeal) : null;
+    const pricePerGram = c.massDeal > 0 ? c.pricePerGram : null;
 
     const r = ws.addRow([
       row.metal, row.groupName, c.lossClient, c.scoringDiscount, 
@@ -1399,14 +1395,13 @@ export const downloadAgencySpecificationXLSX = async (groupedData: Map<string, A
 
     rows.forEach(row => {
       const calc = row.calc;
-      const baseWorkSum = calc.avgs.avgWorkPrice * calc.massDeal;
 
       const r = ws.addRow([
         row.groupName,
         calc.input.paymentTerm,
         calc.massDeal,
         calc.lossClient,
-        baseWorkSum,
+        calc.baseSum,
         calc.finalDiscount,
         calc.sumDeal
       ]);
@@ -1583,7 +1578,7 @@ export const downloadAgencyInternalApprovalXLSX = async ({ rows, client, metrics
 
   rows.forEach((row: any) => {
     const c = row.calc;
-    const workPerGram = c.massDeal > 0 ? (c.workSum / c.massDeal) : null;
+    const workPerGram = c.massDeal > 0 ? c.pricePerGram : null; // Агент: pricePerGram = работа/грамм
 
     const r = ws.addRow([
       row.metal, row.groupName, c.input.paymentTerm, c.lossClient, c.scoringDiscount, 
