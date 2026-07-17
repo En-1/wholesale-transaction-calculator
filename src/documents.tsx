@@ -225,8 +225,8 @@ const ScoringPDF = ({ pivotTable, isPromoMode, promoPricesTable }: { pivotTable:
               <View key={i} style={styles.tableRow}>
                 <Text style={[styles.colText, { width: '40%' }]}>{row.priceGroup}</Text>
                 <Text style={[styles.colText, { width: '20%' }]}>{row.purity}</Text>
-                <Text style={[styles.colText, styles.colRight, { width: '20%' }]}>{row.price1 > 0 ? formatNumStr(row.price1) : '-'}</Text>
-                <Text style={[styles.colText, styles.colRight, { width: '20%' }]}>{row.price2 > 0 ? formatNumStr(row.price2) : '-'}</Text>
+                <Text style={[styles.colText, styles.colRight, { width: '20%' }]}>{row.price1 > 0 ? formatMoneyPlain(row.price1) : '-'}</Text>
+                <Text style={[styles.colText, styles.colRight, { width: '20%' }]}>{row.price2 > 0 ? formatMoneyPlain(row.price2) : '-'}</Text>
               </View>
             ))}
           </View>
@@ -291,9 +291,9 @@ const PriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn, marku
             <View key={i} style={styles.tableRow}>
               <Text style={[styles.colText, { width: '30%' }]}>{row.analyticalGroup}</Text>
               <Text style={[styles.colText, { width: '25%' }]}>{row.priceGroup}</Text>
-              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(row.avgPrice)}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatMoneyPlain(row.avgPrice)}</Text>
               <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatPercent(row.scoringDiscount)}</Text>
-              <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '15%' }]}>{formatNumStr(row.finalPrice)}</Text>
+              <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '15%' }]}>{formatMoneyPlain(row.finalPrice)}</Text>
             </View>
           );
         })}
@@ -460,9 +460,9 @@ const ContractPriceListPDF = ({ data, evalSum, clientName, clientInn }: {
               <Text style={[styles.colText, { width: '30%' }]}>{row.analyticalGroup}</Text>
               <Text style={[styles.colText, { width: '25%' }]}>{row.priceGroup}</Text>
               <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatPercent(row.defaultLoss)}</Text>
-              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(row.avgPrice)}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatMoneyPlain(row.avgPrice)}</Text>
               <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatPercent(row.scoringDiscount)}</Text>
-              <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '15%' }]}>{formatNumStr(row.finalPrice)}</Text>
+              <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '15%' }]}>{formatMoneyPlain(row.finalPrice)}</Text>
             </View>
           );
         })}
@@ -608,10 +608,10 @@ const AgencyPriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn,
               <Text style={[styles.colText, { width: '25%' }]}>{row.analyticalGroup}</Text>
               <Text style={[styles.colText, { width: '20%' }]}>{row.rarusGroup}</Text>
               <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{formatPercent(row.defaultLoss)}</Text>
-              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(row.avgPrice)}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatMoneyPlain(row.avgPrice)}</Text>
               <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{formatPercent(row.scoringDiscount)}</Text>
-              <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '10%' }]}>{formatNumStr(row.finalPrice)}</Text>
-              <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '10%' }]}>{formatNumStr(row.finalSum)}</Text>
+              <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '10%' }]}>{formatMoneyPlain(row.finalPrice)}</Text>
+              <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '10%' }]}>{formatMoneyPlain(row.finalSum)}</Text>
             </View>
           );
         })}
