@@ -14,7 +14,7 @@ PostToolUse-хуки (`.claude/hooks/posttool-check.mjs`).
 
 - Echo-заглушка `typecheck` удалена (Фаза 0). `typecheck:strict` — единственный источник истины по типам; `tsconfig.json` переведён на `strict:true`.
 - ESLint энфорсит стек (конституция §II–III): `react-hooks/exhaustive-deps=error`, запрет DOM-мутаций и нативных диалогов (`no-restricted-*`). Пред-существующие нарушения (нативный `mousedown` меню металлов, `alert` тех-раздела, спорные deps) забейслайнены inline-комментариями `// eslint-disable-next-line … -- Фаза N` со ссылкой на роадмап; правятся в соответствующих фазах.
-- `@typescript-eslint/no-explicit-any=warn`, baseline (off) на файлах с легаси-`any`: `documents.tsx`, `ClientEditBlock`/`migrate` в табах и `shared.tsx`; ужесточение до `error` — по мере дотипизации (Фаза 4).
+- `@typescript-eslint/no-explicit-any=warn` глобально; на `documents.tsx` — `error` (Фаза 4, фича 010: граница «вкладка↔документ» дотипизирована `PriceListRow`/`ScoringPivot`/`*InternalApprovalPayload`). Остаточные единичные `any` в табах/`shared.tsx` (`ClientEditBlock`/`migrate`) — точечные inline-disable, ужесточаются по мере дотипизации.
 - `--passWithNoTests` снят из `test` (Фаза 1) — раз тесты реально есть, «зелёный на нуле тестов» больше не допускается молча.
 - Тесты живут в `tests/`, отдельно от `src/` (Фаза 1: `unit/`, `golden/`, `helpers/`, `fixtures/`, `setup.ts`).
 

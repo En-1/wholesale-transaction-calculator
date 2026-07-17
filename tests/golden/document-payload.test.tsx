@@ -38,21 +38,17 @@ function summarizePriceListArgs(args: unknown[]): unknown[] {
 
 interface RowWithRawRows {
   rawRows?: unknown;
-  [key: string]: unknown;
 }
 
 // activeRows для InternalApproval несёт rawRows (сырые строки фикстуры, уже зафиксированные самой
 // фикстурой) внутри каждой строки — опускаем для читаемого diff'а, как и в golden dealCalculations.
+// Фаза 4 (фича 010): payload типизирован конкретными *TableRowData[] (any снят на границе) — хелпер
+// обобщён по типу строки/пейлоада, снапшот (runtime-значения) не меняется.
 function stripRawRows<T extends RowWithRawRows>(rows: T[]): Array<Omit<T, 'rawRows'>> {
   return rows.map(({ rawRows, ...rest }) => rest);
 }
 
-interface InternalApprovalPayload {
-  rows: RowWithRawRows[];
-  [key: string]: unknown;
-}
-
-function summarizeInternalApproval(payload: InternalApprovalPayload) {
+function summarizeInternalApproval<P extends { rows: RowWithRawRows[] }>(payload: P) {
   return { ...payload, rows: stripRawRows(payload.rows) };
 }
 

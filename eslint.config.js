@@ -61,13 +61,12 @@ export default tseslint.config(
     },
   },
   {
-    // Baseline any-границы: только documents.tsx (37 вхождений `any` по всему файлу —
-    // граница документов, ретайпится в Фазе 4). Единичные `any` в табах/shared
-    // (ClientEditBlock ×3, migrate) забейслайнены точечными inline-disable — чтобы
-    // новый `any` в этих 2000-строчных файлах ловился (--report-unused-disable-directives).
+    // Фаза 4 (фича 010): граница «вкладка↔документ» дотипизирована (PriceListRow/ScoringPivot/
+    // *InternalApprovalPayload вместо any) — baseline `off` снят, включён `error`. Дрейф поля
+    // расчёта теперь ловится компиляцией/линтом, а не тихим undefined→NaN в клиентском документе.
     files: ['src/documents.tsx'],
     rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-explicit-any': 'error',
     },
   },
 );

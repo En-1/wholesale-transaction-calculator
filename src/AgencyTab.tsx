@@ -89,6 +89,22 @@ interface DominantTermData {
 
 export type AgencyTableRowData = AgencyCalculatorRowData & { calc: AgencyCalcResult };
 
+/** Строка прайс-листа Агент (Фаза 4, фича 010): finalPrice без наценки, finalSum — с наценкой (шапка раскрывает). */
+export interface AgencyPriceListRow {
+  analyticalGroup: string;
+  rarusGroup: string;
+  sumPriceWeighted: number;
+  sumLossWeighted: number;
+  sumShare: number;
+  loss585: number | null;
+  price585: number | null;
+  avgPrice: number;
+  scoringDiscount: number;
+  finalPrice: number;
+  defaultLoss: number;
+  finalSum: number;
+}
+
 // ==========================================
 // 2. MICRO-COMPONENTS
 // ==========================================
@@ -481,10 +497,10 @@ export const AgencyTab = memo(function AgencyTab() {
     return termObj ? parsePercent(termObj['НаценкаЦена']) : 0;
   }, [terms, activeGlobalTerm]);
 
-  const priceListTable = useMemo(() => {
-    const map = new Map<string, { 
-      analyticalGroup: string, 
-      rarusGroup: string, 
+  const priceListTable = useMemo<AgencyPriceListRow[]>(() => {
+    const map = new Map<string, {
+      analyticalGroup: string,
+      rarusGroup: string,
       sumPriceWeighted: number, 
       sumLossWeighted: number, 
       sumShare: number,

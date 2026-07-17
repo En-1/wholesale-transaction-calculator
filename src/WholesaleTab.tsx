@@ -91,6 +91,17 @@ interface DominantTermData {
 
 export type TableRowData = CalculatorRowData & { calc: CalcResult };
 
+/** Строка прайс-листа Опт (Фаза 4, фича 010): база — сырой avgPrice БЕЗ наценки; наценка — в шапке. */
+export interface WholesalePriceListRow {
+  analyticalGroup: string;
+  priceGroup: string;
+  sumPriceWeighted: number;
+  sumShare: number;
+  avgPrice: number;
+  scoringDiscount: number;
+  finalPrice: number;
+}
+
 // ==========================================
 // 2. MICRO-COMPONENTS (WIDGETS & CELLS)
 // ==========================================
@@ -512,7 +523,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
     return termObj ? parsePercent(termObj['НаценкаЦена']) : 0;
   }, [globalPaymentTerm, terms]);
 
-  const priceListTable = useMemo(() => {
+  const priceListTable = useMemo<WholesalePriceListRow[]>(() => {
     const map = new Map<string, { analyticalGroup: string, priceGroup: string, sumPriceWeighted: number, sumShare: number }>();
     exportData.forEach(r => {
       const metal = r['Металл']?.toLowerCase() || '';

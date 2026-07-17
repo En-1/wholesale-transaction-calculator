@@ -2118,6 +2118,43 @@ export function formatScoringValue(val: unknown): string {
   if (n > 0) return `+ ${(n * 100).toFixed(1)}%`;
   return `${(Math.abs(n) * 100).toFixed(1)}%`;
 }
+
+// ==========================================
+// Типы границы «вкладка↔документ» (Фаза 4, фича 010) — снимают any в documents.tsx.
+// ==========================================
+
+/** Колонка сводной матрицы скоринга (заголовок уровня скидки). */
+export interface ScoringPivotColumn {
+  label: string;
+}
+
+/**
+ * Строка сводной матрицы скоринга. Плоская запись: известные ключи `group`/`termName`/`markup`
+ * (строятся во вкладках) + динамические ячейки по `label` колонок; значение — строка/число или null.
+ */
+export type ScoringPivotRow = Record<string, string | number | null>;
+
+/** Сводная матрица скоринга, передаётся в download*Scoring*. */
+export interface ScoringPivot {
+  columns: ScoringPivotColumn[];
+  pivot: ScoringPivotRow[];
+}
+
+/** Строка акционных цен Раруса (Опт scoring PDF/XLSX). */
+export interface PromoPriceRow {
+  priceGroup: string;
+  purity: string | number;
+  price1: number;
+  price2: number;
+}
+
+/** Данные клиента для внутреннего согласования. */
+export interface DocClientInfo {
+  name: string;
+  inn: string;
+  shipment?: number | string;
+  shipmentDiamonds?: number | string;
+}
 // ==========================================
 // 12. DATA FETCH (GLOBAL)
 // ==========================================

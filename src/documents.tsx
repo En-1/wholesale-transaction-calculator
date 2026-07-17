@@ -15,10 +15,26 @@ import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Font, pdf } from '@react-pdf/renderer';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
-import { formatMoney, formatMoneyPlain, formatNumStr, formatScoringValue, formatPercent, type TotalMetrics } from './shared';
-import type { TableRowData } from './WholesaleTab';
-import type { ContractTableRowData } from './ContractTab';
-import type { AgencyTableRowData } from './AgencyTab';
+import {
+  formatMoney, formatMoneyPlain, formatNumStr, formatScoringValue, formatPercent,
+  type TotalMetrics, type ScoringPivot, type ScoringPivotColumn, type ScoringPivotRow,
+  type PromoPriceRow, type DocClientInfo,
+} from './shared';
+import type { TableRowData, WholesalePriceListRow } from './WholesaleTab';
+import type { ContractTableRowData, ContractPriceListRow } from './ContractTab';
+import type { AgencyTableRowData, AgencyPriceListRow } from './AgencyTab';
+
+// Полезная нагрузка «Внутреннее согласование» (Фаза 4, фича 010): rows типизированы per-tab, calc-поля
+// приходят готовыми из *CalcResult. dominantTerm передаётся, но в документе не используется (unknown).
+interface InternalApprovalPayloadBase {
+  client: DocClientInfo;
+  metrics: TotalMetrics;
+  dominantTerm: unknown;
+  delivery: number | string;
+}
+interface WholesaleInternalApprovalPayload extends InternalApprovalPayloadBase { rows: TableRowData[]; }
+interface ContractInternalApprovalPayload extends InternalApprovalPayloadBase { rows: ContractTableRowData[]; }
+interface AgencyInternalApprovalPayload extends InternalApprovalPayloadBase { rows: AgencyTableRowData[]; }
 
 // ==========================================
 // 1. PDF CONFIGURATION & STYLES
@@ -160,7 +176,7 @@ const SpecificationPDF = ({ groupedData, clientName, clientInn, totals }: {
   </Document>
 );
 
-const ScoringPDF = ({ pivotTable, isPromoMode, promoPricesTable }: { pivotTable: any, isPromoMode?: boolean, promoPricesTable?: any[] }) => (
+const ScoringPDF = ({ pivotTable, isPromoMode, promoPricesTable }: { pivotTable: ScoringPivot, isPromoMode?: boolean, promoPricesTable?: PromoPriceRow[] }) => (
   <Document>
     <Page size="A4" orientation="landscape" style={styles.page}>
       <Text style={styles.header}>МАТРИЦА СКОРИНГА</Text>
@@ -176,19 +192,19 @@ const ScoringPDF = ({ pivotTable, isPromoMode, promoPricesTable }: { pivotTable:
           <Text style={[styles.colHeader, { width: '20%' }]}>Аналитическая Группа</Text>
           <Text style={[styles.colHeader, { width: '20%' }]}>Условия</Text>
           <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Наценка</Text>
-          {pivotTable.columns.map((col: any, i: number) => (
+          {pivotTable.columns.map((col: ScoringPivotColumn, i: number) => (
             <Text key={i} style={[styles.colHeader, { width: `${50 / (pivotTable.columns.length || 1)}%`, textAlign: 'right' }]}>{col.label}</Text>
           ))}
         </View>
 
-        {pivotTable.pivot.map((row: any, i: number) => (
+        {pivotTable.pivot.map((row: ScoringPivotRow, i: number) => (
           <View key={i} style={styles.tableRow}>
             <Text style={[styles.colText, { width: '20%' }]}>{row.group}</Text>
             <Text style={[styles.colText, { width: '20%' }]}>{row.termName}</Text>
             <Text style={[styles.colText, styles.colRight, { width: '10%', color: '#64748b' }]}>{formatScoringValue(row.markup)}</Text>
-            {pivotTable.columns.map((col: any, j: number) => (
+            {pivotTable.columns.map((col: ScoringPivotColumn, j: number) => (
               <Text key={j} style={[styles.colText, styles.colRight, styles.colHighlight, { width: `${50 / (pivotTable.columns.length || 1)}%` }]}>
-                {row[col.label] !== null ? formatScoringValue(-row[col.label]) : '-'}
+                {row[col.label] !== null ? formatScoringValue(-(row[col.label] as number)) : '-'}
               </Text>
             ))}
           </View>
@@ -221,7 +237,7 @@ const ScoringPDF = ({ pivotTable, isPromoMode, promoPricesTable }: { pivotTable:
 );
 
 const PriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn, markupPrice }: {
-  data: any[],
+  data: WholesalePriceListRow[],
   paymentTerm: string,
   evalSum: number,
   clientName: string,
@@ -365,7 +381,7 @@ const ContractSpecificationPDF = ({ groupedData, clientName, clientInn, totals }
   </Document>
 );
 
-const ContractScoringPDF = ({ pivotTable }: { pivotTable: any }) => (
+const ContractScoringPDF = ({ pivotTable }: { pivotTable: ScoringPivot }) => (
   <Document>
     <Page size="A4" orientation="landscape" style={styles.page}>
       <Text style={styles.header}>МАТРИЦА СКОРИНГА (ПОДРЯД)</Text>
@@ -379,17 +395,17 @@ const ContractScoringPDF = ({ pivotTable }: { pivotTable: any }) => (
 
         <View style={styles.tableHeaderRow}>
           <Text style={[styles.colHeader, { width: '30%' }]}>Аналитическая Группа</Text>
-          {pivotTable.columns.map((col: any, i: number) => (
+          {pivotTable.columns.map((col: ScoringPivotColumn, i: number) => (
             <Text key={i} style={[styles.colHeader, { width: `${70 / (pivotTable.columns.length || 1)}%`, textAlign: 'right' }]}>{col.label}</Text>
           ))}
         </View>
 
-        {pivotTable.pivot.map((row: any, i: number) => (
+        {pivotTable.pivot.map((row: ScoringPivotRow, i: number) => (
           <View key={i} style={styles.tableRow}>
             <Text style={[styles.colText, { width: '30%' }]}>{row.group}</Text>
-            {pivotTable.columns.map((col: any, j: number) => (
+            {pivotTable.columns.map((col: ScoringPivotColumn, j: number) => (
               <Text key={j} style={[styles.colText, styles.colRight, styles.colHighlight, { width: `${70 / (pivotTable.columns.length || 1)}%` }]}>
-                {row[col.label] !== null ? formatScoringValue(-row[col.label]) : '-'}
+                {row[col.label] !== null ? formatScoringValue(-(row[col.label] as number)) : '-'}
               </Text>
             ))}
           </View>
@@ -399,8 +415,8 @@ const ContractScoringPDF = ({ pivotTable }: { pivotTable: any }) => (
   </Document>
 );
 
-const ContractPriceListPDF = ({ data, evalSum, clientName, clientInn }: { 
-  data: any[], 
+const ContractPriceListPDF = ({ data, evalSum, clientName, clientInn }: {
+  data: ContractPriceListRow[],
   evalSum: number,
   clientName: string,
   clientInn: string
@@ -537,7 +553,7 @@ const AgencySpecificationPDF = ({ groupedData, clientName, clientInn, totals }: 
 );
 
 const AgencyPriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn, markupPrice }: {
-  data: any[],
+  data: AgencyPriceListRow[],
   paymentTerm: string,
   evalSum: number,
   clientName: string,
@@ -616,12 +632,12 @@ export const downloadSpecificationPDF = async (groupedData: Map<string, TableRow
   saveAs(blob, `Спецификация_${safeName}_${dateStr}.pdf`);
 };
 
-export const downloadScoringPDF = async (pivotTable: any, isPromoMode?: boolean, promoPricesTable?: any[]) => {
+export const downloadScoringPDF = async (pivotTable: ScoringPivot, isPromoMode?: boolean, promoPricesTable?: PromoPriceRow[]) => {
   const blob = await pdf(<ScoringPDF pivotTable={pivotTable} isPromoMode={isPromoMode} promoPricesTable={promoPricesTable} />).toBlob();
   saveAs(blob, 'Scoring.pdf');
 };
 
-export const downloadPriceListPDF = async (data: any[], paymentTerm: string, evalSum: number, markupPrice: number) => {
+export const downloadPriceListPDF = async (data: WholesalePriceListRow[], paymentTerm: string, evalSum: number, markupPrice: number) => {
   const blob = await pdf(<PriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} clientName="" clientInn="" markupPrice={markupPrice} />).toBlob();
   saveAs(blob, 'PriceList.pdf');
 };
@@ -712,7 +728,7 @@ export const downloadSpecificationXLSX = async (groupedData: Map<string, TableRo
   saveAs(new Blob([buffer]), `Спецификация_${safeName}_${dateStr}.xlsx`);
 };
 
-export const downloadScoringXLSX = async (pivotTable: any, isPromoMode?: boolean, promoPricesTable?: any[]) => {
+export const downloadScoringXLSX = async (pivotTable: ScoringPivot, isPromoMode?: boolean, promoPricesTable?: PromoPriceRow[]) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Скоринг');
 
@@ -733,19 +749,19 @@ export const downloadScoringXLSX = async (pivotTable: any, isPromoMode?: boolean
     { key: 'group', width: 30 },
     { key: 'term', width: 25 },
     { key: 'markup', width: 15 },
-    ...pivotTable.columns.map((c: any) => ({ key: c.label, width: 18 }))
+    ...pivotTable.columns.map((c: ScoringPivotColumn) => ({ key: c.label, width: 18 }))
   ];
 
-  const headerLabels = ['Аналитическая Группа', 'Условия', 'Наценка', ...pivotTable.columns.map((c: any) => c.label)];
+  const headerLabels = ['Аналитическая Группа', 'Условия', 'Наценка', ...pivotTable.columns.map((c: ScoringPivotColumn) => c.label)];
   const headerRow = ws.addRow(headerLabels);
   headerRow.eachCell(styleHeader);
 
-  pivotTable.pivot.forEach((row: any) => {
+  pivotTable.pivot.forEach((row: ScoringPivotRow) => {
     const rowData = [
       row.group,
       row.termName,
       formatScoringValue(row.markup),
-      ...pivotTable.columns.map((c: any) => row[c.label] !== null ? formatScoringValue(-row[c.label]) : '-')
+      ...pivotTable.columns.map((c: ScoringPivotColumn) => row[c.label] !== null ? formatScoringValue(-(row[c.label] as number)) : '-')
     ];
     const r = ws.addRow(rowData);
     
@@ -753,7 +769,7 @@ export const downloadScoringXLSX = async (pivotTable: any, isPromoMode?: boolean
     styleDataCell(r.getCell(2));
     styleDataCell(r.getCell(3), true, false); 
     
-    pivotTable.columns.forEach((_: any, i: number) => {
+    pivotTable.columns.forEach((_: ScoringPivotColumn, i: number) => {
       styleDataCell(r.getCell(4 + i), true, true);
     });
   });
@@ -787,7 +803,7 @@ export const downloadScoringXLSX = async (pivotTable: any, isPromoMode?: boolean
   saveAs(new Blob([buffer]), 'Scoring.xlsx');
 };
 
-export const downloadPriceListXLSX = async (data: any[], paymentTerm: string, evalSum: number, markupPrice: number) => {
+export const downloadPriceListXLSX = async (data: WholesalePriceListRow[], paymentTerm: string, evalSum: number, markupPrice: number) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Прайс-лист');
 
@@ -853,7 +869,7 @@ export const downloadPriceListXLSX = async (data: any[], paymentTerm: string, ev
   saveAs(new Blob([buffer]), 'PriceList.xlsx');
 };
 
-export const downloadInternalApprovalXLSX = async ({ rows, client, metrics, dominantTerm, delivery }: any) => {
+export const downloadInternalApprovalXLSX = async ({ rows, client, metrics, dominantTerm, delivery }: WholesaleInternalApprovalPayload) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Согласование сделки');
 
@@ -916,7 +932,7 @@ export const downloadInternalApprovalXLSX = async ({ rows, client, metrics, domi
     cell.border = { bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
   });
 
-  rows.forEach((row: any) => {
+  rows.forEach((row) => {
     const c = row.calc;
     const isDiamond = row.groupName === 'Бриллианты';
     const pricePerGram = !isDiamond && c.massDeal > 0 ? c.pricePerGram : null; // бриллиант → скрыть (представление)
@@ -1019,12 +1035,12 @@ export const downloadContractSpecificationPDF = async (groupedData: Map<string, 
   saveAs(blob, `Спецификация_Подряд_${safeName}_${dateStr}.pdf`);
 };
 
-export const downloadContractScoringPDF = async (pivotTable: any) => {
+export const downloadContractScoringPDF = async (pivotTable: ScoringPivot) => {
   const blob = await pdf(<ContractScoringPDF pivotTable={pivotTable} />).toBlob();
   saveAs(blob, 'Scoring_Contract.pdf');
 };
 
-export const downloadContractPriceListPDF = async (data: any[], evalSum: number, clientName: string, clientInn: string) => {
+export const downloadContractPriceListPDF = async (data: ContractPriceListRow[], evalSum: number, clientName: string, clientInn: string) => {
   const blob = await pdf(<ContractPriceListPDF data={data} evalSum={evalSum} clientName={clientName} clientInn={clientInn} />).toBlob();
   saveAs(blob, 'PriceList_Contract.pdf');
 };
@@ -1103,7 +1119,7 @@ export const downloadContractSpecificationXLSX = async (groupedData: Map<string,
   saveAs(new Blob([buffer]), `Спецификация_Подряд_${safeName}_${dateStr}.xlsx`);
 };
 
-export const downloadContractScoringXLSX = async (pivotTable: any) => {
+export const downloadContractScoringXLSX = async (pivotTable: ScoringPivot) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Скоринг Подряд');
 
@@ -1122,23 +1138,23 @@ export const downloadContractScoringXLSX = async (pivotTable: any) => {
 
   ws.columns = [
     { key: 'group', width: 35 },
-    ...pivotTable.columns.map((c: any) => ({ key: c.label, width: 18 }))
+    ...pivotTable.columns.map((c: ScoringPivotColumn) => ({ key: c.label, width: 18 }))
   ];
 
-  const headerLabels = ['Аналитическая Группа', ...pivotTable.columns.map((c: any) => c.label)];
+  const headerLabels = ['Аналитическая Группа', ...pivotTable.columns.map((c: ScoringPivotColumn) => c.label)];
   const headerRow = ws.addRow(headerLabels);
   headerRow.eachCell(styleHeader);
 
-  pivotTable.pivot.forEach((row: any) => {
+  pivotTable.pivot.forEach((row: ScoringPivotRow) => {
     const rowData = [
       row.group,
-      ...pivotTable.columns.map((c: any) => row[c.label] !== null ? formatScoringValue(-row[c.label]) : '-')
+      ...pivotTable.columns.map((c: ScoringPivotColumn) => row[c.label] !== null ? formatScoringValue(-(row[c.label] as number)) : '-')
     ];
     const r = ws.addRow(rowData);
     
     styleDataCell(r.getCell(1));
     
-    pivotTable.columns.forEach((_: any, i: number) => {
+    pivotTable.columns.forEach((_: ScoringPivotColumn, i: number) => {
       styleDataCell(r.getCell(2 + i), true, true);
     });
   });
@@ -1147,7 +1163,7 @@ export const downloadContractScoringXLSX = async (pivotTable: any) => {
   saveAs(new Blob([buffer]), 'Scoring_Contract.xlsx');
 };
 
-export const downloadContractPriceListXLSX = async (data: any[], evalSum: number, clientName: string, clientInn: string) => {
+export const downloadContractPriceListXLSX = async (data: ContractPriceListRow[], evalSum: number, clientName: string, clientInn: string) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Прайс-лист Подряд');
 
@@ -1211,7 +1227,7 @@ export const downloadContractPriceListXLSX = async (data: any[], evalSum: number
   saveAs(new Blob([buffer]), 'PriceList_Contract.xlsx');
 };
 
-export const downloadContractInternalApprovalXLSX = async ({ rows, client, metrics, dominantTerm, delivery }: any) => {
+export const downloadContractInternalApprovalXLSX = async ({ rows, client, metrics, dominantTerm, delivery }: ContractInternalApprovalPayload) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Согласование Подряд');
 
@@ -1274,7 +1290,7 @@ export const downloadContractInternalApprovalXLSX = async ({ rows, client, metri
     cell.border = { bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
   });
 
-  rows.forEach((row: any) => {
+  rows.forEach((row) => {
     const c = row.calc;
     const pricePerGram = c.massDeal > 0 ? c.pricePerGram : null;
 
@@ -1379,7 +1395,7 @@ export const downloadAgencySpecificationPDF = async (groupedData: Map<string, Ag
   saveAs(blob, `Спецификация_Агентский_${safeName}_${dateStr}.pdf`);
 };
 
-export const downloadAgencyPriceListPDF = async (data: any[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string, markupPrice: number) => {
+export const downloadAgencyPriceListPDF = async (data: AgencyPriceListRow[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string, markupPrice: number) => {
   const blob = await pdf(<AgencyPriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} clientName={clientName} clientInn={clientInn} markupPrice={markupPrice} />).toBlob();
   saveAs(blob, 'PriceList_Agency.pdf');
 };
@@ -1461,7 +1477,7 @@ export const downloadAgencySpecificationXLSX = async (groupedData: Map<string, A
   saveAs(new Blob([buffer]), `Спецификация_Агентский_${safeName}_${dateStr}.xlsx`);
 };
 
-export const downloadAgencyPriceListXLSX = async (data: any[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string, markupPrice: number) => {
+export const downloadAgencyPriceListXLSX = async (data: AgencyPriceListRow[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string, markupPrice: number) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Прайс-лист Агентский');
 
@@ -1539,7 +1555,7 @@ export const downloadAgencyPriceListXLSX = async (data: any[], paymentTerm: stri
   saveAs(new Blob([buffer]), 'PriceList_Agency.xlsx');
 };
 
-export const downloadAgencyInternalApprovalXLSX = async ({ rows, client, metrics, dominantTerm, delivery }: any) => {
+export const downloadAgencyInternalApprovalXLSX = async ({ rows, client, metrics, dominantTerm, delivery }: AgencyInternalApprovalPayload) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Согласование Агентский');
 
@@ -1601,7 +1617,7 @@ export const downloadAgencyInternalApprovalXLSX = async ({ rows, client, metrics
     cell.border = { bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
   });
 
-  rows.forEach((row: any) => {
+  rows.forEach((row) => {
     const c = row.calc;
     const workPerGram = c.massDeal > 0 ? c.pricePerGram : null; // Агент: pricePerGram = работа/грамм
 

@@ -92,6 +92,18 @@ interface DominantTermData {
 
 export type ContractTableRowData = ContractCalculatorRowData & { calc: ContractCalcResult };
 
+/** Строка прайс-листа Подряд (Фаза 4, фича 010): finalPrice без наценки (у Подряда наценки нет). */
+export interface ContractPriceListRow {
+  analyticalGroup: string;
+  priceGroup: string;
+  sumPriceWeighted: number;
+  sumShare: number;
+  avgPrice: number;
+  scoringDiscount: number;
+  finalPrice: number;
+  defaultLoss: number;
+}
+
 // ==========================================
 // 2. MICRO-COMPONENTS
 // ==========================================
@@ -433,7 +445,7 @@ export const ContractTab = memo(function ContractTab() {
 
   // --- MODALS DATA & EXPORT ---
 
-  const priceListTable = useMemo(() => {
+  const priceListTable = useMemo<ContractPriceListRow[]>(() => {
     const map = new Map<string, { analyticalGroup: string, priceGroup: string, sumPriceWeighted: number, sumShare: number }>();
     exportData.forEach(r => {
       const metal = r['Металл']?.toLowerCase() || '';
