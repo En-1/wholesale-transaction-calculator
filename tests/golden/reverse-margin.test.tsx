@@ -102,7 +102,7 @@ describe('Обратная маржа applyMassAction — target=0 (no-op guard)
       expect(useAgencyStore.getState().agencyRowInputs).toMatchSnapshot('Agency target=0.99 margin — manualDiscount по строкам');
     });
 
-    it('ИЗВЕСТНЫЙ БАГ agency-nds-no-fallback (architecture-review.md, shared.tsx:1858,1861): пустой "НДС Россия" в constData делит без фолбэка ||1.2 -> NaN/Infinity в manualDiscount, не чинится в Фазе 1', async () => {
+    it('REQ-3.1 (Фаза 3, фича 009): пустой "НДС Россия" -> фолбэк ||1.2 (getNds) в обратной марже Агента (shared.tsx:1879,1881); скидка КОНЕЧНА, не NaN/Infinity. Закрыт баг agency-nds-no-fallback (был заморожен в Фазе 1)', async () => {
       buildAgencyScenario();
       // Затираем НДС в живом сторе (уже засеянном фикстурой), не в самой фикстуре на диске.
       const constWithoutNds = { ...useApiStore.getState().const };
@@ -120,7 +120,12 @@ describe('Обратная маржа applyMassAction — target=0 (no-op guard)
       const discounts = Object.fromEntries(
         Object.entries(useAgencyStore.getState().agencyRowInputs).map(([id, input]) => [id, input.manualDiscount]),
       );
-      expect(discounts).toMatchSnapshot('Agency НДС=\'\' target=0.99 margin — manualDiscount (NaN/Infinity замороженный факт)');
+      // REQ-3.1: каждое значение — конечное число (фолбэк НДС устранил NaN/Infinity на всю сделку).
+      for (const v of Object.values(discounts)) {
+        expect(v).not.toBe('NaN');
+        expect(Number.isFinite(parseFloat(v as string))).toBe(true);
+      }
+      expect(discounts).toMatchSnapshot('Agency НДС=\'\' target=0.99 margin — manualDiscount (конечно; фолбэк getNds ||1.2, REQ-3.1)');
     });
   });
 });

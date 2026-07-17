@@ -5,9 +5,9 @@
  * ЧИСТЫЙ МОДУЛЬ (ADR-001, фича 008-calc-core, Фаза 2 рефакторинга):
  * - НЕ импортирует React / zustand / DOM (`window`/`document`). Только `import type` из ./shared
  *   (интерфейсы) и чистые функции. Проверяется grep-ом (DoD REQ-2.1).
- * - Поведение формул — бит-в-бит как в исходных useMemo/редьюсерах (контракт: golden-master Фазы 1).
- *   Разошедшиеся копии сохранены дословно (Агентский НДС без fallback, односторонний clampLoss,
- *   pickTier-fallback на call-site) — их починка вне объёма (Фаза 3).
+ * - Поведение формул — бит-в-бит как в исходных useMemo/редьюсерах, КРОМЕ намеренных багфиксов Фазы 3
+ *   (фича 009): двусторонний clampLoss [0,0.9999], фолбэк НДС в обратной марже Агента, единый верхний
+ *   клэмп скидки. Расхождение pickTier-fallback по вкладкам сохранено дословно (вне объёма Фазы 3).
  *
  * Направление зависимостей: shared.tsx → calc.ts (runtime); calc.ts → shared.tsx (только типы).
  */
@@ -190,9 +190,9 @@ export function getBasePurity(priceType: string): number {
 }
 
 /**
- * Коэффициент НДС из справочника с фолбэком `|| 1.2`. Применять ТОЛЬКО там, где фолбэк уже есть
- * (Опт/Подряд/Wholesale, все три `applyMassAction` кроме Агента). Агентский `applyMassAction`
- * делит БЕЗ фолбэка (баг agency-nds-no-fallback → Фаза 3) — там getNds НЕ использовать.
+ * Коэффициент НДС из справочника с фолбэком `|| 1.2`. Единый источник во ВСЕХ путях расчёта:
+ * построчный `compute*Deal`, обратная маржа всех трёх `applyMassAction` (включая Агента — REQ-3.1,
+ * Фаза 3), virtual-выручка сводки Подряда (REQ-3.4). Пустой «НДС Россия» → фолбэк 1.2, без Infinity/NaN.
  */
 export function getNds(constData: ConstDict): number {
   return parseNum(constData['НДС Россия']) || 1.2;
@@ -1084,8 +1084,8 @@ export function contractDiscountForMargin(
 
 /**
  * Скидка под целевую маржу — Агент. `1 - (C - Rm*(1-T)) / (Rw*(1-T))` при Rw>0.
- * ⚠️ Rw/Rm на call-site делятся на НДС БЕЗ фолбэка (баг agency-nds-no-fallback → Фаза 3);
- * здесь функция принимает уже вычисленные Rw/Rm — делитель НДС остаётся в редьюсере дословно.
+ * Rw/Rm вычисляются на call-site (редьюсер `applyMassAction`) с делителем НДС через `getNds`
+ * (фолбэк ||1.2, REQ-3.1 Фаза 3) — функция принимает уже готовые Rw/Rm. Клэмп результата — на call-site.
  */
 export function agencyDiscountForMargin(
   C: number,

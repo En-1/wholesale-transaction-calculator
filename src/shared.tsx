@@ -1862,6 +1862,7 @@ export const useAgencyStore = create<AgencyStoreState>()(
         if (val === 0 && state.massActionType !== 'discount') return state;
 
         const nextInputs = { ...state.agencyRowInputs };
+        const nds = getNds(constData);
 
         visibleRowIds.forEach(id => {
           const calc = dealCalculations[id];
@@ -1874,11 +1875,11 @@ export const useAgencyStore = create<AgencyStoreState>()(
             newDiscount = discountForTargetPrice(val, calc.avgs.avgWorkPrice);
           } else if (state.massActionType === 'margin') {
             const targetMargin = Math.min(parseUserInputPercent(state.massActionValue), 0.99);
-            // ⚠️ agency-nds-no-fallback (architecture-review): делитель НДС БЕЗ ||1.2 — сохранён
-            // дословно (пустой «НДС Россия» → Infinity/NaN). Фикс — Фаза 3.
-            const Rw = calc.avgs.avgWorkPrice * calc.massDeal * (1 + calc.markupPrice) / parseNum(constData['НДС Россия']);
+            // REQ-3.1 (Фаза 3, фича 009): делитель НДС через getNds (фолбэк ||1.2), симметрично
+            // Опт/Подряд. Пустой «НДС Россия» больше НЕ даёт Infinity/NaN. Закрыт agency-nds-no-fallback.
+            const Rw = calc.avgs.avgWorkPrice * calc.massDeal * (1 + calc.markupPrice) / nds;
             const safeLoss = clampLoss(calc.lossClient);
-            const Rm = calc.metalPrice / (1 - safeLoss) * calc.massDeal * (1 + calc.markupPrice) / parseNum(constData['НДС Россия']);
+            const Rm = calc.metalPrice / (1 - safeLoss) * calc.massDeal * (1 + calc.markupPrice) / nds;
             newDiscount = agencyDiscountForMargin(calc.cost, Rw, Rm, targetMargin);
           }
 

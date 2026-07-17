@@ -1,5 +1,14 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`Обратная маржа applyMassAction — target=0 (no-op guard) / target=0.99 (docs/phase-1-task-spec.md REQ-1.5) > Agency > REQ-3.1 (Фаза 3, фича 009): пустой "НДС Россия" -> фолбэк ||1.2 (getNds) в обратной марже Агента (shared.tsx:1879,1881); скидка КОНЕЧНА, не NaN/Infinity. Закрыт баг agency-nds-no-fallback (был заморожен в Фазе 1) > Agency НДС='' target=0.99 margin — manualDiscount (конечно; фолбэк getNds ||1.2, REQ-3.1) 1`] = `
+{
+  "Золото 585_1-9 фианитов": "0.00",
+  "Золото 585_Брасл.авт.вязки(биколор)": "0.00",
+  "Золото 585_Изд. с жемч или перлам 1": "0.00",
+  "Золото 585_Обр.кольца синтер.(биколор) ЛВ": "0.00",
+}
+`;
+
 exports[`Обратная маржа applyMassAction — target=0 (no-op guard) / target=0.99 (docs/phase-1-task-spec.md REQ-1.5) > Agency > target=0.99 (margin) — граница внутреннего клэмпа Math.min(target,0.99) (shared.tsx:1856) > Agency target=0.99 margin — manualDiscount по строкам 1`] = `
 {
   "Золото 585_1-9 фианитов": {
@@ -26,15 +35,6 @@ exports[`Обратная маржа applyMassAction — target=0 (no-op guard) 
     "massPlan": "50",
     "paymentTerm": "1.Предоплата",
   },
-}
-`;
-
-exports[`Обратная маржа applyMassAction — target=0 (no-op guard) / target=0.99 (docs/phase-1-task-spec.md REQ-1.5) > Agency > ИЗВЕСТНЫЙ БАГ agency-nds-no-fallback (architecture-review.md, shared.tsx:1858,1861): пустой "НДС Россия" в constData делит без фолбэка ||1.2 -> NaN/Infinity в manualDiscount, не чинится в Фазе 1 > Agency НДС='' target=0.99 margin — manualDiscount (NaN/Infinity замороженный факт) 1`] = `
-{
-  "Золото 585_1-9 фианитов": "NaN",
-  "Золото 585_Брасл.авт.вязки(биколор)": "NaN",
-  "Золото 585_Изд. с жемч или перлам 1": "NaN",
-  "Золото 585_Обр.кольца синтер.(биколор) ЛВ": "NaN",
 }
 `;
 
