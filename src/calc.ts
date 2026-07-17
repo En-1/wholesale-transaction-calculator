@@ -808,8 +808,8 @@ export interface AgencyDealInput {
  * Расчёт сделки — Агент. Дословный перенос тела `dealCalculations` useMemo из AgencyTab.
  * Уникально: ОБА прохода итерируют `row.rawRows` с per-share взвешиванием (двойная итерация),
  * цена золота из стора (`goldPrice`, не constData), компенсация СС за металл (`deltaMe`),
- * `pickTier` без `??` (скидка 0, если тир не найден). НДС здесь с fallback (getNds); баг
- * agency-nds-no-fallback — в `applyMassAction` (shared.tsx), не здесь.
+ * `pickTier` без `??` (скидка 0, если тир не найден). НДС с fallback (getNds) во всех путях, включая
+ * обратную маржу `applyMassAction` (agency-nds-no-fallback закрыт в Фазе 3, REQ-3.1).
  */
 export function computeAgencyDeal(input: AgencyDealInput): Record<string, AgencyCalcResult> {
   const {
@@ -1044,10 +1044,10 @@ export function computeAgencyDeal(input: AgencyDealInput): Record<string, Agency
 // ==========================================
 // 6. ОБРАТНЫЕ ФОРМУЛЫ (скидка под целевую цену/маржу) + цена золота
 // ==========================================
-// Извлечены из zustand-редьюсеров `applyMassAction` (shared.tsx). Чистая арифметика; клэмпы
-// (`Math.min`/`Math.max`) и запись в стор ОСТАЮТСЯ на call-site (различаются: Опт односторонний,
-// Подряд/Агент двусторонний — clamp-divergence → Фаза 3). Формула маржи различается по вкладкам,
-// поэтому три раздельные функции (не унифицировать).
+// Извлечены из zustand-редьюсеров `applyMassAction` (shared.tsx). Чистая арифметика; клэмп скидки
+// (`Math.min(x,1)` — только верхняя граница, наценка допустима везде) и запись в стор ОСТАЮТСЯ на
+// call-site; после REQ-3.2 (Фаза 3) клэмп единый на всех трёх вкладках. Формула маржи различается по
+// вкладкам, поэтому три раздельные функции (не унифицировать).
 
 /** Скидка под целевую цену: `1 - target/base` (если база > 0, иначе 0). base — с наценкой (Опт) или avgWorkPrice. */
 export function discountForTargetPrice(targetPrice: number, basePrice: number): number {
