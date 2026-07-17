@@ -2099,6 +2099,15 @@ export function formatNumStr(val: unknown): string {
   );
 }
 
+/**
+ * Деньги без символа валюты, округление до рубля (Фаза 4, фича 010). Единое правило округления денег на
+ * слое ПРЕДСТАВЛЕНИЯ — общее для экрана/PDF/XLSX; ядро (`calc.ts`) держит полную точность (округление в
+ * ядре сдвинуло бы golden dealCalculations). Заменяет разнобой PDF `formatNumStr(Math.round(x))`.
+ */
+export function formatMoneyPlain(val: unknown): string {
+  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(parseNum(val));
+}
+
 export function formatPercent(val: unknown): string {
   return `${(parseNum(val) * 100).toFixed(1)}%`;
 }

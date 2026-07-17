@@ -6,6 +6,7 @@ import {
   parseRuDate,
   isNotZeroGroup,
   formatMoney,
+  formatMoneyPlain,
   formatNumStr,
   formatPercent,
   formatScoringValue,
@@ -130,6 +131,21 @@ describe('formatNumStr (src/shared.tsx:2110)', () => {
     [-500, '-500'],
   ])('formatNumStr(%d) === %j', (input, expected) => {
     expect(formatNumStr(input)).toBe(expected);
+  });
+});
+
+describe('formatMoneyPlain (Фаза 4) — деньги без символа, округление до рубля (единый форматтер PDF/XLSX/экран)', () => {
+  it.each([1234.56, 1234.4, 0, -500, 1000000])(
+    'formatMoneyPlain(%d): без символа ₽, то же округление, что у formatMoney',
+    (input) => {
+      const plain = formatMoneyPlain(input);
+      expect(plain).not.toContain('₽');
+      expect(plain).toBe(formatMoney(input).replace(/\s?₽$/, '')); // числовая часть formatMoney (разделитель U+00A0)
+    },
+  );
+  it('округляет до рубля (1234.56 → 1235, 1234.4 → 1234)', () => {
+    expect(formatMoneyPlain(1234.56).replace(/\D/g, '')).toBe('1235');
+    expect(formatMoneyPlain(1234.4).replace(/\D/g, '')).toBe('1234');
   });
 });
 

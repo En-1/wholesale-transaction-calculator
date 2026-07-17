@@ -15,7 +15,7 @@ import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Font, pdf } from '@react-pdf/renderer';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
-import { formatMoney, formatNumStr, formatScoringValue, formatPercent, type TotalMetrics } from './shared';
+import { formatMoney, formatMoneyPlain, formatNumStr, formatScoringValue, formatPercent, type TotalMetrics } from './shared';
 import type { TableRowData } from './WholesaleTab';
 import type { ContractTableRowData } from './ContractTab';
 import type { AgencyTableRowData } from './AgencyTab';
@@ -33,6 +33,20 @@ Font.register({
 });
 
 const formatMoneyPDF = (val: unknown) => formatMoney(val).replace('₽', 'руб.');
+
+// Фаза 4 (фича 010): единый источник цвета подсветки убыточной строки (loss-highlight-logic-diverges).
+// Логика Опт(3 ветки)/Подряд-Агент(2) сохранена: у Подряда/Агента нет промо (isPromoApplied отсутствует),
+// поэтому ветка PROMO для них мертва структурно — различие корректно.
+const LOSS_TEXT_ARGB = 'FF991B1B';
+const LOSS_BG_MANUAL = 'FFFECACA'; // ручная скидка глубже скоринговой
+const LOSS_BG_PROMO = 'FFF1F5F9'; // акция (только Опт)
+const LOSS_BG_SCORING = 'FFFEF3C7'; // скоринговая скидка
+
+function resolveLossBg(calc: { finalDiscount: number; scoringDiscount: number; isPromoApplied?: boolean }): string {
+  if (calc.finalDiscount > calc.scoringDiscount) return LOSS_BG_MANUAL;
+  if (calc.isPromoApplied) return LOSS_BG_PROMO;
+  return LOSS_BG_SCORING;
+}
 
 const styles = StyleSheet.create({
   page: { padding: 30, fontFamily: 'Roboto', fontSize: 10, color: '#334155' },
@@ -117,9 +131,9 @@ const SpecificationPDF = ({ groupedData, clientName, clientInn, totals }: {
                   <Text style={[styles.colText, { width: '25%' }]}>{row.groupName}</Text>
                   <Text style={[styles.colText, { width: '20%' }]}>{calc.input.paymentTerm}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{Number(calc.massDeal).toFixed(2)}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(Math.round(calc.baseSum))}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(calc.finalDiscount * 100).toFixed(1)}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '15%', fontWeight: 'bold' }]}>{formatNumStr(Math.round(calc.sumDeal))}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatMoneyPlain(calc.baseSum)}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{formatPercent(calc.finalDiscount)}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%', fontWeight: 'bold' }]}>{formatMoneyPlain(calc.sumDeal)}</Text>
                 </View>
               );
             })}
@@ -134,7 +148,7 @@ const SpecificationPDF = ({ groupedData, clientName, clientInn, totals }: {
         </View>
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>Итого к оплате:</Text>
-          <Text style={styles.summaryValue}>{formatMoneyPDF(Math.round(totals.dealSum))}</Text>
+          <Text style={styles.summaryValue}>{formatMoneyPDF(totals.dealSum)}</Text>
         </View>
       </View>
 
@@ -262,7 +276,7 @@ const PriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn, marku
               <Text style={[styles.colText, { width: '30%' }]}>{row.analyticalGroup}</Text>
               <Text style={[styles.colText, { width: '25%' }]}>{row.priceGroup}</Text>
               <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(row.avgPrice)}</Text>
-              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{(row.scoringDiscount * 100).toFixed(1)}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatPercent(row.scoringDiscount)}</Text>
               <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '15%' }]}>{formatNumStr(row.finalPrice)}</Text>
             </View>
           );
@@ -321,10 +335,10 @@ const ContractSpecificationPDF = ({ groupedData, clientName, clientInn, totals }
                 <View key={i} style={styles.tableRow}>
                   <Text style={[styles.colText, { width: '30%' }]}>{row.groupName}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{Number(calc.massDeal).toFixed(2)}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{(calc.lossClient * 100).toFixed(1)}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(Math.round(calc.baseSum))}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(calc.finalDiscount * 100).toFixed(1)}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '15%', fontWeight: 'bold' }]}>{formatNumStr(Math.round(calc.sumDeal))}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatPercent(calc.lossClient)}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatMoneyPlain(calc.baseSum)}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{formatPercent(calc.finalDiscount)}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%', fontWeight: 'bold' }]}>{formatMoneyPlain(calc.sumDeal)}</Text>
                 </View>
               );
             })}
@@ -339,7 +353,7 @@ const ContractSpecificationPDF = ({ groupedData, clientName, clientInn, totals }
         </View>
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>Итого за работу:</Text>
-          <Text style={styles.summaryValue}>{formatMoneyPDF(Math.round(totals.dealSum))}</Text>
+          <Text style={styles.summaryValue}>{formatMoneyPDF(totals.dealSum)}</Text>
         </View>
       </View>
 
@@ -429,9 +443,9 @@ const ContractPriceListPDF = ({ data, evalSum, clientName, clientInn }: {
             <View key={i} style={styles.tableRow}>
               <Text style={[styles.colText, { width: '30%' }]}>{row.analyticalGroup}</Text>
               <Text style={[styles.colText, { width: '25%' }]}>{row.priceGroup}</Text>
-              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{(row.defaultLoss * 100).toFixed(1)}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatPercent(row.defaultLoss)}</Text>
               <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(row.avgPrice)}</Text>
-              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{(row.scoringDiscount * 100).toFixed(1)}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatPercent(row.scoringDiscount)}</Text>
               <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '15%' }]}>{formatNumStr(row.finalPrice)}</Text>
             </View>
           );
@@ -492,10 +506,10 @@ const AgencySpecificationPDF = ({ groupedData, clientName, clientInn, totals }: 
                   <Text style={[styles.colText, { width: '25%' }]}>{row.groupName}</Text>
                   <Text style={[styles.colText, { width: '15%' }]}>{calc.input.paymentTerm}</Text>
                   <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{Number(calc.massDeal).toFixed(2)}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(calc.lossClient * 100).toFixed(1)}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(Math.round(calc.baseSum))}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(calc.finalDiscount * 100).toFixed(1)}</Text>
-                  <Text style={[styles.colText, styles.colRight, { width: '15%', fontWeight: 'bold' }]}>{formatNumStr(Math.round(calc.sumDeal))}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{formatPercent(calc.lossClient)}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatMoneyPlain(calc.baseSum)}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{formatPercent(calc.finalDiscount)}</Text>
+                  <Text style={[styles.colText, styles.colRight, { width: '15%', fontWeight: 'bold' }]}>{formatMoneyPlain(calc.sumDeal)}</Text>
                 </View>
               );
             })}
@@ -510,7 +524,7 @@ const AgencySpecificationPDF = ({ groupedData, clientName, clientInn, totals }: 
         </View>
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>Итого к оплате:</Text>
-          <Text style={styles.summaryValue}>{formatMoneyPDF(Math.round(totals.dealSum))}</Text>
+          <Text style={styles.summaryValue}>{formatMoneyPDF(totals.dealSum)}</Text>
         </View>
       </View>
 
@@ -577,9 +591,9 @@ const AgencyPriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn,
             <View key={i} style={styles.tableRow}>
               <Text style={[styles.colText, { width: '25%' }]}>{row.analyticalGroup}</Text>
               <Text style={[styles.colText, { width: '20%' }]}>{row.rarusGroup}</Text>
-              <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(row.defaultLoss * 100).toFixed(1)}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{formatPercent(row.defaultLoss)}</Text>
               <Text style={[styles.colText, styles.colRight, { width: '15%' }]}>{formatNumStr(row.avgPrice)}</Text>
-              <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{(row.scoringDiscount * 100).toFixed(1)}</Text>
+              <Text style={[styles.colText, styles.colRight, { width: '10%' }]}>{formatPercent(row.scoringDiscount)}</Text>
               <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '10%' }]}>{formatNumStr(row.finalPrice)}</Text>
               <Text style={[styles.colText, styles.colRight, styles.colHighlight, { width: '10%' }]}>{formatNumStr(row.finalSum)}</Text>
             </View>
@@ -821,7 +835,7 @@ export const downloadPriceListXLSX = async (data: any[], paymentTerm: string, ev
       row.analyticalGroup,
       row.priceGroup,
       row.avgPrice,
-      row.scoringDiscount * 100,
+      row.scoringDiscount,
       row.finalPrice
     ]);
 
@@ -830,7 +844,7 @@ export const downloadPriceListXLSX = async (data: any[], paymentTerm: string, ev
     styleDataCell(r.getCell(3), true);
     r.getCell(3).numFmt = '# ##0';
     styleDataCell(r.getCell(4), true);
-    r.getCell(4).numFmt = '0.0';
+    r.getCell(4).numFmt = '0.0%'; // Фаза 4: доля + '0.0%' (убран выпадающий вариант ×100 + '0.0'), как в остальных XLSX
     styleDataCell(r.getCell(5), true, true);
     r.getCell(5).numFmt = '# ##0';
   });
@@ -925,16 +939,10 @@ export const downloadInternalApprovalXLSX = async ({ rows, client, metrics, domi
     });
 
     if (c.profitability < c.localLimitMargin) {
-      const textColor = 'FF991B1B';
-      let bgColor = '';
-
-      if (c.finalDiscount > c.scoringDiscount) bgColor = 'FFFECACA';
-      else if (c.isPromoApplied) bgColor = 'FFF1F5F9';
-      else bgColor = 'FFFEF3C7';
-
+      const bgColor = resolveLossBg(c);
       [r.getCell(9), r.getCell(10)].forEach(cell => {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgColor } };
-        cell.font = { color: { argb: textColor }, bold: true };
+        cell.font = { color: { argb: LOSS_TEXT_ARGB }, bold: true };
       });
     }
   });
@@ -1289,15 +1297,10 @@ export const downloadContractInternalApprovalXLSX = async ({ rows, client, metri
     });
 
     if (c.profitability < c.localLimitMargin) {
-      const textColor = 'FF991B1B';
-      let bgColor = '';
-
-      if (c.finalDiscount > c.scoringDiscount) bgColor = 'FFFECACA';
-      else bgColor = 'FFFEF3C7';
-
+      const bgColor = resolveLossBg(c);
       [r.getCell(9), r.getCell(10)].forEach(cell => {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgColor } };
-        cell.font = { color: { argb: textColor }, bold: true };
+        cell.font = { color: { argb: LOSS_TEXT_ARGB }, bold: true };
       });
     }
   });
@@ -1622,15 +1625,10 @@ export const downloadAgencyInternalApprovalXLSX = async ({ rows, client, metrics
     });
 
     if (c.profitability < c.localLimitMargin) {
-      const textColor = 'FF991B1B';
-      let bgColor = '';
-
-      if (c.finalDiscount > c.scoringDiscount) bgColor = 'FFFECACA';
-      else bgColor = 'FFFEF3C7';
-
+      const bgColor = resolveLossBg(c);
       [r.getCell(11), r.getCell(12)].forEach(cell => {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgColor } };
-        cell.font = { color: { argb: textColor }, bold: true };
+        cell.font = { color: { argb: LOSS_TEXT_ARGB }, bold: true };
       });
     }
   });
