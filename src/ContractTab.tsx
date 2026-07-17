@@ -77,7 +77,7 @@ import type {
   ContractWeightedAverage,
   ContractCalcResult,
 } from './calc';
-import { extractNumberFromCell, buildScoringMap, pickTier, buildCalculatorRows, computeContractDeal } from './calc';
+import { extractNumberFromCell, buildScoringMap, pickTier, buildCalculatorRows, computeContractDeal, getNds } from './calc';
 
 // ==========================================
 // 1. TYPES
@@ -337,7 +337,9 @@ export const ContractTab = memo(function ContractTab() {
         totalEqMass += res.equivalentMetalMass;
         totalRevenueWithMetal += res.revenue + (res.massDeal * res.baseMetal);
         
-        const virtualWorkRevenue = parseNum(constData['НДС Россия']) > 0 ? (res.avgs.avgWorkPrice * res.massDeal * (1 - res.scoringDiscount)) / parseNum(constData['НДС Россия']) : 0;
+        // REQ-3.4 (Фаза 3): тот же getNds-фолбэк (||1.2), что и построчный computeContractDeal — убран
+        // расходящийся сырой делитель под гардом >0. Закрыт contract-virtual-nds-divergence.
+        const virtualWorkRevenue = (res.avgs.avgWorkPrice * res.massDeal * (1 - res.scoringDiscount)) / getNds(constData);
         const virtualRevenue = virtualWorkRevenue + (res.massDeal * res.lossClient * res.baseMetal);
         totalVirtualMarginRaw += virtualRevenue - res.cost;
         totalVirtualRevenueWithMetal += virtualRevenue + (res.massDeal * res.baseMetal);

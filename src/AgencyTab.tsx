@@ -367,16 +367,18 @@ export const AgencyTab = memo(function AgencyTab() {
 
     Object.values(dealCalculations).forEach((res) => {
       if (res.isActive) {
-        totalSum += res.sumDeal || 0;
-        totalRevenue += res.revenue || 0;
-        totalGrossMargin += res.margin || 0;
-        totalMass += res.massDeal || 0;
-        totalEqMass += res.equivalentMetalMass || 0;
-        
-        totalVirtualMarginRaw += res.virtualRowMargin || 0;
-        totalVirtualRevenue += res.virtualRevenue || 0;
-        
-        totalLossMass += (res.massDeal * res.lossClient) || 0;
+        // REQ-3.4 (Фаза 3): без защитных `|| 0` — симметрия с Опт/Подряд. Источники NaN устранены
+        // (REQ-3.1/3.3); маскировка `|| 0` скрыла бы будущие ошибки. Закрыт totalmetrics-nan-posture-divergence.
+        totalSum += res.sumDeal;
+        totalRevenue += res.revenue;
+        totalGrossMargin += res.margin;
+        totalMass += res.massDeal;
+        totalEqMass += res.equivalentMetalMass;
+
+        totalVirtualMarginRaw += res.virtualRowMargin;
+        totalVirtualRevenue += res.virtualRevenue;
+
+        totalLossMass += res.massDeal * res.lossClient;
       }
     });
 

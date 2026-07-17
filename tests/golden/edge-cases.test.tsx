@@ -82,11 +82,8 @@ describe('Golden: края расчёта — нулевая/отрицател�
   });
 });
 
-// ИЗВЕСТНЫЙ БАГ totalmetrics-nan-posture-divergence (architecture-review.md, AgencyTab.tsx:682-691
-// vs WholesaleTab.tsx:701): Agency страхует агрегаты totalMetrics через `|| 0` построчно, Опт/Подряд —
-// нет, поэтому один NaN в любой активной строке отравил бы весь итог totalMetrics на этих двух
-// вкладках. НЕ характеризуется исполнением здесь: строчный `nds` в самом Wholesale-useMemo уже
-// защищён фолбэком `|| 1.2` (WholesaleTab.tsx:559) — та же инъекция пустого 'НДС Россия', что даёт
-// NaN в Agency (см. reverse-margin.test.tsx, agency-nds-no-fallback), в Wholesale НЕ проходит, а иной
-// реалистичный путь к NaN в totalMetrics в рамках этой фичи не сконструирован. Зафиксировано как факт
-// асимметрии защиты между вкладками — Фаза 3 обязана унифицировать политику NaN и обновить это примечание.
+// РЕШЕНО в Фазе 3 (фича 009, REQ-3.4, totalmetrics-nan-posture-divergence): агрегаты totalMetrics Агента
+// приведены к симметрии с Опт/Подряд — построчные `|| 0` убраны (AgencyTab.tsx). Источники NaN устранены
+// (REQ-3.1 фолбэк НДС Агента, REQ-3.3 двусторонний clampLoss), поэтому маскировка `|| 0` больше не нужна
+// и вредна (скрыла бы будущие ошибки). Прямой тест согласованности virtual-НДС Подряда —
+// tests/unit/contract-virtual-nds.test.tsx (REQ-3.4); край NaN Агента — reverse-margin.test.tsx (REQ-3.1).
