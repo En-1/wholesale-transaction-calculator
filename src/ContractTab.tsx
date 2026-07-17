@@ -77,7 +77,7 @@ import type {
   ContractWeightedAverage,
   ContractCalcResult,
 } from './calc';
-import { extractNumberFromCell, buildScoringMap, pickTier, buildCalculatorRows, computeContractDeal } from './calc';
+import { extractNumberFromCell, buildScoringMap, pickTier, buildCalculatorRows, buildRowKey, computeContractDeal } from './calc';
 
 // ==========================================
 // 1. TYPES
@@ -680,7 +680,7 @@ export const ContractTab = memo(function ContractTab() {
 
         if (mass <= 0 && customLoss === '') return; // Игнорируем пустые строки
 
-        const searchKey = `${metal} ${purity}_${group}`;
+        const searchKey = buildRowKey(`${metal} ${purity}`, group); // Фаза 4: единый ключ строки (как в buildCalculatorRows)
         const matchedRow = calculatorRows.find(r => r.id === searchKey);
 
         if (matchedRow) {
@@ -704,6 +704,7 @@ export const ContractTab = memo(function ContractTab() {
           }
         } else {
           notFound++;
+          console.warn(`[Импорт] Строка не сопоставлена: ключ "${searchKey}"`); // Фаза 4: диагностика конкретного ключа
         }
       });
 

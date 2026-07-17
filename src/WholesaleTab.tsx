@@ -75,7 +75,7 @@ import {
 } from './documents';
 // Типы результата расчёта перенесены в ядро calc.ts (ADR-001, Фаза 2).
 import type { CalculatorRowData, WeightedAverage, CalcResult } from './calc';
-import { getNds, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows, computeWholesaleDeal } from './calc';
+import { getNds, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows, buildRowKey, computeWholesaleDeal } from './calc';
 
 // ==========================================
 // 1. TYPES (строки калькулятора)
@@ -784,7 +784,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
 
         if (mass <= 0 && sum <= 0) return; // Игнорируем пустые/нулевые строки
 
-        const searchKey = `${metal} ${purity}_${group}`;
+        const searchKey = buildRowKey(`${metal} ${purity}`, group); // Фаза 4: единый ключ строки (как в buildCalculatorRows)
         const matchedRow = calculatorRows.find(r => r.id === searchKey);
 
         if (matchedRow) {
@@ -797,6 +797,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
           updated++;
         } else {
           notFound++;
+          console.warn(`[Импорт] Строка не сопоставлена: ключ "${searchKey}"`); // Фаза 4: диагностика конкретного ключа
         }
       });
 

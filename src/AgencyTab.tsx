@@ -74,7 +74,7 @@ import type {
   AgencyWeightedAverage,
   AgencyCalcResult,
 } from './calc';
-import { clampLoss, metalPricePerGram, getBasePurity, getNds, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows, computeAgencyDeal } from './calc';
+import { clampLoss, metalPricePerGram, getBasePurity, getNds, extractNumberFromCell, buildScoringMap, pickTier, buildTrancheSchedule, buildCalculatorRows, buildRowKey, computeAgencyDeal } from './calc';
 
 // ==========================================
 // 1. TYPES
@@ -712,7 +712,7 @@ export const AgencyTab = memo(function AgencyTab() {
 
         if (mass <= 0 && customLoss === '') return;
 
-        const searchKey = `${metal} ${purity}_${group}`;
+        const searchKey = buildRowKey(`${metal} ${purity}`, group); // Фаза 4: единый ключ строки (как в buildCalculatorRows)
         const matchedRow = calculatorRows.find(r => r.id === searchKey);
 
         if (matchedRow) {
@@ -734,6 +734,7 @@ export const AgencyTab = memo(function AgencyTab() {
           }
         } else {
           notFound++;
+          console.warn(`[Импорт] Строка не сопоставлена: ключ "${searchKey}"`); // Фаза 4: диагностика конкретного ключа
         }
       });
 
