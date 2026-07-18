@@ -1299,6 +1299,14 @@ export const useAppStore = create<AppStoreState>()(
     {
       name: 'app-cache',
       version: 1,
+      // Фаза 5 (REQ-5.6): isTechAuth — session-only (tech-auth-persisted-two-paths). Тех-доступ не
+      // переживает перезагрузку: персистим только профиль/активную вкладку. activeTab='tech' не
+      // сохраняем (иначе после reload без isTechAuth открылся бы редактор сырых данных) — сброс на Опт.
+      partialize: (state) => ({
+        activeTab: state.activeTab === 'tech' ? 'wholesale' : state.activeTab,
+        clientName: state.clientName,
+        clientInn: state.clientInn,
+      }),
     }
   )
 );
@@ -1408,9 +1416,6 @@ interface DealStoreConfig<TState extends DealCommonState<TRowInput>, TRowInput e
   ) => Omit<TState, DealCommonKeys>;
   persistName: string;
   persistVersion: number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Фаза 5: persisted-state приводится точечно в migrate
-  migrate?: (persistedState: any, version: number) => TState;
-  partialize?: (s: TState) => Partial<TState>;
 }
 
 /**
@@ -1502,10 +1507,36 @@ function createDealStore<
       {
         name: config.persistName,
         version: config.persistVersion,
-        // migrate/partialize подключаются точечно (Фаза 5, часть C); не передаём undefined —
-        // zustand иначе пытается вызвать options.partialize как функцию.
-        ...(config.migrate ? { migrate: config.migrate } : {}),
-        ...(config.partialize ? { partialize: config.partialize } : {}),
+        // Фаза 5 (REQ-5.2): НЕ персистить past/future — история не переживает перезагрузку
+        // (persist-no-migrate-deal-stores). Функции в rest дропаются JSON-сериализацией.
+        partialize: (state) => {
+          const rest = { ...state } as unknown as Record<string, unknown>;
+          delete rest.past;
+          delete rest.future;
+          return rest as unknown as Partial<TState>;
+        },
+        // Частичный migrate (Фаза 5, REQ-5.2): при несовпадении версии сохранить активную сделку
+        // (карту строк), если её форма совместима (Record<string,object>); несовместимое (фильтры/флаги)
+        // сбросить к дефолтам через merge с initial-state. past/future всегда пусты после гидрации.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- persisted-state приходит untyped из localStorage
+        migrate: (persisted: any, version: number) => {
+          const rawRows =
+            persisted && typeof persisted === 'object' ? getRows(persisted as TState) : undefined;
+          const rows: Record<string, TRowInput> =
+            rawRows && typeof rawRows === 'object' && !Array.isArray(rawRows) ? rawRows : {};
+          if (version !== config.persistVersion) {
+            // Несовместимая версия: только совместимая активная сделка + пустая история;
+            // остальные поля возьмутся из initial-state при merge (детерминированный сброс).
+            return { ...setRows(rows), past: [], future: [] } as unknown as TState;
+          }
+          // Совместимая версия: сохранить как есть, но история всегда стартует пустой.
+          return { ...(persisted as object), past: [], future: [] } as unknown as TState;
+        },
+        // merge гарантирует пустую историю при ЛЮБОЙ гидрации, даже когда migrate НЕ вызывается
+        // (совпадающая версия): у существующих пользователей Опта (version:2) в localStorage могли
+        // остаться past/future от прежнего кода без partialize — здесь они детерминированно чистятся.
+        merge: (persisted, current) =>
+          ({ ...current, ...(persisted as object), past: [], future: [] } as TState),
       },
     ),
   );

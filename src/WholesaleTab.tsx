@@ -308,6 +308,16 @@ export const WholesaleTab = memo(function WholesaleTab() {
     });
   },[exportData, selectedMetals, grouping]);
 
+  // Фаза 5 (REQ-5.2): один раз после готовности данных отбросить осиротевшие rowInputs (ключи от
+  // покинутых группировок копятся в persist и «оживают») — stale-rowinputs-on-grouping-change.
+  const orphansPrunedRef = useRef(false);
+  useEffect(() => {
+    if (!orphansPrunedRef.current && calculatorRows.length > 0) {
+      orphansPrunedRef.current = true;
+      useWholesaleStore.getState().pruneOrphans(calculatorRows.map((r) => r.id));
+    }
+  }, [calculatorRows]);
+
   const metalDeltas = useMemo(() => {
     const deltas: Record<string, number> = {};
     if (!advanceDate) return deltas;

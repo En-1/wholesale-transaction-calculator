@@ -310,6 +310,16 @@ export const AgencyTab = memo(function AgencyTab() {
     });
   },[exportData, selectedMetals, grouping]);
 
+  // Фаза 5 (REQ-5.2): один раз после готовности данных отбросить осиротевшие agencyRowInputs (ключи от
+  // покинутых группировок копятся в persist и «оживают») — stale-rowinputs-on-grouping-change.
+  const orphansPrunedRef = useRef(false);
+  useEffect(() => {
+    if (!orphansPrunedRef.current && calculatorRows.length > 0) {
+      orphansPrunedRef.current = true;
+      useAgencyStore.getState().pruneOrphans(calculatorRows.map((r) => r.id));
+    }
+  }, [calculatorRows]);
+
   const weightedAverages = useMemo<Record<string, AgencyWeightedAverage>>(() => {
     const isNewCalc = String(constData['Новый расчет']).toUpperCase() === 'TRUE';
     const averages: Record<string, AgencyWeightedAverage> = {};
