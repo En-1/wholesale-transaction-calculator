@@ -2466,8 +2466,12 @@ let inFlightFetch: Promise<void> | null = null;
 
 export function fetchAllSheets(signal?: AbortSignal): Promise<void> {
   if (inFlightFetch) return inFlightFetch;
-  inFlightFetch = runFetchAllSheets(signal).finally(() => { inFlightFetch = null; });
-  return inFlightFetch;
+  const p = runFetchAllSheets(signal).finally(() => { if (inFlightFetch === p) inFlightFetch = null; });
+  inFlightFetch = p;
+  // Если запрос отменяют (размонтирование / StrictMode setup→cleanup→setup), синхронно освобождаем guard,
+  // чтобы следующий вызов запустил НОВЫЙ fetch, а не унаследовал отменённый промис первого вызова.
+  signal?.addEventListener('abort', () => { if (inFlightFetch === p) inFlightFetch = null; }, { once: true });
+  return p;
 }
 
 async function runFetchAllSheets(signal?: AbortSignal): Promise<void> {

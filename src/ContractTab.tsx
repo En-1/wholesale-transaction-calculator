@@ -20,8 +20,6 @@ import {
   getFilteredRowModel,
   flexRender,
   createColumnHelper,
-  type Row,
-  type Cell,
 } from '@tanstack/react-table';
 
 import {
