@@ -2209,59 +2209,104 @@ export interface DocClientInfo {
   shipmentDiamonds?: number | string;
 }
 // ==========================================
-// 12. DATA FETCH (GLOBAL)
+// 12. DATA FETCH (GLOBAL) — SWR-устойчивость (Фаза 5, REQ-5.5: swr-onmount-only-no-revalidate)
 // ==========================================
 
-export async function fetchAllSheets(): Promise<void> {
+/** Листы справочников в порядке загрузки; имя нужно для диагностики по листам ({sheet,status}). */
+const SHEETS = [
+  { name: 'Export', url: API_URLS.export },
+  { name: 'Terms', url: API_URLS.terms },
+  { name: 'Scoring', url: API_URLS.scoring },
+  { name: 'Const', url: API_URLS.const },
+  { name: 'Metal', url: API_URLS.metal },
+] as const;
+
+/** Backoff между попыткой и единственным retry при сетевом сбое (Фаза 5, REQ-5.5). */
+const FETCH_BACKOFF_MS = 600;
+
+/** Ошибка загрузки с диагностикой по листам — заменяет глухой `every(res.ok)`. */
+export class SheetsFetchError extends Error {
+  readonly failed: { sheet: string; status: number }[];
+  constructor(failed: { sheet: string; status: number }[]) {
+    super(`Не удалось загрузить листы: ${failed.map((f) => `${f.sheet} (${f.status})`).join(', ')}`);
+    this.name = 'SheetsFetchError';
+    this.failed = failed;
+  }
+}
+
+function isAbortError(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { name?: string }).name === 'AbortError';
+}
+
+function makeAbortError(): Error {
+  return Object.assign(new Error('Загрузка отменена'), { name: 'AbortError' });
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Одна попытка загрузки всех листов: сеть → проверка статусов по листам → парсинг снапшота. */
+async function performFetch(signal?: AbortSignal): Promise<ApiDataSnapshot> {
+  const init = signal ? { signal } : undefined;
+  const responses = await Promise.all(SHEETS.map((s) => fetch(s.url, init)));
+
+  // Диагностика по листам вместо responses.every(res.ok): какие листы и с каким статусом упали.
+  const failed = SHEETS
+    .map((s, i) => ({ sheet: s.name, status: responses[i].status, ok: responses[i].ok }))
+    .filter((r) => !r.ok)
+    .map(({ sheet, status }) => ({ sheet, status }));
+  if (failed.length > 0) throw new SheetsFetchError(failed);
+
+  const bodies: unknown[] = await Promise.all(responses.map((r) => r.json()));
+  return buildApiSnapshotFromRawMatrices(
+    extractValuesMatrix(bodies[0]),
+    extractValuesMatrix(bodies[1]),
+    extractValuesMatrix(bodies[2]),
+    extractValuesMatrix(bodies[3]),
+    extractValuesMatrix(bodies[4]),
+  );
+}
+
+/**
+ * Единый загрузчик справочников (Фаза 5). Всегда `throw` при ошибке (кроме отмены — тихий выход).
+ * Устойчивость: один retry с backoff при СЕТЕВОМ сбое (не при non-OK листах и не при отмене);
+ * `AbortController` через `signal`; диагностика по листам (SheetsFetchError). Терм-дефолт НЕ пишется
+ * (REQ-5.3) — вычисляется лениво во вкладке.
+ */
+export async function fetchAllSheets(signal?: AbortSignal): Promise<void> {
   const setApiData = useApiStore.getState().setApiData;
   const reportApiError = useApiStore.getState().reportApiError;
   const isCacheEmpty = useApiStore.getState().export.parsed.length === 0;
 
   try {
-    const responses = await Promise.all([
-      fetch(API_URLS.export),
-      fetch(API_URLS.terms),
-      fetch(API_URLS.scoring),
-      fetch(API_URLS.const),
-      fetch(API_URLS.metal),
-    ]);
-
-    if (!responses.every((res) => res.ok)) {
-      throw new Error('Один или несколько HTTP-ответов не OK');
+    let snapshot: ApiDataSnapshot;
+    try {
+      snapshot = await performFetch(signal);
+    } catch (err) {
+      // Ретраим только сетевые сбои: НЕ отмену и НЕ non-OK листы (SheetsFetchError).
+      if (isAbortError(err) || err instanceof SheetsFetchError) throw err;
+      await delay(FETCH_BACKOFF_MS);
+      if (signal?.aborted) throw makeAbortError();
+      snapshot = await performFetch(signal); // единственный retry с backoff
     }
-
-    const bodies: unknown[] = await Promise.all(
-      responses.map((r) => r.json()),
-    );
-
-    const exportRaw = extractValuesMatrix(bodies[0]);
-    const termsRaw = extractValuesMatrix(bodies[1]);
-    const scoringRaw = extractValuesMatrix(bodies[2]);
-    const constRaw = extractValuesMatrix(bodies[3]);
-    const metalRaw = extractValuesMatrix(bodies[4]);
-
-    const snapshot = buildApiSnapshotFromRawMatrices(
-      exportRaw,
-      termsRaw,
-      scoringRaw,
-      constRaw,
-      metalRaw,
-    );
 
     setApiData(snapshot);
 
     // Терм-дефолт больше НЕ инициализируется здесь (Фаза 5, REQ-5.3: fetch-knows-wholesale-store).
-    // Загрузчик не знает про deal-стор; дефолт условия оплаты вычисляется лениво во вкладке
-    // (`globalPaymentTerm || terms[0]['Условия']`) — то же значение, но без побочной записи в persist.
-
     if (isCacheEmpty) {
       toast.success('Справочники загружены');
     }
   } catch (err) {
+    if (isAbortError(err)) {
+      // Отмена (размонтирование/новый запрос) — не сетевая ошибка: тихо выходим, состояние не трогаем.
+      return;
+    }
     console.error('API Fetch failed.', err);
     reportApiError();
     if (!isCacheEmpty) {
-      toast.error('Ошибка сети. Используются кэшированные данные.');
+      const detail = err instanceof SheetsFetchError ? ` (${err.failed.map((f) => f.sheet).join(', ')})` : '';
+      toast.error(`Ошибка сети. Используются кэшированные данные.${detail}`);
     }
     throw err; // Важно: пробрасываем ошибку дальше для toast.promise
   }

@@ -144,7 +144,20 @@ export default function App() {
   useEffect(() => {
     // Единый загрузчик живёт в shared.tsx (Фаза 5, REQ-5.3: dup-fetchallsheets-divergent).
     // Он всегда `throw`; на mount проглатываем ошибку локально (работа на кэше, тост — внутри фетчера).
-    void fetchAllSheets().catch(() => {});
+    // SWR-устойчивость (REQ-5.5): AbortController отменяет mount-запрос при размонтировании; ревалидация
+    // по фокусу окна — через жизненный цикл useEffect (window-focus, НЕ document.addEventListener).
+    const controller = new AbortController();
+    void fetchAllSheets(controller.signal).catch(() => {});
+
+    const revalidate = () => {
+      void fetchAllSheets().catch(() => {});
+    };
+    window.addEventListener('focus', revalidate);
+
+    return () => {
+      controller.abort();
+      window.removeEventListener('focus', revalidate);
+    };
   }, []);
 
   if (isError && isCacheEmpty) {
