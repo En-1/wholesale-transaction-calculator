@@ -36,7 +36,6 @@ import {
   UiPopover,
   UiTooltip,
   UiListbox,
-  TableSkeleton,
   useApiStore,
   useAppStore,
   useContractStore,
@@ -204,10 +203,11 @@ interface DealHeaderBarProps extends ClientProfilePanelProps {
   openModal: (modal: 'scoring' | 'price' | 'export') => void;
   deliveryCost: string;
   setDeliveryCost: (v: string) => void;
+  isImporting: boolean;
 }
 
 const DealHeaderBar = memo(function DealHeaderBar({
-  onImportClick, onDownloadTemplate, openModal, deliveryCost, setDeliveryCost,
+  onImportClick, onDownloadTemplate, openModal, deliveryCost, setDeliveryCost, isImporting,
   clientName, clientInn, setClientName, setClientInn, historyMass, setHistoryMass,
 }: DealHeaderBarProps) {
   return (
@@ -221,9 +221,10 @@ const DealHeaderBar = memo(function DealHeaderBar({
           <button
             onClick={onImportClick}
             type="button"
-            className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-900 border-r border-slate-300 bg-transparent hover:bg-slate-200/50 transition-colors"
+            disabled={isImporting}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-900 border-r border-slate-300 bg-transparent hover:bg-slate-200/50 transition-colors disabled:opacity-50 disabled:cursor-wait"
           >
-            <Icons.FileUp className="h-4 w-4 text-slate-600" />
+            {isImporting ? <Icons.Spinner className="h-4 w-4 text-slate-600" /> : <Icons.FileUp className="h-4 w-4 text-slate-600" />}
             Импорт
           </button>
 
@@ -419,9 +420,7 @@ export const ContractTab = memo(function ContractTab() {
   const future = useContractStore((s) => s.future);
   
   const [activeModal, setActiveModal] = useState<'scoring' | 'price' | 'export' | null>(null);
-  const [isModalReady, setIsModalReady] = useState(false);
   const openModal = useCallback((modal: 'scoring' | 'price' | 'export') => {
-    setIsModalReady(true);
     setActiveModal(modal);
   }, []);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
@@ -430,6 +429,7 @@ export const ContractTab = memo(function ContractTab() {
 
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
+  const [isImporting, setIsImporting] = useState(false); // Фаза 6: индикация импорта XLSX + guard
 
   const handleGroupingSelect = useCallback(
     async (v: string) => {
@@ -864,7 +864,9 @@ export const ContractTab = memo(function ContractTab() {
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (isImporting) return; // guard от повторного запуска, пока идёт импорт
 
+    setIsImporting(true);
     try {
       const buffer = await file.arrayBuffer();
       const wb = new ExcelJS.Workbook();
@@ -934,6 +936,7 @@ export const ContractTab = memo(function ContractTab() {
       console.error(err);
       toast.error("Ошибка при чтении файла");
     } finally {
+      setIsImporting(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -1185,6 +1188,7 @@ export const ContractTab = memo(function ContractTab() {
       openModal={openModal}
       deliveryCost={deliveryCost}
       setDeliveryCost={setDeliveryCost}
+      isImporting={isImporting}
       clientName={clientName}
       clientInn={clientInn}
       setClientName={setClientName}
@@ -1528,9 +1532,7 @@ export const ContractTab = memo(function ContractTab() {
           setClientInn={setClientInn} 
         />
         
-        {!isModalReady ? (
-          <TableSkeleton rows={4} />
-        ) : (
+        {(
           <div className="flex flex-col gap-6 mx-auto">
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col gap-3 shadow-sm">
               <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-2">Итоги для выгрузки</h3>
@@ -1598,9 +1600,7 @@ export const ContractTab = memo(function ContractTab() {
         </div>
       }>
         
-        {!isModalReady ? (
-          <TableSkeleton rows={8} />
-        ) : (
+        {(
           <div className="flex flex-col gap-8">
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <table className="w-full text-left text-sm whitespace-nowrap">
@@ -1675,9 +1675,7 @@ export const ContractTab = memo(function ContractTab() {
           setClientInn={setClientInn} 
         />
         
-        {!isModalReady ? (
-          <TableSkeleton rows={10} />
-        ) : (
+        {(
           <div className="overflow-x-auto border border-slate-200 rounded-xl max-w-5xl mx-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50">
