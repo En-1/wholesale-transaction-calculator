@@ -688,6 +688,9 @@ export function NumberInput({
   const autoId = useId();
   const inputId = id ?? autoId;
   const [local, setLocal] = useState(value);
+  // Фаза 6: фокус через React-состояние (onFocus/onBlur) вместо document.activeElement
+  // (wheel-handler-reads-document-activeelement) — прокрутка колесом действует только на сфокусированном поле.
+  const [isFocused, setIsFocused] = useState(false);
   const wheelStep = wheelStepProp ?? defaultWheelStep(variant);
 
   useEffect(() => {
@@ -695,6 +698,7 @@ export function NumberInput({
   }, [value]);
 
   const commit = () => {
+    setIsFocused(false);
     if (local !== value) {
       if (onPushHistory) onPushHistory();
       onChange(local);
@@ -703,8 +707,7 @@ export function NumberInput({
   };
 
   const handleWheel = (e: WheelEvent<HTMLInputElement>) => {
-    const t = e.target as HTMLElement;
-    if (document.activeElement !== t) return;
+    if (!isFocused) return;
     e.preventDefault();
     const direction = e.deltaY < 0 ? 1 : -1;
     
@@ -734,6 +737,7 @@ export function NumberInput({
       value={local}
       autoComplete="off"
       onValueChange={(vals) => { setLocal(vals.value); }}
+      onFocus={() => setIsFocused(true)}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {

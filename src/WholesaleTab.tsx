@@ -445,7 +445,6 @@ export const WholesaleTab = memo(function WholesaleTab() {
   const undo = useWholesaleStore((s) => s.undo);
   const redo = useWholesaleStore((s) => s.redo);
   
-  const [metalMenuOpen, setMetalMenuOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<'scoring' | 'price' | 'export' | null>(null);
   const [isModalReady, setIsModalReady] = useState(false);
   const openModal = useCallback((modal: 'scoring' | 'price' | 'export') => {
@@ -454,24 +453,12 @@ export const WholesaleTab = memo(function WholesaleTab() {
   }, []);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [globalMass, setGlobalMass] = useState('');
-  const metalWrapRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeGlobalTerm = globalPaymentTerm || (terms.length > 0 ? terms[0]['Условия'] ?? '' : '');
 
   // Export Loading States
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
-
-  useEffect(() => {
-    if (!metalMenuOpen) return;
-    const close = (e: MouseEvent) => {
-      const el = metalWrapRef.current;
-      if (el && !el.contains(e.target as Node)) setMetalMenuOpen(false);
-    };
-    // eslint-disable-next-line no-restricted-syntax, no-restricted-properties -- Фаза 6: native-mousedown-listener-metal-menu (заменить на UiPopover)
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [metalMenuOpen]);
 
   const paymentTermOptions = useMemo(
     () =>
@@ -1402,39 +1389,44 @@ export const WholesaleTab = memo(function WholesaleTab() {
           </div>
           
           <UiTooltip content={selectedMetals.join(', ') || 'Не выбрано'}>
-            <div ref={metalWrapRef} className="relative">
-              <button onClick={() => setMetalMenuOpen(!metalMenuOpen)} className="flex items-center gap-2 px-3 py-1.5 border border-slate-200 rounded-md hover:bg-slate-50 w-[160px] justify-between transition-colors">
-                <div className="flex items-center gap-2 overflow-hidden">
-                  <div className="w-2 h-2 rounded-full bg-slate-400 shrink-0"></div>
-                  
-                  {selectedMetals.length === 1 ? (
-                    <span className="text-slate-900 font-semibold text-[13px] truncate">
-                      {selectedMetals[0]}
-                    </span>
-                  ) : (
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-slate-600 font-medium text-[13px]">Металлы</span>
-                      {selectedMetals.length > 0 && (
-                        <span className="flex items-center justify-center bg-slate-200 text-slate-800 text-[10px] font-bold h-4 w-4 rounded-full">
-                          {selectedMetals.length}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <Icons.ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              </button>
-              {metalMenuOpen && (
-                <div className="absolute left-0 top-full z-50 mt-1 flex w-56 flex-col gap-1 rounded-xl border border-slate-200 bg-white py-2 shadow-lg">
+            {/* Фаза 6: меню металлов на UiPopover (native-mousedown-listener-metal-menu) — закрытие по
+                клику-вне/Escape встроено в UiPopover (useDismiss), без document.addEventListener. */}
+            <UiPopover
+              className="[&>button]:w-[160px] [&>button]:justify-between [&>button]:px-3 [&>button]:py-1.5 [&>button]:rounded-md [&>button]:shadow-none"
+              label={
+                <>
+                  <div className="flex items-center gap-2 overflow-hidden">
+                    <div className="w-2 h-2 rounded-full bg-slate-400 shrink-0"></div>
+
+                    {selectedMetals.length === 1 ? (
+                      <span className="text-slate-900 font-semibold text-[13px] truncate">
+                        {selectedMetals[0]}
+                      </span>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-slate-600 font-medium text-[13px]">Металлы</span>
+                        {selectedMetals.length > 0 && (
+                          <span className="flex items-center justify-center bg-slate-200 text-slate-800 text-[10px] font-bold h-4 w-4 rounded-full">
+                            {selectedMetals.length}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <Icons.ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </>
+              }
+              panel={
+                <div className="flex w-48 flex-col gap-1">
                   {METAL_OPTIONS.map((metal) => (
-                    <label key={metal} onClick={(e) => e.stopPropagation()} className="flex cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-slate-50">
+                    <label key={metal} className="flex cursor-pointer items-center gap-3 px-2 py-1.5 transition-colors hover:bg-slate-50 rounded-md">
                       <input type="checkbox" checked={selectedMetals.includes(metal)} onChange={() => toggleMetal(metal)} className="h-4 w-4 cursor-pointer accent-slate-600" />
                       <span className="text-sm font-medium text-slate-600">{metal}</span>
                     </label>
                   ))}
                 </div>
-              )}
-            </div>
+              }
+            />
           </UiTooltip>
 
           <UiTooltip content={`Группировка: ${grouping}`}>
