@@ -56,7 +56,7 @@ import {
   CalculatorLayout,
   VirtualizedTable,
   ClientEditBlock,
-  fetchAllSheets,
+  useDealActions,
   PaymentScheduleWidget,
   type PaymentScheduleItem
 } from './shared';
@@ -1022,29 +1022,10 @@ export const AgencyTab = memo(function AgencyTab() {
     toast.success('Фильтры сброшены');
   }, [resetFilters, table, setMassActionLoss]);
 
-  const handleResetAll = useCallback(async () => {
-    const confirmed = await confirmDialog({
-      title: 'Очистка сделки',
-      description: 'Вы уверены, что хотите полностью очистить сделку, включая профиль клиента?',
-      confirmText: 'Очистить',
-      type: 'danger'
-    });
-    if (confirmed) {
-      startTransition(() => {
-        useAppStore.getState().resetProfile();
-        useAgencyStore.getState().resetDeal();
-        table.getColumn('groupName')?.setFilterValue('');
-        setGlobalMass('');
-        setMassActionLoss('');
-      });
-      
-      toast.promise(fetchAllSheets(), {
-        loading: 'Очистка сделки и обновление справочников...',
-        success: 'Сделка очищена, справочники обновлены',
-        error: 'Сделка очищена, но справочники не удалось обновить (ошибка сети)'
-      });
-    }
-  }, [table, setMassActionLoss]);
+  // Фаза 5 (REQ-5.4, решение №3): общий обработчик сброса — рефетчит справочники ВЕЗДЕ (как и раньше у Агента).
+  const resetDeal = useCallback(() => useAgencyStore.getState().resetDeal(), []);
+  const onExtraReset = useCallback(() => { setGlobalMass(''); setMassActionLoss(''); }, [setMassActionLoss]);
+  const { handleResetAll } = useDealActions({ resetDeal, table, onExtraReset });
 
   const clientProfilePanel = (
     <div className="flex flex-col gap-5 w-64">

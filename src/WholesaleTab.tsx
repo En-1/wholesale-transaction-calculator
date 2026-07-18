@@ -42,6 +42,7 @@ import {
   useAppStore,
   useWholesaleStore,
   confirmDialog,
+  useDealActions,
   parseNum,
   parsePercent,
   parseUserInputPercent,
@@ -1129,23 +1130,11 @@ export const WholesaleTab = memo(function WholesaleTab() {
     toast.success('Фильтры сброшены');
   }, [resetFilters, table]);
 
-  const handleResetAll = useCallback(async () => {
-    const confirmed = await confirmDialog({
-      title: 'Очистка сделки',
-      description: 'Вы уверены, что хотите полностью очистить сделку, включая профиль клиента?',
-      confirmText: 'Очистить',
-      type: 'danger'
-    });
-    if (confirmed) {
-      startTransition(() => {
-        useAppStore.getState().resetProfile();
-        useWholesaleStore.getState().resetDeal();
-        table.getColumn('groupName')?.setFilterValue('');
-        setGlobalMass('');
-      });
-      toast.success('Сделка полностью очищена');
-    }
-  }, [table]);
+  // Фаза 5 (REQ-5.4, решение №3): общий обработчик сброса — рефетчит справочники ВЕЗДЕ.
+  // Ранее Опт НЕ рефетчил справочники при сбросе (расхождение с Подряд/Агент) — теперь унифицировано.
+  const resetDeal = useCallback(() => useWholesaleStore.getState().resetDeal(), []);
+  const onExtraReset = useCallback(() => setGlobalMass(''), []);
+  const { handleResetAll } = useDealActions({ resetDeal, table, onExtraReset });
 
   const clientProfilePanel = (
     <div className="flex flex-col gap-5 w-64">

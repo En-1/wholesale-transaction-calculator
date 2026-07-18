@@ -13,10 +13,12 @@
  */
 
 import {
+  useCallback,
   useEffect,
   useId,
   useState,
   memo,
+  startTransition,
   type FC,
   type ReactNode,
   type WheelEvent,
@@ -2263,4 +2265,58 @@ export async function fetchAllSheets(): Promise<void> {
     }
     throw err; // Важно: пробрасываем ошибку дальше для toast.promise
   }
+}
+
+// ==========================================
+// 13. ОБЩИЕ ДЕЙСТВИЯ СДЕЛКИ (Фаза 5, REQ-5.4: massaction-handlers-cloned-resetall-diverges)
+// ==========================================
+
+/** Минимальный структурный тип таблицы, нужный для сброса фильтра группы (совместим с @tanstack Table<T>). */
+interface ResettableTable {
+  getColumn: (columnId: string) => { setFilterValue: (value: unknown) => void } | undefined;
+}
+
+interface UseDealActionsOptions {
+  /** Сброс данных активной сделки конкретного стора (store.resetDeal). */
+  resetDeal: () => void;
+  /** Таблица вкладки — для сброса фильтра колонки groupName. */
+  table: ResettableTable;
+  /** Вкладко-локальный сброс (setGlobalMass('') и, при наличии, setMassActionLoss('')). */
+  onExtraReset?: () => void;
+}
+
+/**
+ * Общий обработчик «Очистить всё» для трёх вкладок (Фаза 5, REQ-5.4, решение №3).
+ * Инвариант: сброс рефетчит справочники ВЕЗДЕ (Опт больше не исключение — раньше не рефетчил).
+ * Затирание общего профиля клиента — намеренно (решение №3), не «чинить». JSX-совместимо: useCallback,
+ * чтение сторов через getState, общий confirmDialog (без нативных диалогов).
+ */
+export function useDealActions(opts: UseDealActionsOptions): { handleResetAll: () => Promise<void> } {
+  const { resetDeal, table, onExtraReset } = opts;
+
+  const handleResetAll = useCallback(async () => {
+    const confirmed = await confirmDialog({
+      title: 'Очистка сделки',
+      description: 'Вы уверены, что хотите полностью очистить сделку, включая профиль клиента?',
+      confirmText: 'Очистить',
+      type: 'danger',
+    });
+    if (!confirmed) return;
+
+    startTransition(() => {
+      useAppStore.getState().resetProfile(); // затирание общего профиля — намеренно (решение №3)
+      resetDeal();
+      table.getColumn('groupName')?.setFilterValue('');
+      onExtraReset?.();
+    });
+
+    // Решение №3: сброс рефетчит справочники ВЕЗДЕ (унифицировано с Подряд/Агент; Опт добавлен).
+    toast.promise(fetchAllSheets(), {
+      loading: 'Очистка сделки и обновление справочников...',
+      success: 'Сделка очищена, справочники обновлены',
+      error: 'Сделка очищена, но справочники не удалось обновить (ошибка сети)',
+    });
+  }, [resetDeal, table, onExtraReset]);
+
+  return { handleResetAll };
 }
