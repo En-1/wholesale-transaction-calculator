@@ -132,7 +132,7 @@ const SpecificationPDF = ({ groupedData, clientName, clientInn, totals }: {
           <Text style={[styles.colHeader, { width: '20%' }]}>Условия оплаты</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Масса, г</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Баз. сумма, руб.</Text>
-          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Скидка, %</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Скидка</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Итого, руб.</Text>
         </View>
 
@@ -280,7 +280,7 @@ const PriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn, marku
           <Text style={[styles.colHeader, { width: '30%' }]}>Аналитическая Группа</Text>
           <Text style={[styles.colHeader, { width: '25%' }]}>Группа Прайс</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Прайс, руб</Text>
-          <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Скидка, %</Text>
+          <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Скидка</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Итоговая цена</Text>
         </View>
         
@@ -335,9 +335,9 @@ const ContractSpecificationPDF = ({ groupedData, clientName, clientInn, totals }
         <View style={styles.tableHeaderRow}>
           <Text style={[styles.colHeader, { width: '30%' }]}>Группа</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Масса, г</Text>
-          <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Потери, %</Text>
+          <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Потери</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Баз. работа, руб.</Text>
-          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Скидка, %</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Скидка</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Итого работа, руб.</Text>
         </View>
 
@@ -448,9 +448,9 @@ const ContractPriceListPDF = ({ data, evalSum, clientName, clientInn }: {
         <View style={styles.tableHeaderRow}>
           <Text style={[styles.colHeader, { width: '30%' }]}>Аналитическая Группа</Text>
           <Text style={[styles.colHeader, { width: '25%' }]}>Группа Прайс</Text>
-          <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Потери, %</Text>
+          <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Потери</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Баз. работа</Text>
-          <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Скидка, %</Text>
+          <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Скидка</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Итог. работа</Text>
         </View>
         
@@ -505,9 +505,9 @@ const AgencySpecificationPDF = ({ groupedData, clientName, clientInn, totals }: 
           <Text style={[styles.colHeader, { width: '25%' }]}>Группа</Text>
           <Text style={[styles.colHeader, { width: '15%' }]}>Условия оплаты</Text>
           <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Масса, г</Text>
-          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Потери, %</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Потери</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Баз. работа, руб.</Text>
-          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Скидка, %</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Скидка</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Итого сумма, руб.</Text>
         </View>
 
@@ -595,9 +595,9 @@ const AgencyPriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn,
         <View style={styles.tableHeaderRow}>
           <Text style={[styles.colHeader, { width: '25%' }]}>Аналитическая Группа</Text>
           <Text style={[styles.colHeader, { width: '20%' }]}>Группа Рарус</Text>
-          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Потери, %</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Потери</Text>
           <Text style={[styles.colHeader, { width: '15%', textAlign: 'right' }]}>Баз. работа</Text>
-          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Скидка, %</Text>
+          <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Скидка</Text>
           <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Итог. работа</Text>
           <Text style={[styles.colHeader, { width: '10%', textAlign: 'right' }]}>Итого сумма</Text>
         </View>
@@ -835,7 +835,7 @@ export const downloadPriceListXLSX = async (data: WholesalePriceListRow[], payme
 
   ws.addRow([]);
 
-  const tableHeader = ws.addRow(['Аналитическая Группа', 'Группа Прайс', 'Базовая цена, ₽', 'Скидка, %', 'Итоговая цена, ₽']);
+  const tableHeader = ws.addRow(['Аналитическая Группа', 'Группа Прайс', 'Базовая цена, ₽', 'Скидка', 'Итоговая цена, ₽']);
   tableHeader.eachCell(styleHeader);
 
   ws.columns = [
@@ -1053,7 +1053,7 @@ export const downloadContractSpecificationXLSX = async (groupedData: Map<string,
   ws.addRow([`Клиент: ${clientName || '-'} / ИНН: ${clientInn || '-'}`]).font = { color: { argb: 'FF64748B' } };
   ws.addRow([]);
 
-  const headerRow = ws.addRow(['Группа', 'Масса, г', 'Потери, %', 'Базовая работа, руб.', 'Скидка, %', 'Итого работа, руб.']);
+  const headerRow = ws.addRow(['Группа', 'Масса, г', 'Потери', 'Базовая работа, руб.', 'Скидка', 'Итого работа, руб.']);
   headerRow.eachCell(styleHeader);
 
   ws.views = [{ state: 'frozen', xSplit: 0, ySplit: 4 }];
@@ -1189,7 +1189,7 @@ export const downloadContractPriceListXLSX = async (data: ContractPriceListRow[]
 
   ws.addRow([]);
 
-  const tableHeader = ws.addRow(['Аналитическая Группа', 'Группа Прайс', 'Потери, %', 'Базовая работа, ₽', 'Скидка, %', 'Итоговая работа, ₽']);
+  const tableHeader = ws.addRow(['Аналитическая Группа', 'Группа Прайс', 'Потери', 'Базовая работа, ₽', 'Скидка', 'Итоговая работа, ₽']);
   tableHeader.eachCell(styleHeader);
 
   ws.columns = [
@@ -1408,7 +1408,7 @@ export const downloadAgencySpecificationXLSX = async (groupedData: Map<string, A
   ws.addRow([`Клиент: ${clientName || '-'} / ИНН: ${clientInn || '-'}`]).font = { color: { argb: 'FF64748B' } };
   ws.addRow([]);
 
-  const headerRow = ws.addRow(['Группа', 'Условия оплаты', 'Масса, г', 'Потери, %', 'Базовая работа, руб.', 'Скидка, %', 'Итого сумма, руб.']);
+  const headerRow = ws.addRow(['Группа', 'Условия оплаты', 'Масса, г', 'Потери', 'Базовая работа, руб.', 'Скидка', 'Итого сумма, руб.']);
   headerRow.eachCell(styleHeader);
 
   ws.views = [{ state: 'frozen', xSplit: 0, ySplit: 4 }];
@@ -1513,7 +1513,7 @@ export const downloadAgencyPriceListXLSX = async (data: AgencyPriceListRow[], pa
 
   ws.addRow([]);
 
-  const tableHeader = ws.addRow(['Аналитическая Группа', 'Группа Рарус', 'Потери, %', 'Базовая работа, ₽', 'Скидка, %', 'Итоговая работа, ₽', 'Итого сумма, ₽']);
+  const tableHeader = ws.addRow(['Аналитическая Группа', 'Группа Рарус', 'Потери', 'Базовая работа, ₽', 'Скидка', 'Итоговая работа, ₽', 'Итого сумма, ₽']);
   tableHeader.eachCell(styleHeader);
 
   ws.columns = [
