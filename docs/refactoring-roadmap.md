@@ -266,3 +266,24 @@ golden-master (Фаза 1) и осталось байт-в-байт на все�
 проекта — MR `origin/main → upstream/main` с приложенными артефактами всех фичей (006–012), гейтами
 `/speckit-analyze` + `formula-verifier` + `code-reviewer` и прогоном проверок. До релиза — **ручное
 тестирование на стенде** (перф/визуал/сеть/persist), которое golden не покрывает.
+
+## Pre-release closeout (перед релизом в upstream)
+
+Роадмап (8/8) закрыт; до релиза остаются три пункта — два для человека, один небольшой код-таск:
+
+1. **Дед-код гейт (013 — отложен с Фазы 0, так и не был включён).** `noUnusedLocals`/`noUnusedParameters`
+   всё ещё `false`; eslint `no-unused-vars` — `off`. Замер (`tsc --noUnusedLocals --noUnusedParameters`,
+   read-only): **20 неиспользуемых** (импорты `ExportRow`/`ScoringRow`/`parseUserInputPercent` в 3 табах,
+   `FloatingFocusManager`/`parsePercent`/`isNotZeroGroup` в shared, локали `paymentScheduleTopContent`,
+   параметры `dominantTerm`/`clientInn` в documents) + **мёртвый экспорт `TableSkeleton`** (осиротел после
+   снятия `isModalReady` в Фазе 6, `shared.tsx:618`). Задача: включить гейт + закрыть 20 + удалить
+   `TableSkeleton`; опц. разовый `knip`/`ts-prune` по неиспользуемым экспортам flat-файлов. Риск низкий,
+   golden байт-в-байт (удаляется только неиспользуемое), Sonnet/medium, гейты на Opus.
+2. **Ручной smoke на стенде (SC-010).** Переключение промо (не залипает), отзывчивость ввода (Profiler),
+   попап металлов, спиннер импорта, модалки; persist-гидрация в живом браузере, сетевая устойчивость
+   `fetchAllSheets`, UX формы тех-входа.
+3. **Релиз в upstream** (см. выше).
+
+**Виртуализация — доработок НЕ требует:** `VirtualizedTable` + `useVirtualizer` на месте; Фаза 6-A
+(стабильный модульный `columnHelper` + минимальные deps) устранила лишнюю пересборку колонок на ввод.
+Тюнинг `overscan`/`estimateSize` — только если стендовый smoke выявит лаг на больших прайсах.
