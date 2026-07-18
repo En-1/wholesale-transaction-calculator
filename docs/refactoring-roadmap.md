@@ -152,7 +152,7 @@
 
 ---
 
-## Фаза 4 — «Документ == экран» + шапка условий прайса · риск: средний · **[Δ]** · ◀ ТЕКУЩАЯ · task-spec: [phase-4-task-spec.md](phase-4-task-spec.md)
+## Фаза 4 — «Документ == экран» + шапка условий прайса · риск: средний · **[Δ]** · ✅ ЗАКРЫТА (2026-07-18, фича 010-doc-single-source — 6 частей A→F, под-коммит на часть; golden: dealCalculations/edge-cases/document-payload изменены ТОЛЬКО добавлением ключей baseSum/basePriceDisplay/pricePerGram (+Подряд virtualRevenue/virtualRowMargin) и аргумента markupPrice, значения существующих величин байт-в-байт, reverse-margin не тронут; +13 юнит-тестов (185 всего); documents.tsx без арифметики и без any (no-explicit-any:error); typecheck:strict/lint/test зелёные; гейты /speckit-analyze + formula-verifier + code-review — PASS) · task-spec: [phase-4-task-spec.md](phase-4-task-spec.md)
 
 **Цель:** документы только форматируют готовые поля; убрать расхождения вывода. **Предусловие:** Фаза 2.
 
