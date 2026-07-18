@@ -679,7 +679,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
         await downloadScoringPDF(scoringPivotTable, isPromoMode, promoPricesTable);
       } else if (type === 'PriceList') {
         const evalSum = parseNum(totalShipment) + Object.values(dealCalculations).reduce((acc, c) => acc + (c.isActive ? c.scoringBase : 0), 0);
-        await downloadPriceListPDF(priceListTable, globalPaymentTerm, evalSum, priceListMarkup);
+        await downloadPriceListPDF(priceListTable, activeGlobalTerm, evalSum, priceListMarkup);
       }
       toast.success('PDF успешно сгенерирован');
     } catch (e) {
@@ -709,7 +709,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
         await downloadScoringXLSX(scoringPivotTable, isPromoMode, promoPricesTable);
       } else if (type === 'PriceList') {
         const evalSum = parseNum(totalShipment) + Object.values(dealCalculations).reduce((acc, c) => acc + (c.isActive ? c.scoringBase : 0), 0);
-        await downloadPriceListXLSX(priceListTable, globalPaymentTerm, evalSum, priceListMarkup);
+        await downloadPriceListXLSX(priceListTable, activeGlobalTerm, evalSum, priceListMarkup);
       }
       toast.success('XLSX успешно сгенерирован');
     } catch (e) {
@@ -767,7 +767,9 @@ export const WholesaleTab = memo(function WholesaleTab() {
       if (!ws) throw new Error("Файл пуст");
 
       const nextInputs = { ...useWholesaleStore.getState().rowInputs };
-      const currentGlobalTerm = useWholesaleStore.getState().globalPaymentTerm;
+      // Ленивый терм-дефолт (Фаза 5, REQ-5.3): фетчер больше не пишет globalPaymentTerm в стор, поэтому
+      // дефолт условия для импортированных строк резолвим тем же fallback terms[0], что и экран/расчёт.
+      const currentGlobalTerm = useWholesaleStore.getState().globalPaymentTerm || (terms.length > 0 ? terms[0]['Условия'] ?? '' : '');
       let updated = 0;
       let notFound = 0;
 
@@ -1848,7 +1850,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
 
         {/* Фаза 4 (фича 010): шапка условий — раскрывает наценку, спрятанную в итоговой цене (в базовой её нет). */}
         <div className="max-w-4xl mx-auto mb-3 text-sm text-slate-600">
-          Условия: <span className="font-semibold text-slate-800">{globalPaymentTerm || '—'}</span>, наценка{' '}
+          Условия: <span className="font-semibold text-slate-800">{activeGlobalTerm || '—'}</span>, наценка{' '}
           <span className="font-semibold text-slate-800">{formatPercent(priceListMarkup)}</span>
         </div>
 

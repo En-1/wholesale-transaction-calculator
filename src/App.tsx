@@ -9,17 +9,14 @@
  * -----------------
  */
 import { useEffect } from 'react';
-import { Toaster, toast } from 'sonner';
+import { Toaster } from 'sonner';
 import {
-  API_URLS,
   Icons,
-  buildApiSnapshotFromRawMatrices,
-  extractValuesMatrix,
   useApiStore,
   useAppStore,
-  useWholesaleStore,
   GlobalConfirmProvider,
   TECH_PASSWORD,
+  fetchAllSheets,
 } from './shared';
 import { WholesaleTab } from './WholesaleTab';
 import { ContractTab } from './ContractTab';
@@ -137,67 +134,7 @@ function HardErrorScreen() {
 }
 
 // ==========================================
-// 2. DATA FETCH (REACT LAYER)
-// ==========================================
-
-export async function fetchAllSheets(): Promise<void> {
-  const setApiData = useApiStore.getState().setApiData;
-  const reportApiError = useApiStore.getState().reportApiError;
-  const setGlobalPaymentTerm = useWholesaleStore.getState().setGlobalPaymentTerm;
-  const isCacheEmpty = useApiStore.getState().export.parsed.length === 0;
-
-  try {
-    const responses = await Promise.all([
-      fetch(API_URLS.export),
-      fetch(API_URLS.terms),
-      fetch(API_URLS.scoring),
-      fetch(API_URLS.const),
-      fetch(API_URLS.metal),
-    ]);
-
-    if (!responses.every((res) => res.ok)) {
-      throw new Error('Один или несколько HTTP-ответов не OK');
-    }
-
-    const bodies: unknown[] = await Promise.all(
-      responses.map((r) => r.json()),
-    );
-
-    const exportRaw = extractValuesMatrix(bodies[0]);
-    const termsRaw = extractValuesMatrix(bodies[1]);
-    const scoringRaw = extractValuesMatrix(bodies[2]);
-    const constRaw = extractValuesMatrix(bodies[3]);
-    const metalRaw = extractValuesMatrix(bodies[4]);
-
-    const snapshot = buildApiSnapshotFromRawMatrices(
-      exportRaw,
-      termsRaw,
-      scoringRaw,
-      constRaw,
-      metalRaw,
-    );
-
-    setApiData(snapshot);
-
-    const firstTerm = snapshot.terms.parsed[0]?.['Условия'] ?? '';
-    if (firstTerm && !useWholesaleStore.getState().globalPaymentTerm) {
-      setGlobalPaymentTerm(firstTerm);
-    }
-
-    if (isCacheEmpty) {
-      toast.success('Справочники загружены');
-    }
-  } catch (err) {
-    console.error('API Fetch failed.', err);
-    reportApiError();
-    if (!isCacheEmpty) {
-      toast.error('Ошибка сети. Используются кэшированные данные.');
-    }
-  }
-}
-
-// ==========================================
-// 3. ROOT APP
+// 2. ROOT APP
 // ==========================================
 
 export default function App() {
@@ -205,7 +142,9 @@ export default function App() {
   const isCacheEmpty = useApiStore((s) => s.export.parsed.length === 0);
 
   useEffect(() => {
-    void fetchAllSheets();
+    // Единый загрузчик живёт в shared.tsx (Фаза 5, REQ-5.3: dup-fetchallsheets-divergent).
+    // Он всегда `throw`; на mount проглатываем ошибку локально (работа на кэше, тост — внутри фетчера).
+    void fetchAllSheets().catch(() => {});
   }, []);
 
   if (isError && isCacheEmpty) {

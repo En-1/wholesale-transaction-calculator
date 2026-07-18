@@ -2162,7 +2162,6 @@ export interface DocClientInfo {
 export async function fetchAllSheets(): Promise<void> {
   const setApiData = useApiStore.getState().setApiData;
   const reportApiError = useApiStore.getState().reportApiError;
-  const setGlobalPaymentTerm = useWholesaleStore.getState().setGlobalPaymentTerm;
   const isCacheEmpty = useApiStore.getState().export.parsed.length === 0;
 
   try {
@@ -2198,10 +2197,9 @@ export async function fetchAllSheets(): Promise<void> {
 
     setApiData(snapshot);
 
-    const firstTerm = snapshot.terms.parsed[0]?.['Условия'] ?? '';
-    if (firstTerm && !useWholesaleStore.getState().globalPaymentTerm) {
-      setGlobalPaymentTerm(firstTerm);
-    }
+    // Терм-дефолт больше НЕ инициализируется здесь (Фаза 5, REQ-5.3: fetch-knows-wholesale-store).
+    // Загрузчик не знает про deal-стор; дефолт условия оплаты вычисляется лениво во вкладке
+    // (`globalPaymentTerm || terms[0]['Условия']`) — то же значение, но без побочной записи в persist.
 
     if (isCacheEmpty) {
       toast.success('Справочники загружены');
