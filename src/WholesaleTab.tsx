@@ -61,6 +61,10 @@ import {
   VirtualizedTable,
   ClientEditBlock,
   PaymentScheduleWidget,
+  createMemoizedRow,
+  makeRowPatcher,
+  METAL_BADGE_CLASS,
+  GROUP_NAME_CLASS,
   type PaymentScheduleItem
 } from './shared';
 
@@ -107,46 +111,25 @@ export interface WholesalePriceListRow {
 // 2. MICRO-COMPONENTS (WIDGETS & CELLS)
 // ==========================================
 
-const MemoizedTableRow = memo(({ row }: { row: Row<TableRowData> }) => {
-  const isActive = row.original.calc.isActive;
-  return (
-    <tr className={`group transition-colors duration-150 border-b border-slate-200 h-[56px] ${isActive ? 'bg-white' : 'bg-slate-50/40 opacity-70'}`}>
-      {row.getVisibleCells().map((cell: Cell<TableRowData, unknown>, index: number) => {
-        const isFactZone = index >= 6;
-        const isLast = index === row.getVisibleCells().length - 1;
-        
-        const bgClass = isFactZone ? 'bg-slate-100/50 group-hover:bg-slate-300/40' : 'group-hover:bg-slate-50';
-        const borderClass = isLast ? '' : isFactZone ? 'border-r border-slate-200' : '';
-        
-        return (
-          <td key={cell.id} className={`py-0.5 px-2 box-border align-top ${bgClass} ${borderClass}`}>
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </td>
-        );
-      })}
-    </tr>
-  );
-}, (prev, next) => {
-  if (prev.row.original.id !== next.row.original.id) return false;
-  const p = prev.row.original.calc;
-  const n = next.row.original.calc;
-  if (p.input.massPlan !== n.input.massPlan) return false;
-  if (p.input.sumPlan !== n.input.sumPlan) return false;
-  if (p.input.manualDiscount !== n.input.manualDiscount) return false;
-  if (p.input.paymentTerm !== n.input.paymentTerm) return false;
-  if (p.isActive !== n.isActive) return false;
-  if (p.massDeal !== n.massDeal) return false;
-  if (p.sumDeal !== n.sumDeal) return false;
-  if (p.margin !== n.margin) return false;
-  if (p.profitability !== n.profitability) return false;
-  if (p.finalDiscount !== n.finalDiscount) return false;
-  if (p.scoringDiscount !== n.scoringDiscount) return false;
-  if (p.localLimitMargin !== n.localLimitMargin) return false;
-  if (p.virtualProfitability !== n.virtualProfitability) return false;
-  if (p.netProfitabilityRow !== n.netProfitabilityRow) return false;
-  if (p.isPromoApplied !== n.isPromoApplied) return false; // Фаза 6: фикс залипшего бейджа «Акция»/фона
-  return true;
-});
+// Фаза 6 (фича 012): строка через общую фабрику createMemoizedRow (shared.tsx). factZoneStart=6;
+// компаратор сверяет поля Опта, включая isPromoApplied (фикс залипшего бейджа «Акция»/фона).
+const MemoizedTableRow = createMemoizedRow<TableRowData>(6, [
+  (c) => c.input.massPlan,
+  (c) => c.input.sumPlan,
+  (c) => c.input.manualDiscount,
+  (c) => c.input.paymentTerm,
+  (c) => c.isActive,
+  (c) => c.massDeal,
+  (c) => c.sumDeal,
+  (c) => c.margin,
+  (c) => c.profitability,
+  (c) => c.finalDiscount,
+  (c) => c.scoringDiscount,
+  (c) => c.localLimitMargin,
+  (c) => c.virtualProfitability,
+  (c) => c.netProfitabilityRow,
+  (c) => c.isPromoApplied, // Фаза 6: фикс залипшего бейджа «Акция»/фона
+]);
 
 // ==========================================
 // 3. MAIN TAB
@@ -157,6 +140,12 @@ const METAL_OPTIONS =['Золото 585', 'Золото 375', 'Серебро 92
 // Фаза 6: columnHelper на уровне модуля — стабильная ссылка, `columns` useMemo не инвалидируется на ввод
 // (columnhelper-recreated-defeats-columns-memo).
 const columnHelper = createColumnHelper<TableRowData>();
+
+// Фаза 6: bind-патчер строки ввода Опта (get/set пара useWholesaleStore) — дедуп построчного get→merge→set.
+const patchRow = makeRowPatcher<RowInputState>(
+  () => useWholesaleStore.getState().rowInputs,
+  (id, v) => useWholesaleStore.getState().setRowInput(id, v),
+);
 
 export const WholesaleTab = memo(function WholesaleTab() {
   const { exportData, terms, scoring, constData, metalData } = useApiStore(
@@ -873,7 +862,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
     columnHelper.accessor('metal', {
       header: 'Металл',
       cell: info => (
-        <span className="inline-block px-2 py-0.5 bg-slate-100 text-slate-600 text-[11px] font-semibold rounded border border-slate-200 whitespace-nowrap">
+        <span className={METAL_BADGE_CLASS}>
           {info.getValue()}
         </span>
       ),
@@ -883,8 +872,8 @@ export const WholesaleTab = memo(function WholesaleTab() {
       cell: info => {
         const value = info.getValue();
         return (
-          <span 
-            className="block w-full truncate font-medium text-slate-800 text-[13px]" 
+          <span
+            className={GROUP_NAME_CLASS}
             title={value}
           >
             {value}
@@ -900,12 +889,9 @@ export const WholesaleTab = memo(function WholesaleTab() {
         return (
           <EditableSelectCell 
             value={calcInput.paymentTerm}
-            onChange={(newVal) => {
-              const current = useWholesaleStore.getState().rowInputs[info.row.original.id] || calcInput;
-              useWholesaleStore.getState().setRowInput(info.row.original.id, { ...current, paymentTerm: newVal });
-            }}
+            onChange={(newVal) => patchRow(info.row.original.id, calcInput, { paymentTerm: newVal })}
             onPushHistory={pushHistory}
-            options={paymentTermOptions} 
+            options={paymentTermOptions}
           />
         );
       },
@@ -925,12 +911,9 @@ export const WholesaleTab = memo(function WholesaleTab() {
           <div className="flex flex-col">
             <EditableNumberCell 
               value={displayValue}
-              onChange={(newVal) => {
-                const current = useWholesaleStore.getState().rowInputs[info.row.original.id] || calcInput;
-                useWholesaleStore.getState().setRowInput(info.row.original.id, { ...current, manualDiscount: newVal });
-              }}
+              onChange={(newVal) => patchRow(info.row.original.id, calcInput, { manualDiscount: newVal })}
               onPushHistory={pushHistory}
-              disabled={false} 
+              disabled={false}
               stepBase={calc.scoringDiscount * 100} 
               suffix="%"
               variant="percent"
@@ -960,14 +943,11 @@ export const WholesaleTab = memo(function WholesaleTab() {
         return (
           <EditableNumberCell 
             value={calc.input.massPlan}
-            onChange={(newVal) => {
-              const current = useWholesaleStore.getState().rowInputs[info.row.original.id] || calc.input;
-              useWholesaleStore.getState().setRowInput(info.row.original.id, { ...current, massPlan: newVal });
-            }}
+            onChange={(newVal) => patchRow(info.row.original.id, calc.input, { massPlan: newVal })}
             onPushHistory={pushHistory}
-            disabled={isDisabled} 
-            stepBase={0} 
-            quickAdds={[50, 100, 200]} 
+            disabled={isDisabled}
+            stepBase={0}
+            quickAdds={[50, 100, 200]}
             suffix="г"
             variant="mass"
           />
@@ -983,14 +963,11 @@ export const WholesaleTab = memo(function WholesaleTab() {
         return (
           <EditableNumberCell 
             value={calc.input.sumPlan}
-            onChange={(newVal) => {
-              const current = useWholesaleStore.getState().rowInputs[info.row.original.id] || calc.input;
-              useWholesaleStore.getState().setRowInput(info.row.original.id, { ...current, sumPlan: newVal });
-            }}
+            onChange={(newVal) => patchRow(info.row.original.id, calc.input, { sumPlan: newVal })}
             onPushHistory={pushHistory}
-            disabled={isDisabled} 
-            stepBase={0} 
-            quickAdds={[500000, 1000000, 2000000]} 
+            disabled={isDisabled}
+            stepBase={0}
+            quickAdds={[500000, 1000000, 2000000]}
             suffix="₽"
             variant="currency"
           />

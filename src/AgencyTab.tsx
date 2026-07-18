@@ -58,6 +58,10 @@ import {
   ClientEditBlock,
   useDealActions,
   PaymentScheduleWidget,
+  createMemoizedRow,
+  makeRowPatcher,
+  METAL_BADGE_CLASS,
+  GROUP_NAME_CLASS,
   type PaymentScheduleItem
 } from './shared';
 import {
@@ -109,45 +113,24 @@ export interface AgencyPriceListRow {
 // 2. MICRO-COMPONENTS
 // ==========================================
 
-const MemoizedTableRow = memo(({ row }: { row: Row<AgencyTableRowData> }) => {
-  const isActive = row.original.calc.isActive;
-  return (
-    <tr className={`group transition-colors duration-150 border-b border-slate-200 h-[56px] ${isActive ? 'bg-white' : 'bg-slate-50/40 opacity-70'}`}>
-      {row.getVisibleCells().map((cell: Cell<AgencyTableRowData, unknown>, index: number) => {
-        const isFactZone = index >= 5;
-        const isLast = index === row.getVisibleCells().length - 1;
-        
-        const bgClass = isFactZone ? 'bg-slate-100/50 group-hover:bg-slate-300/40' : 'group-hover:bg-slate-50';
-        const borderClass = isLast ? '' : isFactZone ? 'border-r border-slate-200' : '';
-        
-        return (
-          <td key={cell.id} className={`py-0.5 px-2 box-border align-top ${bgClass} ${borderClass}`}>
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </td>
-        );
-      })}
-    </tr>
-  );
-}, (prev, next) => {
-  if (prev.row.original.id !== next.row.original.id) return false;
-  const p = prev.row.original.calc;
-  const n = next.row.original.calc;
-  if (p.input.massPlan !== n.input.massPlan) return false;
-  if (p.input.manualDiscount !== n.input.manualDiscount) return false;
-  if (p.input.customLoss !== n.input.customLoss) return false;
-  if (p.input.paymentTerm !== n.input.paymentTerm) return false;
-  if (p.isActive !== n.isActive) return false;
-  if (p.massDeal !== n.massDeal) return false;
-  if (p.sumDeal !== n.sumDeal) return false;
-  if (p.margin !== n.margin) return false;
-  if (p.profitability !== n.profitability) return false;
-  if (p.finalDiscount !== n.finalDiscount) return false;
-  if (p.scoringDiscount !== n.scoringDiscount) return false;
-  if (p.localLimitMargin !== n.localLimitMargin) return false;
-  if (p.virtualProfitability !== n.virtualProfitability) return false;
-  if (p.workSumWithMarkup !== n.workSumWithMarkup) return false;
-  return true;
-});
+// Фаза 6 (фича 012): строка через общую фабрику createMemoizedRow (shared.tsx). factZoneStart=5;
+// поля Агента (customLoss, paymentTerm, workSumWithMarkup; без sumPlan/promo).
+const MemoizedTableRow = createMemoizedRow<AgencyTableRowData>(5, [
+  (c) => c.input.massPlan,
+  (c) => c.input.manualDiscount,
+  (c) => c.input.customLoss,
+  (c) => c.input.paymentTerm,
+  (c) => c.isActive,
+  (c) => c.massDeal,
+  (c) => c.sumDeal,
+  (c) => c.margin,
+  (c) => c.profitability,
+  (c) => c.finalDiscount,
+  (c) => c.scoringDiscount,
+  (c) => c.localLimitMargin,
+  (c) => c.virtualProfitability,
+  (c) => c.workSumWithMarkup,
+]);
 
 // ==========================================
 // 3. MAIN TAB
@@ -157,6 +140,12 @@ const METAL_OPTIONS = ['Золото 585', 'Золото 375'] as const;
 
 // Фаза 6: columnHelper на уровне модуля — стабильная ссылка, `columns` useMemo не инвалидируется на ввод.
 const columnHelper = createColumnHelper<AgencyTableRowData>();
+
+// Фаза 6: bind-патчер строки ввода Агента (get/set пара useAgencyStore).
+const patchRow = makeRowPatcher<AgencyRowInputState>(
+  () => useAgencyStore.getState().agencyRowInputs,
+  (id, v) => useAgencyStore.getState().setAgencyRowInput(id, v),
+);
 
 export const AgencyTab = memo(function AgencyTab() {
   const { exportData, terms, scoring, constData } = useApiStore(
@@ -781,7 +770,7 @@ export const AgencyTab = memo(function AgencyTab() {
     columnHelper.accessor('metal', {
       header: 'Металл',
       cell: info => (
-        <span className="inline-block px-2 py-0.5 bg-slate-100 text-slate-600 text-[11px] font-semibold rounded border border-slate-200 whitespace-nowrap">
+        <span className={METAL_BADGE_CLASS}>
           {info.getValue()}
         </span>
       ),
@@ -791,7 +780,7 @@ export const AgencyTab = memo(function AgencyTab() {
       cell: info => {
         const value = info.getValue();
         return (
-          <span className="block w-full truncate font-medium text-slate-800 text-[13px]" title={value}>
+          <span className={GROUP_NAME_CLASS} title={value}>
             {value}
           </span>
         );
@@ -805,12 +794,9 @@ export const AgencyTab = memo(function AgencyTab() {
         return (
           <EditableSelectCell 
             value={calcInput.paymentTerm}
-            onChange={(newVal) => {
-              const current = useAgencyStore.getState().agencyRowInputs[info.row.original.id] || calcInput;
-              useAgencyStore.getState().setAgencyRowInput(info.row.original.id, { ...current, paymentTerm: newVal });
-            }}
+            onChange={(newVal) => patchRow(info.row.original.id, calcInput, { paymentTerm: newVal })}
             onPushHistory={pushHistory}
-            options={paymentTermOptions} 
+            options={paymentTermOptions}
           />
         );
       },
@@ -827,12 +813,9 @@ export const AgencyTab = memo(function AgencyTab() {
           <div className="flex flex-col">
             <EditableNumberCell 
               value={displayValue}
-              onChange={(newVal) => {
-                const current = useAgencyStore.getState().agencyRowInputs[info.row.original.id] || calcInput;
-                useAgencyStore.getState().setAgencyRowInput(info.row.original.id, { ...current, manualDiscount: newVal });
-              }}
+              onChange={(newVal) => patchRow(info.row.original.id, calcInput, { manualDiscount: newVal })}
               onPushHistory={pushHistory}
-              disabled={false} 
+              disabled={false}
               stepBase={calc.scoringDiscount * 100} 
               suffix="%"
               variant="percent"
@@ -854,14 +837,11 @@ export const AgencyTab = memo(function AgencyTab() {
         return (
           <EditableNumberCell 
             value={calc.input.massPlan}
-            onChange={(newVal) => {
-              const current = useAgencyStore.getState().agencyRowInputs[info.row.original.id] || calc.input;
-              useAgencyStore.getState().setAgencyRowInput(info.row.original.id, { ...current, massPlan: newVal });
-            }}
+            onChange={(newVal) => patchRow(info.row.original.id, calc.input, { massPlan: newVal })}
             onPushHistory={pushHistory}
-            disabled={false} 
-            stepBase={0} 
-            quickAdds={[50, 100, 200]} 
+            disabled={false}
+            stepBase={0}
+            quickAdds={[50, 100, 200]}
             suffix="г"
             variant="mass"
           />

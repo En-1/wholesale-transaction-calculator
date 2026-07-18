@@ -55,7 +55,8 @@ import {
 } from '@floating-ui/react';
 import { NumericFormat } from 'react-number-format';
 import { toast } from 'sonner';
-import type { Table, Row } from '@tanstack/react-table';
+import { flexRender } from '@tanstack/react-table';
+import type { Table, Row, Cell } from '@tanstack/react-table';
 import type { VirtualItem } from '@tanstack/react-virtual';
 // Чистые парсеры перенесены в ядро calc.ts (ADR-001, Фаза 2). Импортируем для внутреннего
 // использования (format*), ниже — ре-экспорт, чтобы внешние импортеры продолжали брать их из shared.
@@ -746,6 +747,74 @@ export function NumberInput({
       {...formatProps}
     />
   );
+}
+
+/**
+ * Фаза 6 (фича 012): единая фабрика memoized-строки таблицы (заменяет 3 изоморфные копии
+ * MemoizedTableRow в WholesaleTab/ContractTab/AgencyTab; memoized-tablerow-structural-clone-x3).
+ * Разметка `<tr>/<td>` и ядро компаратора едины; вкладка передаёт `factZoneStart` (порог фактовой зоны)
+ * и список `compareFields` — извлекатели сравниваемых полей `calc` (набор специфичен для формы *CalcResult
+ * каждой вкладки: sumPlan только у Опта, customLoss у Подряда/Агента, isPromoApplied только у Опта и т.д.).
+ * Поведение (разметка/классы/пропуск перерисовки) сохранено бит-в-бит.
+ */
+export function createMemoizedRow<T extends { id: string; calc: { isActive: boolean } }>(
+  factZoneStart: number,
+  compareFields: ReadonlyArray<(calc: T['calc']) => unknown>,
+) {
+  return memo(
+    ({ row }: { row: Row<T> }) => {
+      const isActive = row.original.calc.isActive;
+      return (
+        <tr className={`group transition-colors duration-150 border-b border-slate-200 h-[56px] ${isActive ? 'bg-white' : 'bg-slate-50/40 opacity-70'}`}>
+          {row.getVisibleCells().map((cell: Cell<T, unknown>, index: number) => {
+            const isFactZone = index >= factZoneStart;
+            const isLast = index === row.getVisibleCells().length - 1;
+
+            const bgClass = isFactZone ? 'bg-slate-100/50 group-hover:bg-slate-300/40' : 'group-hover:bg-slate-50';
+            const borderClass = isLast ? '' : isFactZone ? 'border-r border-slate-200' : '';
+
+            return (
+              <td key={cell.id} className={`py-0.5 px-2 box-border align-top ${bgClass} ${borderClass}`}>
+                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+              </td>
+            );
+          })}
+        </tr>
+      );
+    },
+    (prev, next) => {
+      if (prev.row.original.id !== next.row.original.id) return false;
+      const p = prev.row.original.calc;
+      const n = next.row.original.calc;
+      for (const field of compareFields) {
+        if (field(p) !== field(n)) return false;
+      }
+      return true;
+    },
+  );
+}
+
+// Фаза 6 (фича 012): общие className изоморфных колонок + патчер строки ввода
+// (input-columns-isomorphic-jsx — по решению владельца вынесены ТОЛЬКО константы+хелпер, структура
+// `columns` остаётся во вкладке). className первых колонок (Металл/Группа) байт-в-байт идентичны на 3 вкладках.
+export const METAL_BADGE_CLASS =
+  'inline-block px-2 py-0.5 bg-slate-100 text-slate-600 text-[11px] font-semibold rounded border border-slate-200 whitespace-nowrap';
+export const GROUP_NAME_CLASS = 'block w-full truncate font-medium text-slate-800 text-[13px]';
+
+/**
+ * Фабрика «bind»-патчера строки ввода: связывает get/set пару конкретного стора (ключ rowInputs и имя
+ * сеттера различаются — rowInputs/contractRowInputs/agencyRowInputs, setRowInput/setContractRowInput/
+ * setAgencyRowInput — поэтому передаются замыканиями). Возвращает `patchRow(id, fallback, patch)`,
+ * дублировавшийся построчно в каждой input-колонке всех вкладок (input-columns-isomorphic-jsx).
+ * Поведение идентично прежнему: текущее значение (или fallback = calc.input) → merge patch → set.
+ */
+export function makeRowPatcher<TInput>(
+  getRowInputs: () => Record<string, TInput>,
+  setRow: (id: string, value: TInput) => void,
+) {
+  return (id: string, fallback: TInput, patch: Partial<TInput>): void => {
+    setRow(id, { ...(getRowInputs()[id] ?? fallback), ...patch });
+  };
 }
 
 export const DealHealthWidget = memo(function DealHealthWidget({

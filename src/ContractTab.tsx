@@ -58,6 +58,10 @@ import {
   ClientEditBlock,
   useDealActions,
   PaymentScheduleWidget,
+  createMemoizedRow,
+  makeRowPatcher,
+  METAL_BADGE_CLASS,
+  GROUP_NAME_CLASS,
   type PaymentScheduleItem
 } from './shared';
 
@@ -108,44 +112,23 @@ export interface ContractPriceListRow {
 // 2. MICRO-COMPONENTS
 // ==========================================
 
-const MemoizedTableRow = memo(({ row }: { row: Row<ContractTableRowData> }) => {
-  const isActive = row.original.calc.isActive;
-  return (
-    <tr className={`group transition-colors duration-150 border-b border-slate-200 h-[56px] ${isActive ? 'bg-white' : 'bg-slate-50/40 opacity-70'}`}>
-      {row.getVisibleCells().map((cell: Cell<ContractTableRowData, unknown>, index: number) => {
-        const isFactZone = index >= 4;
-        const isLast = index === row.getVisibleCells().length - 1;
-        
-        const bgClass = isFactZone ? 'bg-slate-100/50 group-hover:bg-slate-300/40' : 'group-hover:bg-slate-50';
-        const borderClass = isLast ? '' : isFactZone ? 'border-r border-slate-200' : '';
-        
-        return (
-          <td key={cell.id} className={`py-0.5 px-2 box-border align-top ${bgClass} ${borderClass}`}>
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </td>
-        );
-      })}
-    </tr>
-  );
-}, (prev, next) => {
-  if (prev.row.original.id !== next.row.original.id) return false;
-  const p = prev.row.original.calc;
-  const n = next.row.original.calc;
-  if (p.input.massPlan !== n.input.massPlan) return false;
-  if (p.input.manualDiscount !== n.input.manualDiscount) return false;
-  if (p.input.customLoss !== n.input.customLoss) return false;
-  if (p.isActive !== n.isActive) return false;
-  if (p.massDeal !== n.massDeal) return false;
-  if (p.sumDeal !== n.sumDeal) return false;
-  if (p.margin !== n.margin) return false;
-  if (p.profitability !== n.profitability) return false;
-  if (p.profitabilityWithMetal !== n.profitabilityWithMetal) return false;
-  if (p.finalDiscount !== n.finalDiscount) return false;
-  if (p.scoringDiscount !== n.scoringDiscount) return false;
-  if (p.localLimitMargin !== n.localLimitMargin) return false;
-  if (p.virtualProfitability !== n.virtualProfitability) return false;
-  return true;
-});
+// Фаза 6 (фича 012): строка через общую фабрику createMemoizedRow (shared.tsx). factZoneStart=4;
+// поля Подряда (customLoss, profitabilityWithMetal; без sumPlan/paymentTerm/promo).
+const MemoizedTableRow = createMemoizedRow<ContractTableRowData>(4, [
+  (c) => c.input.massPlan,
+  (c) => c.input.manualDiscount,
+  (c) => c.input.customLoss,
+  (c) => c.isActive,
+  (c) => c.massDeal,
+  (c) => c.sumDeal,
+  (c) => c.margin,
+  (c) => c.profitability,
+  (c) => c.profitabilityWithMetal,
+  (c) => c.finalDiscount,
+  (c) => c.scoringDiscount,
+  (c) => c.localLimitMargin,
+  (c) => c.virtualProfitability,
+]);
 
 // ==========================================
 // 3. MAIN TAB
@@ -155,6 +138,12 @@ const METAL_OPTIONS = ['Золото 585', 'Золото 375'] as const;
 
 // Фаза 6: columnHelper на уровне модуля — стабильная ссылка, `columns` useMemo не инвалидируется на ввод.
 const columnHelper = createColumnHelper<ContractTableRowData>();
+
+// Фаза 6: bind-патчер строки ввода Подряда (get/set пара useContractStore).
+const patchRow = makeRowPatcher<ContractRowInputState>(
+  () => useContractStore.getState().contractRowInputs,
+  (id, v) => useContractStore.getState().setContractRowInput(id, v),
+);
 
 export const ContractTab = memo(function ContractTab() {
   const { exportData, terms, scoring, constData } = useApiStore(
@@ -752,7 +741,7 @@ export const ContractTab = memo(function ContractTab() {
     columnHelper.accessor('metal', {
       header: 'Металл',
       cell: info => (
-        <span className="inline-block px-2 py-0.5 bg-slate-100 text-slate-600 text-[11px] font-semibold rounded border border-slate-200 whitespace-nowrap">
+        <span className={METAL_BADGE_CLASS}>
           {info.getValue()}
         </span>
       ),
@@ -762,8 +751,8 @@ export const ContractTab = memo(function ContractTab() {
       cell: info => {
         const value = info.getValue();
         return (
-          <span 
-            className="block w-full truncate font-medium text-slate-800 text-[13px]" 
+          <span
+            className={GROUP_NAME_CLASS}
             title={value}
           >
             {value}
@@ -786,12 +775,9 @@ export const ContractTab = memo(function ContractTab() {
           <div className="flex flex-col">
             <EditableNumberCell 
               value={displayValue}
-              onChange={(newVal) => {
-                const current = useContractStore.getState().contractRowInputs[info.row.original.id] || calcInput;
-                useContractStore.getState().setContractRowInput(info.row.original.id, { ...current, manualDiscount: newVal });
-              }}
+              onChange={(newVal) => patchRow(info.row.original.id, calcInput, { manualDiscount: newVal })}
               onPushHistory={pushHistory}
-              disabled={false} 
+              disabled={false}
               stepBase={calc.scoringDiscount * 100} 
               suffix="%"
               variant="percent"
@@ -814,14 +800,11 @@ export const ContractTab = memo(function ContractTab() {
         return (
           <EditableNumberCell 
             value={calc.input.massPlan}
-            onChange={(newVal) => {
-              const current = useContractStore.getState().contractRowInputs[info.row.original.id] || calc.input;
-              useContractStore.getState().setContractRowInput(info.row.original.id, { ...current, massPlan: newVal });
-            }}
+            onChange={(newVal) => patchRow(info.row.original.id, calc.input, { massPlan: newVal })}
             onPushHistory={pushHistory}
-            disabled={false} 
-            stepBase={0} 
-            quickAdds={[50, 100, 200]} 
+            disabled={false}
+            stepBase={0}
+            quickAdds={[50, 100, 200]}
             suffix="г"
             variant="mass"
           />
