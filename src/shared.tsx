@@ -1583,29 +1583,28 @@ function createDealStore<
         name: config.persistName,
         version: config.persistVersion,
         // Фаза 5 (REQ-5.2): НЕ персистить past/future — история не переживает перезагрузку
-        // (persist-no-migrate-deal-stores). Функции в rest дропаются JSON-сериализацией.
+        // (persist-no-migrate-deal-stores). Фаза 6: явно исключаем и функции-экшены (их и так отсекал
+        // JSON.stringify — чистим для явности, чтобы persist-снимок содержал только сериализуемые данные).
         partialize: (state) => {
-          const rest = { ...state } as unknown as Record<string, unknown>;
-          delete rest.past;
-          delete rest.future;
-          return rest as unknown as Partial<TState>;
+          const out: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(state as Record<string, unknown>)) {
+            if (key === 'past' || key === 'future' || typeof value === 'function') continue;
+            out[key] = value;
+          }
+          return out as unknown as Partial<TState>;
         },
-        // Частичный migrate (Фаза 5, REQ-5.2): при несовпадении версии сохранить активную сделку
-        // (карту строк), если её форма совместима (Record<string,object>); несовместимое (фильтры/флаги)
-        // сбросить к дефолтам через merge с initial-state. past/future всегда пусты после гидрации.
+        // Частичный migrate (Фаза 5, REQ-5.2): zustand вызывает migrate ТОЛЬКО при несовпадении версии,
+        // поэтому прежняя ветка «равная версия» была недостижима (Фаза 6 убрала мёртвую else) —
+        // равноверсионную гидрацию покрывает merge ниже. Здесь: сохранить совместимую активную сделку
+        // (карту строк), несовместимое (фильтры/флаги) сбросить к дефолтам через merge с initial-state;
+        // past/future всегда пусты после гидрации.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- persisted-state приходит untyped из localStorage
-        migrate: (persisted: any, version: number) => {
+        migrate: (persisted: any) => {
           const rawRows =
             persisted && typeof persisted === 'object' ? getRows(persisted as TState) : undefined;
           const rows: Record<string, TRowInput> =
             rawRows && typeof rawRows === 'object' && !Array.isArray(rawRows) ? rawRows : {};
-          if (version !== config.persistVersion) {
-            // Несовместимая версия: только совместимая активная сделка + пустая история;
-            // остальные поля возьмутся из initial-state при merge (детерминированный сброс).
-            return { ...setRows(rows), past: [], future: [] } as unknown as TState;
-          }
-          // Совместимая версия: сохранить как есть, но история всегда стартует пустой.
-          return { ...(persisted as object), past: [], future: [] } as unknown as TState;
+          return { ...setRows(rows), past: [], future: [] } as unknown as TState;
         },
         // merge гарантирует пустую историю при ЛЮБОЙ гидрации, даже когда migrate НЕ вызывается
         // (совпадающая версия): у существующих пользователей Опта (version:2) в localStorage могли
@@ -2460,7 +2459,18 @@ async function performFetch(signal?: AbortSignal): Promise<ApiDataSnapshot> {
  * `AbortController` через `signal`; диагностика по листам (SheetsFetchError). Терм-дефолт НЕ пишется
  * (REQ-5.3) — вычисляется лениво во вкладке.
  */
-export async function fetchAllSheets(signal?: AbortSignal): Promise<void> {
+// Фаза 6 (фича 012): дедуп одновременных ревалидаций. Пока идёт текущий запрос, повторный вызов
+// (двойной window-focus, или focus во время handleResetAll) возвращает тот же промис вместо запуска
+// второго параллельного performFetch (последний-финиш-выигрывает → гонка setApiData).
+let inFlightFetch: Promise<void> | null = null;
+
+export function fetchAllSheets(signal?: AbortSignal): Promise<void> {
+  if (inFlightFetch) return inFlightFetch;
+  inFlightFetch = runFetchAllSheets(signal).finally(() => { inFlightFetch = null; });
+  return inFlightFetch;
+}
+
+async function runFetchAllSheets(signal?: AbortSignal): Promise<void> {
   const setApiData = useApiStore.getState().setApiData;
   const reportApiError = useApiStore.getState().reportApiError;
   const isCacheEmpty = useApiStore.getState().export.parsed.length === 0;
