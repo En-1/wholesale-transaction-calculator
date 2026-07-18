@@ -1350,51 +1350,232 @@ interface WholesaleStoreState {
   pushHistory: () => void;
   undo: () => void;
   redo: () => void;
+  // Фаза 5 (REQ-5.2): отбросить осиротевшие rowInputs (ключей нет в текущих calculatorRows).
+  pruneOrphans: (validRowIds: string[]) => void;
 }
 
-export const useWholesaleStore = create<WholesaleStoreState>()(
-  persist(
-    (set) => ({
-      hideEmpty: false,
-      isPromoMode: false,
-      grouping: 'Аналитическая группа',
-      selectedMetals: ['Золото 585'],
-      globalPaymentTerm: '',
-      advanceDate: '',
-      massActionType: 'discount',
-      massActionValue: '',
-      
+// ==========================================
+// 9.0 Фабрика deal-стора (Фаза 5, REQ-5.1: deal-store-boilerplate-x3)
+// ==========================================
+//
+// Общий каркас трёх deal-сторов (past/future + история + applyGlobalMass + pruneOrphans) вынесен сюда.
+// Три стора — тонкие обёртки: специфичны только формула applyMassAction, resetDeal/resetFilters и
+// вкладко-локальные экшены (applyGlobalLoss/setPriceType/…). Поведение undo/redo/history/mass сохранено
+// ДОСЛОВНО (golden reverse-margin неизменен). Split-zustand сохранён: фабрика вызывается 3 раза и
+// возвращает 3 независимых persisted-синглтона (Конституция §II).
+
+/** Каркасные поля/экшены, которые предоставляет фабрика (общие для всех трёх deal-сторов). */
+interface DealCommonState<TRowInput> {
+  past: Record<string, TRowInput>[];
+  future: Record<string, TRowInput>[];
+  pushHistory: () => void;
+  undo: () => void;
+  redo: () => void;
+  applyGlobalMass: (visibleRowIds: string[], mass: string) => void;
+  pruneOrphans: (validRowIds: string[]) => void;
+}
+
+/** Ключи, которые предоставляет фабрика; остальное (Omit) обязана дать обёртка (tab-слайс). */
+type DealCommonKeys = keyof DealCommonState<unknown>;
+
+/** Тип zustand `set` для конкретного состояния (updater или частичный объект). */
+type DealSet<TState> = (
+  partial: TState | Partial<TState> | ((state: TState) => TState | Partial<TState>),
+  replace?: false,
+) => void;
+
+/** Хелперы, передаваемые в tab-слайс: чтение/запись строк, дефолт, атомарный набор истории. */
+interface DealHelpers<TState, TRowInput> {
+  getRows: (s: TState) => Record<string, TRowInput>;
+  setRows: (rows: Record<string, TRowInput>) => Partial<TState>;
+  makeDefaultInput: (s: TState) => TRowInput;
+  /** Атомарный Partial для mutating-действий (applyMassAction/applyGlobalLoss): push истории + новые строки. */
+  withHistory: (s: TState, nextRows: Record<string, TRowInput>) => Partial<TState>;
+}
+
+interface DealStoreConfig<TState extends DealCommonState<TRowInput>, TRowInput extends { massPlan: string }> {
+  /** Читатель именованной карты строк (rowInputs/contractRowInputs/agencyRowInputs). */
+  getRows: (s: TState) => Record<string, TRowInput>;
+  /** Писатель карты строк — Partial с нужным именованным ключом. */
+  setRows: (rows: Record<string, TRowInput>) => Partial<TState>;
+  /** Дефолт строки при mass/global-действиях (специфичен по вкладке). */
+  makeDefaultInput: (s: TState) => TRowInput;
+  /** Вкладко-специфичный слайс: поля/сеттеры/resetDeal/resetFilters/applyMassAction/applyGlobalLoss/… */
+  createTabSlice: (
+    set: DealSet<TState>,
+    get: () => TState,
+    helpers: DealHelpers<TState, TRowInput>,
+  ) => Omit<TState, DealCommonKeys>;
+  persistName: string;
+  persistVersion: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Фаза 5: persisted-state приводится точечно в migrate
+  migrate?: (persistedState: any, version: number) => TState;
+  partialize?: (s: TState) => Partial<TState>;
+}
+
+/**
+ * Создать deal-стор с общим каркасом истории. Возвращает независимый persisted-zustand-стор
+ * (split сохранён). Каркас (past/future/pushHistory/undo/redo/applyGlobalMass/pruneOrphans) построен
+ * дословно из прежних трёх копий; отличие сторов — только в `createTabSlice`.
+ */
+function createDealStore<
+  TState extends DealCommonState<TRowInput>,
+  TRowInput extends { massPlan: string },
+>(config: DealStoreConfig<TState, TRowInput>) {
+  const { getRows, setRows, makeDefaultInput } = config;
+
+  return create<TState>()(
+    persist(
+      (set, get) => {
+        const dealSet = set as DealSet<TState>;
+
+        const withHistory = (s: TState, nextRows: Record<string, TRowInput>): Partial<TState> =>
+          ({
+            past: [...s.past, getRows(s)].slice(-50),
+            future: [] as Record<string, TRowInput>[],
+            ...setRows(nextRows),
+          } as Partial<TState>);
+
+        const common: Pick<TState, DealCommonKeys> = {
+          past: [] as Record<string, TRowInput>[],
+          future: [] as Record<string, TRowInput>[],
+
+          pushHistory: () =>
+            dealSet((s) => ({
+              past: [...s.past, getRows(s)].slice(-50),
+              future: [] as Record<string, TRowInput>[],
+            } as Partial<TState>)),
+
+          undo: () =>
+            dealSet((s) => {
+              if (s.past.length === 0) return {} as Partial<TState>;
+              const prev = s.past[s.past.length - 1];
+              return {
+                past: s.past.slice(0, -1),
+                future: [getRows(s), ...s.future],
+                ...setRows(prev),
+              } as Partial<TState>;
+            }),
+
+          redo: () =>
+            dealSet((s) => {
+              if (s.future.length === 0) return {} as Partial<TState>;
+              const next = s.future[0];
+              return {
+                past: [...s.past, getRows(s)],
+                future: s.future.slice(1),
+                ...setRows(next),
+              } as Partial<TState>;
+            }),
+
+          applyGlobalMass: (visibleRowIds: string[], mass: string) =>
+            dealSet((s) => {
+              const nextRows = { ...getRows(s) };
+              visibleRowIds.forEach((id) => {
+                const currentInput = nextRows[id] || makeDefaultInput(s);
+                nextRows[id] = { ...currentInput, massPlan: mass };
+              });
+              return withHistory(s, nextRows);
+            }),
+
+          pruneOrphans: (validRowIds: string[]) =>
+            dealSet((s) => {
+              const rows = getRows(s);
+              const valid = new Set(validRowIds);
+              const next: Record<string, TRowInput> = {};
+              let changed = false;
+              for (const key of Object.keys(rows)) {
+                if (valid.has(key)) next[key] = rows[key];
+                else changed = true;
+              }
+              return changed ? setRows(next) : ({} as Partial<TState>);
+            }),
+        } as Pick<TState, DealCommonKeys>;
+
+        const helpers: DealHelpers<TState, TRowInput> = { getRows, setRows, makeDefaultInput, withHistory };
+        const tabSlice = config.createTabSlice(dealSet, get, helpers);
+
+        // common (Pick<TState,DealCommonKeys>) + tabSlice (Omit<TState,DealCommonKeys>) = TState по построению;
+        // дженерик-вывод TS этого не доказывает, поэтому один локальный каст через unknown.
+        return { ...common, ...tabSlice } as unknown as TState;
+      },
+      {
+        name: config.persistName,
+        version: config.persistVersion,
+        // migrate/partialize подключаются точечно (Фаза 5, часть C); не передаём undefined —
+        // zustand иначе пытается вызвать options.partialize как функцию.
+        ...(config.migrate ? { migrate: config.migrate } : {}),
+        ...(config.partialize ? { partialize: config.partialize } : {}),
+      },
+    ),
+  );
+}
+
+export const useWholesaleStore = createDealStore<WholesaleStoreState, RowInputState>({
+  getRows: (s) => s.rowInputs,
+  setRows: (rowInputs) => ({ rowInputs }),
+  makeDefaultInput: (s) => ({ paymentTerm: s.globalPaymentTerm, manualDiscount: '', massPlan: '', sumPlan: '' }),
+  persistName: 'wholesale-deal-cache',
+  persistVersion: 2,
+  createTabSlice: (set, _get, h) => ({
+    hideEmpty: false,
+    isPromoMode: false,
+    grouping: 'Аналитическая группа',
+    selectedMetals: ['Золото 585'],
+    globalPaymentTerm: '',
+    advanceDate: '',
+    massActionType: 'discount',
+    massActionValue: '',
+
+    totalShipment: '',
+    totalShipmentDiamonds: '',
+    deliveryCost: '',
+
+    rowInputs: {},
+
+    setHideEmpty: (value) => set({ hideEmpty: value }),
+    setIsPromoMode: (value) => set({ isPromoMode: value }),
+    setGrouping: (grouping) => set({ grouping }),
+    setSelectedMetals: (selectedMetals) => set({ selectedMetals }),
+    setGlobalPaymentTerm: (globalPaymentTerm) => set({ globalPaymentTerm }),
+    setAdvanceDate: (advanceDate) => set({ advanceDate }),
+    setMassActionType: (massActionType) => set({ massActionType }),
+    setMassActionValue: (massActionValue) => set({ massActionValue }),
+
+    setTotalShipment: (totalShipment) => set({ totalShipment }),
+    setTotalShipmentDiamonds: (totalShipmentDiamonds) => set({ totalShipmentDiamonds }),
+    setDeliveryCost: (deliveryCost) => set({ deliveryCost }),
+
+    setRowInputs: (rowInputs) => set({ rowInputs }),
+    setRowInput: (id, input) => set((s) => ({ rowInputs: { ...s.rowInputs, [id]: input } })),
+
+    resetDeal: () => set({
+      rowInputs: {},
       totalShipment: '',
       totalShipmentDiamonds: '',
       deliveryCost: '',
-      
-      rowInputs: {},
       past: [],
       future: [],
+      advanceDate: '',
+      globalPaymentTerm: '',
+      hideEmpty: false,
+      isPromoMode: false,
+      selectedMetals: ['Золото 585'],
+      massActionType: 'discount',
+      massActionValue: '',
+    }),
 
-      setHideEmpty: (value) => set({ hideEmpty: value }),
-      setIsPromoMode: (value) => set({ isPromoMode: value }),
-      setGrouping: (grouping) => set({ grouping }),
-      setSelectedMetals: (selectedMetals) => set({ selectedMetals }),
-      setGlobalPaymentTerm: (globalPaymentTerm) => set({ globalPaymentTerm }),
-      setAdvanceDate: (advanceDate) => set({ advanceDate }),
-      setMassActionType: (massActionType) => set({ massActionType }),
-      setMassActionValue: (massActionValue) => set({ massActionValue }),
-      
-      setTotalShipment: (totalShipment) => set({ totalShipment }),
-      setTotalShipmentDiamonds: (totalShipmentDiamonds) => set({ totalShipmentDiamonds }),
-      setDeliveryCost: (deliveryCost) => set({ deliveryCost }),
-      
-      setRowInputs: (rowInputs) => set({ rowInputs }),
-      setRowInput: (id, input) => set((s) => ({ rowInputs: { ...s.rowInputs, [id]: input } })),
+    resetFilters: () => set((state) => {
+      const nextInputs = { ...state.rowInputs };
+      Object.keys(nextInputs).forEach(id => {
+        nextInputs[id] = {
+          ...nextInputs[id],
+          manualDiscount: '',
+          paymentTerm: ''
+        };
+      });
 
-      resetDeal: () => set({
-        rowInputs: {},
-        totalShipment: '',
-        totalShipmentDiamonds: '',
-        deliveryCost: '',
-        past: [],
-        future: [],
+      return {
         advanceDate: '',
         globalPaymentTerm: '',
         hideEmpty: false,
@@ -1402,110 +1583,43 @@ export const useWholesaleStore = create<WholesaleStoreState>()(
         selectedMetals: ['Золото 585'],
         massActionType: 'discount',
         massActionValue: '',
-      }),
-
-      resetFilters: () => set((state) => {
-        const nextInputs = { ...state.rowInputs };
-        Object.keys(nextInputs).forEach(id => {
-          nextInputs[id] = {
-            ...nextInputs[id],
-            manualDiscount: '',
-            paymentTerm: ''
-          };
-        });
-
-        return {
-          advanceDate: '',
-          globalPaymentTerm: '',
-          hideEmpty: false,
-          isPromoMode: false,
-          selectedMetals: ['Золото 585'],
-          massActionType: 'discount',
-          massActionValue: '',
-          rowInputs: nextInputs,
-        };
-      }),
-
-      applyMassAction: (visibleRowIds, dealCalculations, constData) => set((state) => {
-        const val = parseNum(state.massActionValue);
-        if (val === 0 && state.massActionType !== 'discount') return state;
-
-        const nextInputs = { ...state.rowInputs };
-        const nds = getNds(constData);
-
-        visibleRowIds.forEach(id => {
-          const calc = dealCalculations[id];
-          if (!calc || !calc.isActive) return;
-
-          let newDiscount = 0;
-          if (state.massActionType === 'discount') {
-            newDiscount = parseUserInputPercent(state.massActionValue);
-          } else if (state.massActionType === 'price') {
-            const basePrice = calc.avgs.avgPrice * (1 + calc.markupPrice);
-            newDiscount = discountForTargetPrice(val, basePrice);
-          } else if (state.massActionType === 'margin') {
-            const targetMargin = Math.min(parseUserInputPercent(state.massActionValue), 0.99);
-            const baseRevenue = calc.massDeal * calc.avgs.avgPrice * (1 + calc.markupPrice);
-            newDiscount = wholesaleDiscountForMargin(calc.ccDeal, baseRevenue, nds, targetMargin);
-          }
-
-          newDiscount = Math.min(newDiscount, 1);
-
-          const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', sumPlan: '' };
-          nextInputs[id] = { ...currentInput, manualDiscount: (newDiscount * 100).toFixed(2) };
-        });
-
-        return {
-          past: [...state.past, state.rowInputs].slice(-50),
-          future: [],
-          rowInputs: nextInputs
-        };
-      }),
-
-      applyGlobalMass: (visibleRowIds, mass) => set((state) => {
-        const nextInputs = { ...state.rowInputs };
-        visibleRowIds.forEach(id => {
-          const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', sumPlan: '' };
-          nextInputs[id] = { ...currentInput, massPlan: mass };
-        });
-        return {
-          past: [...state.past, state.rowInputs].slice(-50),
-          future: [],
-          rowInputs: nextInputs
-        };
-      }),
-
-      pushHistory: () => set((s) => ({
-        past: [...s.past, s.rowInputs].slice(-50),
-        future: []
-      })),
-      
-      undo: () => set((s) => {
-        if (s.past.length === 0) return s;
-        const prev = s.past[s.past.length - 1];
-        return {
-          past: s.past.slice(0, -1),
-          future: [s.rowInputs, ...s.future],
-          rowInputs: prev
-        };
-      }),
-      
-      redo: () => set((s) => {
-        if (s.future.length === 0) return s;
-        const next = s.future[0];
-        return {
-          past: [...s.past, s.rowInputs],
-          future: s.future.slice(1),
-          rowInputs: next
-        };
-      }),
+        rowInputs: nextInputs,
+      };
     }),
-    {
-      name: 'wholesale-deal-cache',
-      version: 2,
-    }
-  )
-);
+
+    applyMassAction: (visibleRowIds, dealCalculations, constData) => set((state) => {
+      const val = parseNum(state.massActionValue);
+      if (val === 0 && state.massActionType !== 'discount') return state;
+
+      const nextInputs = { ...state.rowInputs };
+      const nds = getNds(constData);
+
+      visibleRowIds.forEach(id => {
+        const calc = dealCalculations[id];
+        if (!calc || !calc.isActive) return;
+
+        let newDiscount = 0;
+        if (state.massActionType === 'discount') {
+          newDiscount = parseUserInputPercent(state.massActionValue);
+        } else if (state.massActionType === 'price') {
+          const basePrice = calc.avgs.avgPrice * (1 + calc.markupPrice);
+          newDiscount = discountForTargetPrice(val, basePrice);
+        } else if (state.massActionType === 'margin') {
+          const targetMargin = Math.min(parseUserInputPercent(state.massActionValue), 0.99);
+          const baseRevenue = calc.massDeal * calc.avgs.avgPrice * (1 + calc.markupPrice);
+          newDiscount = wholesaleDiscountForMargin(calc.ccDeal, baseRevenue, nds, targetMargin);
+        }
+
+        newDiscount = Math.min(newDiscount, 1);
+
+        const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', sumPlan: '' };
+        nextInputs[id] = { ...currentInput, manualDiscount: (newDiscount * 100).toFixed(2) };
+      });
+
+      return h.withHistory(state, nextInputs);
+    }),
+  }),
+});
 
 // ==========================================
 // 9.5 ZUSTAND: useContractStore (Contract Deal Data)
@@ -1551,58 +1665,82 @@ interface ContractStoreState {
   pushHistory: () => void;
   undo: () => void;
   redo: () => void;
+  // Фаза 5 (REQ-5.2): отбросить осиротевшие rowInputs (ключей нет в текущих calculatorRows).
+  pruneOrphans: (validRowIds: string[]) => void;
 }
 
-export const useContractStore = create<ContractStoreState>()(
-  persist(
-    (set) => ({
-      priceType: 'Лом',
-      marginWithMetal: true,
-      grouping: 'Группа Рарус',
-      selectedMetals: ['Золото 585'],
+export const useContractStore = createDealStore<ContractStoreState, ContractRowInputState>({
+  getRows: (s) => s.contractRowInputs,
+  setRows: (contractRowInputs) => ({ contractRowInputs }),
+  makeDefaultInput: () => ({ manualDiscount: '', massPlan: '', customLoss: '' }),
+  persistName: 'contract-deal-cache',
+  persistVersion: 1,
+  createTabSlice: (set, _get, h) => ({
+    priceType: 'Лом',
+    marginWithMetal: true,
+    grouping: 'Группа Рарус',
+    selectedMetals: ['Золото 585'],
+    historyMass: '',
+    deliveryCost: '',
+    massActionType: 'discount',
+    massActionValue: '',
+    massActionLoss: '',
+    hideEmpty: false,
+    contractRowInputs: {},
+
+    setPriceType: (v) => set((state) => {
+      const nextInputs = { ...state.contractRowInputs };
+      Object.keys(nextInputs).forEach(id => {
+        nextInputs[id] = {
+          ...nextInputs[id],
+          customLoss: ''
+        };
+      });
+
+      return {
+        priceType: v,
+        contractRowInputs: nextInputs
+      };
+    }),
+    setMarginWithMetal: (v) => set({ marginWithMetal: v }),
+    setGrouping: (grouping) => set({ grouping }),
+    setSelectedMetals: (selectedMetals) => set({ selectedMetals }),
+    setHistoryMass: (v) => set({ historyMass: v }),
+    setDeliveryCost: (v) => set({ deliveryCost: v }),
+    setMassActionType: (v) => set({ massActionType: v }),
+    setMassActionValue: (v) => set({ massActionValue: v }),
+    setMassActionLoss: (v) => set({ massActionLoss: v }),
+    setHideEmpty: (v) => set({ hideEmpty: v }),
+
+    setContractRowInputs: (inputs) => set({ contractRowInputs: inputs }),
+    setContractRowInput: (id, input) => set((s) => ({ contractRowInputs: { ...s.contractRowInputs, [id]: input } })),
+
+    resetDeal: () => set({
+      contractRowInputs: {},
       historyMass: '',
       deliveryCost: '',
+      past: [],
+      future: [],
+      priceType: 'Лом',
+      marginWithMetal: true,
+      selectedMetals: ['Золото 585'],
       massActionType: 'discount',
       massActionValue: '',
       massActionLoss: '',
       hideEmpty: false,
-      contractRowInputs: {},
-      past: [],
-      future: [],
+    }),
 
-      setPriceType: (v) => set((state) => {
-        const nextInputs = { ...state.contractRowInputs };
-        Object.keys(nextInputs).forEach(id => {
-          nextInputs[id] = {
-            ...nextInputs[id],
-            customLoss: ''
-          };
-        });
-
-        return { 
-          priceType: v, 
-          contractRowInputs: nextInputs 
+    resetFilters: () => set((state) => {
+      const nextInputs = { ...state.contractRowInputs };
+      Object.keys(nextInputs).forEach(id => {
+        nextInputs[id] = {
+          ...nextInputs[id],
+          manualDiscount: '',
+          customLoss: ''
         };
-      }),
-      setMarginWithMetal: (v) => set({ marginWithMetal: v }),
-      setGrouping: (grouping) => set({ grouping }),
-      setSelectedMetals: (selectedMetals) => set({ selectedMetals }),
-      setHistoryMass: (v) => set({ historyMass: v }),
-      setDeliveryCost: (v) => set({ deliveryCost: v }),
-      setMassActionType: (v) => set({ massActionType: v }),
-      setMassActionValue: (v) => set({ massActionValue: v }),
-      setMassActionLoss: (v) => set({ massActionLoss: v }),
-      setHideEmpty: (v) => set({ hideEmpty: v }),
-      
-      setContractRowInputs: (inputs) => set({ contractRowInputs: inputs }),
-      setContractRowInput: (id, input) => set((s) => ({ contractRowInputs: { ...s.contractRowInputs, [id]: input } })),
+      });
 
-      resetDeal: () => set({
-        contractRowInputs: {},
-        historyMass: '',
-        deliveryCost: '',
-        past: [],
-        future: [],
+      return {
         priceType: 'Лом',
         marginWithMetal: true,
         selectedMetals: ['Золото 585'],
@@ -1610,123 +1748,52 @@ export const useContractStore = create<ContractStoreState>()(
         massActionValue: '',
         massActionLoss: '',
         hideEmpty: false,
-      }),
-
-      resetFilters: () => set((state) => {
-        const nextInputs = { ...state.contractRowInputs };
-        Object.keys(nextInputs).forEach(id => {
-          nextInputs[id] = {
-            ...nextInputs[id],
-            manualDiscount: '',
-            customLoss: ''
-          };
-        });
-
-        return {
-          priceType: 'Лом',
-          marginWithMetal: true,
-          selectedMetals: ['Золото 585'],
-          massActionType: 'discount',
-          massActionValue: '',
-          massActionLoss: '',
-          hideEmpty: false,
-          contractRowInputs: nextInputs,
-        };
-      }),
-
-      applyMassAction: (visibleRowIds, dealCalculations, constData) => set((state) => {
-        const val = parseNum(state.massActionValue);
-        if (val === 0 && state.massActionType !== 'discount') return state;
-
-        const nextInputs = { ...state.contractRowInputs };
-        const nds = getNds(constData);
-
-        visibleRowIds.forEach(id => {
-          const calc = dealCalculations[id];
-          if (!calc || !calc.isActive) return;
-
-          let newDiscount = 0;
-          if (state.massActionType === 'discount') {
-            newDiscount = parseUserInputPercent(state.massActionValue);
-          } else if (state.massActionType === 'price') {
-            newDiscount = discountForTargetPrice(val, calc.avgs.avgWorkPrice);
-          } else if (state.massActionType === 'margin') {
-            const targetMargin = Math.min(parseUserInputPercent(state.massActionValue), 0.99);
-            const Rw = (calc.avgs.avgWorkPrice * calc.massDeal) / nds;
-            const Rm = calc.massDeal * calc.lossClient * calc.baseMetal;
-            const Mb = calc.massDeal * calc.baseMetal;
-            newDiscount = contractDiscountForMargin(calc.cost, Rw, Rm, Mb, targetMargin, state.marginWithMetal);
-          }
-
-          newDiscount = Math.min(newDiscount, 1); // REQ-3.2 (Фаза 3): только верхний клэмп; наценка (скидка<0) допустима везде (решение №1)
-          const currentInput = nextInputs[id] || { manualDiscount: '', massPlan: '', customLoss: '' };
-          nextInputs[id] = { ...currentInput, manualDiscount: (newDiscount * 100).toFixed(2) };
-        });
-
-        return {
-          past: [...state.past, state.contractRowInputs].slice(-50),
-          future: [],
-          contractRowInputs: nextInputs
-        };
-      }),
-
-      applyGlobalMass: (visibleRowIds, mass) => set((state) => {
-        const nextInputs = { ...state.contractRowInputs };
-        visibleRowIds.forEach(id => {
-          const currentInput = nextInputs[id] || { manualDiscount: '', massPlan: '', customLoss: '' };
-          nextInputs[id] = { ...currentInput, massPlan: mass };
-        });
-        return {
-          past: [...state.past, state.contractRowInputs].slice(-50),
-          future: [],
-          contractRowInputs: nextInputs
-        };
-      }),
-
-      applyGlobalLoss: (visibleRowIds, loss) => set((state) => {
-        const nextInputs = { ...state.contractRowInputs };
-        visibleRowIds.forEach(id => {
-          const currentInput = nextInputs[id] || { manualDiscount: '', massPlan: '', customLoss: '' };
-          nextInputs[id] = { ...currentInput, customLoss: loss };
-        });
-        return {
-          past: [...state.past, state.contractRowInputs].slice(-50),
-          future: [],
-          contractRowInputs: nextInputs
-        };
-      }),
-
-      pushHistory: () => set((s) => ({
-        past: [...s.past, s.contractRowInputs].slice(-50),
-        future: []
-      })),
-      
-      undo: () => set((s) => {
-        if (s.past.length === 0) return s;
-        const prev = s.past[s.past.length - 1];
-        return {
-          past: s.past.slice(0, -1),
-          future: [s.contractRowInputs, ...s.future],
-          contractRowInputs: prev
-        };
-      }),
-      
-      redo: () => set((s) => {
-        if (s.future.length === 0) return s;
-        const next = s.future[0];
-        return {
-          past: [...s.past, s.contractRowInputs],
-          future: s.future.slice(1),
-          contractRowInputs: next
-        };
-      }),
+        contractRowInputs: nextInputs,
+      };
     }),
-    {
-      name: 'contract-deal-cache',
-      version: 1,
-    }
-  )
-);
+
+    applyMassAction: (visibleRowIds, dealCalculations, constData) => set((state) => {
+      const val = parseNum(state.massActionValue);
+      if (val === 0 && state.massActionType !== 'discount') return state;
+
+      const nextInputs = { ...state.contractRowInputs };
+      const nds = getNds(constData);
+
+      visibleRowIds.forEach(id => {
+        const calc = dealCalculations[id];
+        if (!calc || !calc.isActive) return;
+
+        let newDiscount = 0;
+        if (state.massActionType === 'discount') {
+          newDiscount = parseUserInputPercent(state.massActionValue);
+        } else if (state.massActionType === 'price') {
+          newDiscount = discountForTargetPrice(val, calc.avgs.avgWorkPrice);
+        } else if (state.massActionType === 'margin') {
+          const targetMargin = Math.min(parseUserInputPercent(state.massActionValue), 0.99);
+          const Rw = (calc.avgs.avgWorkPrice * calc.massDeal) / nds;
+          const Rm = calc.massDeal * calc.lossClient * calc.baseMetal;
+          const Mb = calc.massDeal * calc.baseMetal;
+          newDiscount = contractDiscountForMargin(calc.cost, Rw, Rm, Mb, targetMargin, state.marginWithMetal);
+        }
+
+        newDiscount = Math.min(newDiscount, 1); // REQ-3.2 (Фаза 3): только верхний клэмп; наценка (скидка<0) допустима везде (решение №1)
+        const currentInput = nextInputs[id] || { manualDiscount: '', massPlan: '', customLoss: '' };
+        nextInputs[id] = { ...currentInput, manualDiscount: (newDiscount * 100).toFixed(2) };
+      });
+
+      return h.withHistory(state, nextInputs);
+    }),
+
+    applyGlobalLoss: (visibleRowIds, loss) => set((state) => {
+      const nextInputs = { ...state.contractRowInputs };
+      visibleRowIds.forEach(id => {
+        const currentInput = nextInputs[id] || { manualDiscount: '', massPlan: '', customLoss: '' };
+        nextInputs[id] = { ...currentInput, customLoss: loss };
+      });
+      return h.withHistory(state, nextInputs);
+    }),
+  }),
+});
 
 // ==========================================
 // 9.6 ZUSTAND: useAgencyStore (Agency Deal Data)
@@ -1772,186 +1839,139 @@ interface AgencyStoreState {
   pushHistory: () => void;
   undo: () => void;
   redo: () => void;
+  // Фаза 5 (REQ-5.2): отбросить осиротевшие rowInputs (ключей нет в текущих calculatorRows).
+  pruneOrphans: (validRowIds: string[]) => void;
 }
 
 // Обёртка: чтение стора (getState) остаётся здесь, арифметика — в чистом ядре calc.ts.
 const calculateGoldPrice = (type: 'Лом' | 'Чистота') =>
   calcCalculateGoldPrice(useApiStore.getState().const.parsed, type);
 
-export const useAgencyStore = create<AgencyStoreState>()(
-  persist(
-    (set) => ({
-      priceType: 'Лом',
-      goldPrice: '',
-      grouping: 'Группа Рарус',
-      selectedMetals: ['Золото 585'],
+export const useAgencyStore = createDealStore<AgencyStoreState, AgencyRowInputState>({
+  getRows: (s) => s.agencyRowInputs,
+  setRows: (agencyRowInputs) => ({ agencyRowInputs }),
+  makeDefaultInput: (s) => ({ paymentTerm: s.globalPaymentTerm, manualDiscount: '', massPlan: '', customLoss: '' }),
+  persistName: 'agency-deal-cache',
+  persistVersion: 1,
+  createTabSlice: (set, _get, h) => ({
+    priceType: 'Лом',
+    goldPrice: '',
+    grouping: 'Группа Рарус',
+    selectedMetals: ['Золото 585'],
+    deliveryCost: '',
+    globalPaymentTerm: '',
+    massActionType: 'discount',
+    massActionValue: '',
+    massActionLoss: '',
+    hideEmpty: false,
+    agencyRowInputs: {},
+
+    setPriceType: (v) => set((state) => {
+      const nextInputs = { ...state.agencyRowInputs };
+      Object.keys(nextInputs).forEach(id => {
+        nextInputs[id] = { ...nextInputs[id], customLoss: '' };
+      });
+      return {
+        priceType: v,
+        goldPrice: calculateGoldPrice(v),
+        agencyRowInputs: nextInputs
+      };
+    }),
+    setGoldPrice: (v) => set({ goldPrice: v }),
+    setGrouping: (grouping) => set({ grouping }),
+    setSelectedMetals: (selectedMetals) => set({ selectedMetals }),
+    setDeliveryCost: (v) => set({ deliveryCost: v }),
+    setGlobalPaymentTerm: (term) => set({ globalPaymentTerm: term }),
+    setMassActionType: (v) => set({ massActionType: v }),
+    setMassActionValue: (v) => set({ massActionValue: v }),
+    setMassActionLoss: (v) => set({ massActionLoss: v }),
+    setHideEmpty: (v) => set({ hideEmpty: v }),
+
+    setAgencyRowInputs: (inputs) => set({ agencyRowInputs: inputs }),
+    setAgencyRowInput: (id, input) => set((s) => ({ agencyRowInputs: { ...s.agencyRowInputs, [id]: input } })),
+
+    resetDeal: () => set({
+      agencyRowInputs: {},
       deliveryCost: '',
+      past: [],
+      future: [],
+      priceType: 'Лом',
+      goldPrice: calculateGoldPrice('Лом'),
+      selectedMetals: ['Золото 585'],
       globalPaymentTerm: '',
       massActionType: 'discount',
       massActionValue: '',
       massActionLoss: '',
       hideEmpty: false,
-      agencyRowInputs: {},
-      past: [],
-      future: [],
+    }),
 
-      setPriceType: (v) => set((state) => {
-        const nextInputs = { ...state.agencyRowInputs };
-        Object.keys(nextInputs).forEach(id => {
-          nextInputs[id] = { ...nextInputs[id], customLoss: '' };
-        });
-        return { 
-          priceType: v, 
-          goldPrice: calculateGoldPrice(v),
-          agencyRowInputs: nextInputs 
+    resetFilters: () => set((state) => {
+      const nextInputs = { ...state.agencyRowInputs };
+      Object.keys(nextInputs).forEach(id => {
+        nextInputs[id] = {
+          ...nextInputs[id],
+          manualDiscount: '',
+          customLoss: '',
+          paymentTerm: state.globalPaymentTerm
         };
-      }),
-      setGoldPrice: (v) => set({ goldPrice: v }),
-      setGrouping: (grouping) => set({ grouping }),
-      setSelectedMetals: (selectedMetals) => set({ selectedMetals }),
-      setDeliveryCost: (v) => set({ deliveryCost: v }),
-      setGlobalPaymentTerm: (term) => set({ globalPaymentTerm: term }),
-      setMassActionType: (v) => set({ massActionType: v }),
-      setMassActionValue: (v) => set({ massActionValue: v }),
-      setMassActionLoss: (v) => set({ massActionLoss: v }),
-      setHideEmpty: (v) => set({ hideEmpty: v }),
-      
-      setAgencyRowInputs: (inputs) => set({ agencyRowInputs: inputs }),
-      setAgencyRowInput: (id, input) => set((s) => ({ agencyRowInputs: { ...s.agencyRowInputs, [id]: input } })),
+      });
 
-      resetDeal: () => set({
-        agencyRowInputs: {},
-        deliveryCost: '',
-        past: [],
-        future: [],
+      return {
         priceType: 'Лом',
         goldPrice: calculateGoldPrice('Лом'),
         selectedMetals: ['Золото 585'],
-        globalPaymentTerm: '',
         massActionType: 'discount',
         massActionValue: '',
         massActionLoss: '',
         hideEmpty: false,
-      }),
-
-      resetFilters: () => set((state) => {
-        const nextInputs = { ...state.agencyRowInputs };
-        Object.keys(nextInputs).forEach(id => {
-          nextInputs[id] = {
-            ...nextInputs[id],
-            manualDiscount: '',
-            customLoss: '',
-            paymentTerm: state.globalPaymentTerm
-          };
-        });
-
-        return {
-          priceType: 'Лом',
-          goldPrice: calculateGoldPrice('Лом'),
-          selectedMetals: ['Золото 585'],
-          massActionType: 'discount',
-          massActionValue: '',
-          massActionLoss: '',
-          hideEmpty: false,
-          agencyRowInputs: nextInputs,
-        };
-      }),
-
-      applyMassAction: (visibleRowIds, dealCalculations, constData) => set((state) => {
-        const val = parseNum(state.massActionValue);
-        if (val === 0 && state.massActionType !== 'discount') return state;
-
-        const nextInputs = { ...state.agencyRowInputs };
-        const nds = getNds(constData);
-
-        visibleRowIds.forEach(id => {
-          const calc = dealCalculations[id];
-          if (!calc || !calc.isActive) return;
-
-          let newDiscount = 0;
-          if (state.massActionType === 'discount') {
-            newDiscount = parseUserInputPercent(state.massActionValue);
-          } else if (state.massActionType === 'price') {
-            newDiscount = discountForTargetPrice(val, calc.avgs.avgWorkPrice);
-          } else if (state.massActionType === 'margin') {
-            const targetMargin = Math.min(parseUserInputPercent(state.massActionValue), 0.99);
-            // REQ-3.1 (Фаза 3, фича 009): делитель НДС через getNds (фолбэк ||1.2), симметрично
-            // Опт/Подряд. Пустой «НДС Россия» больше НЕ даёт Infinity/NaN. Закрыт agency-nds-no-fallback.
-            const Rw = calc.avgs.avgWorkPrice * calc.massDeal * (1 + calc.markupPrice) / nds;
-            const safeLoss = clampLoss(calc.lossClient);
-            const Rm = calc.metalPrice / (1 - safeLoss) * calc.massDeal * (1 + calc.markupPrice) / nds;
-            newDiscount = agencyDiscountForMargin(calc.cost, Rw, Rm, targetMargin);
-          }
-
-          newDiscount = Math.min(newDiscount, 1); // REQ-3.2 (Фаза 3): только верхний клэмп; наценка (скидка<0) допустима везде (решение №1)
-          const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', customLoss: '' };
-          nextInputs[id] = { ...currentInput, manualDiscount: (newDiscount * 100).toFixed(2) };
-        });
-
-        return {
-          past: [...state.past, state.agencyRowInputs].slice(-50),
-          future: [],
-          agencyRowInputs: nextInputs
-        };
-      }),
-
-      applyGlobalMass: (visibleRowIds, mass) => set((state) => {
-        const nextInputs = { ...state.agencyRowInputs };
-        visibleRowIds.forEach(id => {
-          const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', customLoss: '' };
-          nextInputs[id] = { ...currentInput, massPlan: mass };
-        });
-        return {
-          past: [...state.past, state.agencyRowInputs].slice(-50),
-          future: [],
-          agencyRowInputs: nextInputs
-        };
-      }),
-
-      applyGlobalLoss: (visibleRowIds, loss) => set((state) => {
-        const nextInputs = { ...state.agencyRowInputs };
-        visibleRowIds.forEach(id => {
-          const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', customLoss: '' };
-          nextInputs[id] = { ...currentInput, customLoss: loss };
-        });
-        return {
-          past: [...state.past, state.agencyRowInputs].slice(-50),
-          future: [],
-          agencyRowInputs: nextInputs
-        };
-      }),
-
-      pushHistory: () => set((s) => ({
-        past: [...s.past, s.agencyRowInputs].slice(-50),
-        future: []
-      })),
-      
-      undo: () => set((s) => {
-        if (s.past.length === 0) return s;
-        const prev = s.past[s.past.length - 1];
-        return {
-          past: s.past.slice(0, -1),
-          future: [s.agencyRowInputs, ...s.future],
-          agencyRowInputs: prev
-        };
-      }),
-      
-      redo: () => set((s) => {
-        if (s.future.length === 0) return s;
-        const next = s.future[0];
-        return {
-          past: [...s.past, s.agencyRowInputs],
-          future: s.future.slice(1),
-          agencyRowInputs: next
-        };
-      }),
+        agencyRowInputs: nextInputs,
+      };
     }),
-    {
-      name: 'agency-deal-cache',
-      version: 1,
-    }
-  )
-);
+
+    applyMassAction: (visibleRowIds, dealCalculations, constData) => set((state) => {
+      const val = parseNum(state.massActionValue);
+      if (val === 0 && state.massActionType !== 'discount') return state;
+
+      const nextInputs = { ...state.agencyRowInputs };
+      const nds = getNds(constData);
+
+      visibleRowIds.forEach(id => {
+        const calc = dealCalculations[id];
+        if (!calc || !calc.isActive) return;
+
+        let newDiscount = 0;
+        if (state.massActionType === 'discount') {
+          newDiscount = parseUserInputPercent(state.massActionValue);
+        } else if (state.massActionType === 'price') {
+          newDiscount = discountForTargetPrice(val, calc.avgs.avgWorkPrice);
+        } else if (state.massActionType === 'margin') {
+          const targetMargin = Math.min(parseUserInputPercent(state.massActionValue), 0.99);
+          // REQ-3.1 (Фаза 3, фича 009): делитель НДС через getNds (фолбэк ||1.2), симметрично
+          // Опт/Подряд. Пустой «НДС Россия» больше НЕ даёт Infinity/NaN. Закрыт agency-nds-no-fallback.
+          const Rw = calc.avgs.avgWorkPrice * calc.massDeal * (1 + calc.markupPrice) / nds;
+          const safeLoss = clampLoss(calc.lossClient);
+          const Rm = calc.metalPrice / (1 - safeLoss) * calc.massDeal * (1 + calc.markupPrice) / nds;
+          newDiscount = agencyDiscountForMargin(calc.cost, Rw, Rm, targetMargin);
+        }
+
+        newDiscount = Math.min(newDiscount, 1); // REQ-3.2 (Фаза 3): только верхний клэмп; наценка (скидка<0) допустима везде (решение №1)
+        const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', customLoss: '' };
+        nextInputs[id] = { ...currentInput, manualDiscount: (newDiscount * 100).toFixed(2) };
+      });
+
+      return h.withHistory(state, nextInputs);
+    }),
+
+    applyGlobalLoss: (visibleRowIds, loss) => set((state) => {
+      const nextInputs = { ...state.agencyRowInputs };
+      visibleRowIds.forEach(id => {
+        const currentInput = nextInputs[id] || { paymentTerm: state.globalPaymentTerm, manualDiscount: '', massPlan: '', customLoss: '' };
+        nextInputs[id] = { ...currentInput, customLoss: loss };
+      });
+      return h.withHistory(state, nextInputs);
+    }),
+  }),
+});
 
 // ==========================================
 // 10. GLOBAL CONFIRM DIALOG
