@@ -147,6 +147,206 @@ const patchRow = makeRowPatcher<AgencyRowInputState>(
   (id, v) => useAgencyStore.getState().setAgencyRowInput(id, v),
 );
 
+// ==========================================
+// Фаза 6 (фича 012): презентационные memo-компоненты (декомпозиция монолита, monolith-inline-jsx-consts).
+// ==========================================
+
+interface ClientProfilePanelProps {
+  clientName: string;
+  clientInn: string;
+  setClientName: (v: string) => void;
+  setClientInn: (v: string) => void;
+}
+
+const ClientProfilePanel = memo(function ClientProfilePanel({
+  clientName, clientInn, setClientName, setClientInn,
+}: ClientProfilePanelProps) {
+  return (
+    <div className="flex flex-col gap-5 w-64">
+      <div className="flex flex-col gap-3">
+        <h4 className="border-b border-slate-100 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          Реквизиты
+        </h4>
+        <input
+          type="text"
+          placeholder="Название клиента"
+          value={clientName}
+          onChange={(e) => setClientName(e.target.value)}
+          className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none focus:border-slate-400 focus:bg-white transition-colors"
+        />
+        <input
+          type="text"
+          placeholder="ИНН"
+          value={clientInn}
+          onChange={(e) => setClientInn(e.target.value)}
+          className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none focus:border-slate-400 focus:bg-white transition-colors"
+        />
+      </div>
+    </div>
+  );
+});
+
+interface DealHeaderBarProps extends ClientProfilePanelProps {
+  onImportClick: () => void;
+  onDownloadTemplate: () => void;
+  openModal: (modal: 'price' | 'export') => void;
+  deliveryCost: string;
+  setDeliveryCost: (v: string) => void;
+}
+
+const DealHeaderBar = memo(function DealHeaderBar({
+  onImportClick, onDownloadTemplate, openModal, deliveryCost, setDeliveryCost,
+  clientName, clientInn, setClientName, setClientInn,
+}: DealHeaderBarProps) {
+  return (
+    <header className="flex flex-shrink-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between lg:px-6">
+      <h1 className="text-xl font-bold tracking-tight text-slate-900 lg:text-2xl">
+        Калькулятор сделки Агентский
+      </h1>
+      <div className="flex flex-wrap items-center gap-3">
+
+        <div className="inline-flex items-stretch rounded-lg border border-slate-400 bg-slate-50 shadow-sm overflow-hidden transition-all">
+          <button
+            onClick={onImportClick}
+            type="button"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-900 border-r border-slate-300 bg-transparent hover:bg-slate-200/50 transition-colors"
+          >
+            <Icons.FileUp className="h-4 w-4 text-slate-600" />
+            Импорт
+          </button>
+
+          <UiPopover
+            className="flex items-stretch [&>button]:h-full [&>button]:px-1.5 [&>button]:py-0 [&>button]:border-none [&>button]:shadow-none [&>button]:rounded-none [&>button]:bg-transparent hover:[&>button]:bg-slate-200/50 [&>button]:transition-colors"
+            label={<Icons.ChevronDown className="h-4 w-4 text-slate-600" />}
+            panel={(close) => (
+              <div className="flex flex-col min-w-[150px] p-0.5">
+                <button
+                  onClick={() => { onDownloadTemplate(); close(); }}
+                  className="text-left px-3 py-1.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-100 rounded-md transition-colors"
+                >
+                  Скачать шаблон
+                </button>
+              </div>
+            )}
+          />
+        </div>
+
+        <button
+          onClick={() => openModal('export')}
+          type="button"
+          className="flex items-center gap-2 rounded-lg border border-slate-400 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-900 shadow-sm transition-all hover:bg-slate-100"
+        >
+          <Icons.FileDown className="h-4 w-4 text-slate-600" />
+          Экспорт
+        </button>
+
+        <UiPopover
+          label={
+            <div className="flex items-center gap-2">
+              <Icons.Table className="h-4 w-4 text-slate-400" />
+              <span className="font-semibold text-slate-700">Прайс</span>
+            </div>
+          }
+          panel={(close) => (
+            <div className="flex flex-col min-w-[160px] gap-1 p-1">
+              <button
+                onClick={() => { openModal('price'); close(); }}
+                className="text-left px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-md transition-colors"
+              >
+                Прайс-лист
+              </button>
+            </div>
+          )}
+        />
+
+        <UiPopover
+          label={
+            <span className="relative flex items-center justify-center gap-2 w-32" title="Профиль клиента">
+              {clientName ? (
+                <>
+                  <Icons.User className="h-4 w-4 text-slate-500 shrink-0" />
+                  <span className="truncate font-semibold text-slate-700">{clientName}</span>
+                  <span className="absolute -right-2 -top-1 h-2 w-2 rounded-full bg-slate-800 ring-2 ring-white"></span>
+                </>
+              ) : (
+                <span className="truncate font-semibold text-slate-700">Профиль клиента</span>
+              )}
+            </span>
+          }
+          panel={
+            <ClientProfilePanel
+              clientName={clientName}
+              clientInn={clientInn}
+              setClientName={setClientName}
+              setClientInn={setClientInn}
+            />
+          }
+          className="flex-shrink-0"
+        />
+
+        <UiPopover
+          label={
+            <span className="flex items-center justify-center gap-2 w-28" title="Дополнительные затраты без НДС">
+              <Icons.Calculator className="h-4 w-4 text-slate-500 shrink-0" />
+              <span className="truncate font-semibold text-slate-700">
+                {parseNum(deliveryCost) > 0 ? formatMoney(deliveryCost) : 'Затраты'}
+              </span>
+            </span>
+          }
+          panel={
+            <div className="p-3 w-64 flex flex-col gap-2">
+              <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                Доставка за счёт компании
+              </label>
+              <div className="relative">
+                <NumberInput
+                  value={deliveryCost}
+                  onChange={setDeliveryCost}
+                  variant="currency"
+                  placeholder="0"
+                  className="bg-slate-50 pr-8"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₽</span>
+              </div>
+            </div>
+          }
+          className="flex-shrink-0"
+        />
+      </div>
+    </header>
+  );
+});
+
+interface DealSidebarProps {
+  totalMetrics: TotalMetrics;
+  dominantTermData: { limitMargin: number; targetMargin: number };
+  agencyPaymentItems: PaymentScheduleItem[];
+  agencyMetalItems: PaymentScheduleItem[];
+}
+
+const DealSidebar = memo(function DealSidebar({ totalMetrics, dominantTermData, agencyPaymentItems, agencyMetalItems }: DealSidebarProps) {
+  return (
+    <>
+      <DealHealthWidget
+        factMargin={totalMetrics.netProfitability}
+        scoringMargin={totalMetrics.virtualProfitability}
+        limitMargin={dominantTermData.limitMargin}
+        targetMargin={dominantTermData.targetMargin}
+        isDealEmpty={totalMetrics.dealSum === 0}
+      />
+      <SummaryBoard totalMetrics={totalMetrics} />
+      {(agencyPaymentItems.length > 0 || agencyMetalItems.length > 0) && (
+        <PaymentScheduleWidget
+          paymentItems={agencyPaymentItems}
+          metalItems={agencyMetalItems}
+          avgLoss={totalMetrics.avgLoss}
+          showMetal={true}
+        />
+      )}
+    </>
+  );
+});
+
 export const AgencyTab = memo(function AgencyTab() {
   const { exportData, terms, scoring, constData } = useApiStore(
     useShallow((s) => ({
@@ -1008,143 +1208,27 @@ export const AgencyTab = memo(function AgencyTab() {
   const onExtraReset = useCallback(() => { setGlobalMass(''); setMassActionLoss(''); }, [setMassActionLoss]);
   const { handleResetAll } = useDealActions({ resetDeal, table, onExtraReset });
 
-  const clientProfilePanel = (
-    <div className="flex flex-col gap-5 w-64">
-      <div className="flex flex-col gap-3">
-        <h4 className="border-b border-slate-100 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-          Реквизиты
-        </h4>
-        <input
-          type="text"
-          placeholder="Название клиента"
-          value={clientName}
-          onChange={(e) => setClientName(e.target.value)}
-          className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none focus:border-slate-400 focus:bg-white transition-colors"
-        />
-        <input
-          type="text"
-          placeholder="ИНН"
-          value={clientInn}
-          onChange={(e) => setClientInn(e.target.value)}
-          className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none focus:border-slate-400 focus:bg-white transition-colors"
-        />
-      </div>
-    </div>
-  );
+  // Фаза 6: стабильные колбэки для memo-шапки (DealHeaderBar).
+  const onImportClick = useCallback(() => fileInputRef.current?.click(), []);
+  const tableRef = useRef(table);
+  tableRef.current = table;
+  const onDownloadTemplate = useCallback(() => {
+    const visibleRows = tableRef.current.getRowModel().rows.map(r => r.original);
+    downloadAgencyImportTemplateXLSX(visibleRows);
+  }, []);
 
   const headerNode = (
-    <header className="flex flex-shrink-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between lg:px-6">
-      <h1 className="text-xl font-bold tracking-tight text-slate-900 lg:text-2xl">
-        Калькулятор сделки Агентский
-      </h1>
-      <div className="flex flex-wrap items-center gap-3">
-        
-        <div className="inline-flex items-stretch rounded-lg border border-slate-400 bg-slate-50 shadow-sm overflow-hidden transition-all">
-          <button 
-            onClick={() => fileInputRef.current?.click()} 
-            type="button" 
-            className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-900 border-r border-slate-300 bg-transparent hover:bg-slate-200/50 transition-colors"
-          >
-            <Icons.FileUp className="h-4 w-4 text-slate-600" /> 
-            Импорт
-          </button>
-          
-          <UiPopover
-            className="flex items-stretch [&>button]:h-full [&>button]:px-1.5 [&>button]:py-0 [&>button]:border-none [&>button]:shadow-none [&>button]:rounded-none [&>button]:bg-transparent hover:[&>button]:bg-slate-200/50 [&>button]:transition-colors"
-            label={<Icons.ChevronDown className="h-4 w-4 text-slate-600" />}
-            panel={(close) => (
-              <div className="flex flex-col min-w-[150px] p-0.5">
-                <button 
-                  onClick={() => {
-                    const visibleRows = table.getRowModel().rows.map(r => r.original);
-                    downloadAgencyImportTemplateXLSX(visibleRows);
-                    close();
-                  }} 
-                  className="text-left px-3 py-1.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-100 rounded-md transition-colors"
-                >
-                  Скачать шаблон
-                </button>
-              </div>
-            )}
-          />
-        </div>
-
-        <button 
-          onClick={() => openModal('export')} 
-          type="button" 
-          className="flex items-center gap-2 rounded-lg border border-slate-400 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-900 shadow-sm transition-all hover:bg-slate-100"
-        >
-          <Icons.FileDown className="h-4 w-4 text-slate-600" /> 
-          Экспорт
-        </button>
-
-        <UiPopover
-          label={
-            <div className="flex items-center gap-2">
-              <Icons.Table className="h-4 w-4 text-slate-400" /> 
-              <span className="font-semibold text-slate-700">Прайс</span>
-            </div>
-          }
-          panel={(close) => (
-            <div className="flex flex-col min-w-[160px] gap-1 p-1">
-              <button 
-                onClick={() => { openModal('price'); close(); }}
-                className="text-left px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-md transition-colors"
-              >
-                Прайс-лист
-              </button>
-            </div>
-          )}
-        />
-        
-        <UiPopover
-          label={
-            <span className="relative flex items-center justify-center gap-2 w-32" title="Профиль клиента">
-              {clientName ? (
-                <>
-                  <Icons.User className="h-4 w-4 text-slate-500 shrink-0" />
-                  <span className="truncate font-semibold text-slate-700">{clientName}</span>
-                  <span className="absolute -right-2 -top-1 h-2 w-2 rounded-full bg-slate-800 ring-2 ring-white"></span>
-                </>
-              ) : (
-                <span className="truncate font-semibold text-slate-700">Профиль клиента</span>
-              )}
-            </span>
-          }
-          panel={clientProfilePanel}
-          className="flex-shrink-0"
-        />
-
-        <UiPopover
-          label={
-            <span className="flex items-center justify-center gap-2 w-28" title="Дополнительные затраты без НДС">
-              <Icons.Calculator className="h-4 w-4 text-slate-500 shrink-0" />
-              <span className="truncate font-semibold text-slate-700">
-                {parseNum(deliveryCost) > 0 ? formatMoney(deliveryCost) : 'Затраты'}
-              </span>
-            </span>
-          }
-          panel={
-            <div className="p-3 w-64 flex flex-col gap-2">
-              <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                Доставка за счёт компании
-              </label>
-              <div className="relative">
-                <NumberInput
-                  value={deliveryCost}
-                  onChange={setDeliveryCost}
-                  variant="currency"
-                  placeholder="0"
-                  className="bg-slate-50 pr-8"
-                />
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₽</span>
-              </div>
-            </div>
-          }
-          className="flex-shrink-0"
-        />
-      </div>
-    </header>
+    <DealHeaderBar
+      onImportClick={onImportClick}
+      onDownloadTemplate={onDownloadTemplate}
+      openModal={openModal}
+      deliveryCost={deliveryCost}
+      setDeliveryCost={setDeliveryCost}
+      clientName={clientName}
+      clientInn={clientInn}
+      setClientName={setClientName}
+      setClientInn={setClientInn}
+    />
   );
 
   const filtersNode = (
@@ -1398,24 +1482,12 @@ export const AgencyTab = memo(function AgencyTab() {
   );
 
   const sidebarNode = (
-    <>
-      <DealHealthWidget
-        factMargin={totalMetrics.netProfitability}
-        scoringMargin={totalMetrics.virtualProfitability}
-        limitMargin={dominantTermData.limitMargin}
-        targetMargin={dominantTermData.targetMargin}
-        isDealEmpty={totalMetrics.dealSum === 0}
-      />
-      <SummaryBoard totalMetrics={totalMetrics} />
-      {(agencyPaymentItems.length > 0 || agencyMetalItems.length > 0) && (
-        <PaymentScheduleWidget 
-          paymentItems={agencyPaymentItems}
-          metalItems={agencyMetalItems}
-          avgLoss={totalMetrics.avgLoss}
-          showMetal={true}
-        />
-      )}
-    </>
+    <DealSidebar
+      totalMetrics={totalMetrics}
+      dominantTermData={dominantTermData}
+      agencyPaymentItems={agencyPaymentItems}
+      agencyMetalItems={agencyMetalItems}
+    />
   );
 
   const modalsNode = (
