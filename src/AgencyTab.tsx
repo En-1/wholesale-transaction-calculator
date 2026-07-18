@@ -155,6 +155,9 @@ const MemoizedTableRow = memo(({ row }: { row: Row<AgencyTableRowData> }) => {
 
 const METAL_OPTIONS = ['Золото 585', 'Золото 375'] as const;
 
+// Фаза 6: columnHelper на уровне модуля — стабильная ссылка, `columns` useMemo не инвалидируется на ввод.
+const columnHelper = createColumnHelper<AgencyTableRowData>();
+
 export const AgencyTab = memo(function AgencyTab() {
   const { exportData, terms, scoring, constData } = useApiStore(
     useShallow((s) => ({
@@ -774,8 +777,6 @@ export const AgencyTab = memo(function AgencyTab() {
     return data;
   }, [calculatorRows, dealCalculations, hideEmpty]);
 
-  const columnHelper = createColumnHelper<AgencyTableRowData>();
-
   const columns = useMemo(() =>[
     columnHelper.accessor('metal', {
       header: 'Металл',
@@ -953,7 +954,7 @@ export const AgencyTab = memo(function AgencyTab() {
         );
       },
     }),
-  ], [columnHelper, paymentTermOptions, pushHistory]);
+  ], [paymentTermOptions, pushHistory]);
 
   const table = useReactTable({
     data: tableData,

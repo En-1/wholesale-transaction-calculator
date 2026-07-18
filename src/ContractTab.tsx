@@ -153,6 +153,9 @@ const MemoizedTableRow = memo(({ row }: { row: Row<ContractTableRowData> }) => {
 
 const METAL_OPTIONS = ['Золото 585', 'Золото 375'] as const;
 
+// Фаза 6: columnHelper на уровне модуля — стабильная ссылка, `columns` useMemo не инвалидируется на ввод.
+const columnHelper = createColumnHelper<ContractTableRowData>();
+
 export const ContractTab = memo(function ContractTab() {
   const { exportData, terms, scoring, constData } = useApiStore(
     useShallow((s) => ({
@@ -745,8 +748,6 @@ export const ContractTab = memo(function ContractTab() {
     return data;
   }, [calculatorRows, dealCalculations, hideEmpty]);
 
-  const columnHelper = createColumnHelper<ContractTableRowData>();
-
   const columns = useMemo(() =>[
     columnHelper.accessor('metal', {
       header: 'Металл',
@@ -897,7 +898,7 @@ export const ContractTab = memo(function ContractTab() {
         );
       },
     }),
-  ], [columnHelper, pushHistory]);
+  ], [pushHistory]);
 
   const table = useReactTable({
     data: tableData,

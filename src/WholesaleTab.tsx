@@ -144,6 +144,7 @@ const MemoizedTableRow = memo(({ row }: { row: Row<TableRowData> }) => {
   if (p.localLimitMargin !== n.localLimitMargin) return false;
   if (p.virtualProfitability !== n.virtualProfitability) return false;
   if (p.netProfitabilityRow !== n.netProfitabilityRow) return false;
+  if (p.isPromoApplied !== n.isPromoApplied) return false; // Фаза 6: фикс залипшего бейджа «Акция»/фона
   return true;
 });
 
@@ -152,6 +153,10 @@ const MemoizedTableRow = memo(({ row }: { row: Row<TableRowData> }) => {
 // ==========================================
 
 const METAL_OPTIONS =['Золото 585', 'Золото 375', 'Серебро 925'] as const;
+
+// Фаза 6: columnHelper на уровне модуля — стабильная ссылка, `columns` useMemo не инвалидируется на ввод
+// (columnhelper-recreated-defeats-columns-memo).
+const columnHelper = createColumnHelper<TableRowData>();
 
 export const WholesaleTab = memo(function WholesaleTab() {
   const { exportData, terms, scoring, constData, metalData } = useApiStore(
@@ -864,8 +869,6 @@ export const WholesaleTab = memo(function WholesaleTab() {
     return data;
   }, [calculatorRows, dealCalculations, hideEmpty, deliveryCost, totalMetrics, constData]);
 
-  const columnHelper = createColumnHelper<TableRowData>();
-
   const columns = useMemo(() =>[
     columnHelper.accessor('metal', {
       header: 'Металл',
@@ -1069,8 +1072,7 @@ export const WholesaleTab = memo(function WholesaleTab() {
         );
       },
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Фаза 6: columns-spurious-totalmetrics-dep (не трогать до golden-master)
-  ], [columnHelper, paymentTermOptions, pushHistory, deliveryCost, totalMetrics]);
+  ], [paymentTermOptions, pushHistory, deliveryCost]);
 
   const table = useReactTable({
     data: tableData,
