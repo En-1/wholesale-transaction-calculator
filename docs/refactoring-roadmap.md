@@ -180,7 +180,7 @@
 
 ---
 
-## Фаза 5 — Состояние, поток данных, устойчивость · риск: средний · смешанное
+## Фаза 5 — Состояние, поток данных, устойчивость · риск: средний · смешанное · ◀ ТЕКУЩАЯ · task-spec: [phase-5-task-spec.md](phase-5-task-spec.md)
 
 **Предусловие:** Фаза 2 (фабрика стора удобнее после выноса формул).
 
@@ -218,7 +218,11 @@
   (`native-mousedown-listener-metal-menu`); `handleWheel` на React-фокус (`wheel-handler-reads-document-activeelement`).
 - **[=]** Индикация импорта XLSX + защита от повторного клика (`xlsx-import-blocks-ui-no-feedback`);
   починить или удалить `isModalReady` (`ismodalready-deferred-render-broken`).
-- **[=]** Хук `useDealActions` (mass-actions/reset) (`massaction-handlers-cloned-resetall-diverges`).
+- **[=]** `basePriceDisplay`-cleanup: поле в `*CalcResult` вычисляется и покрыто тестом, но **не читается**
+  (прайс берёт `avgPrice` своим путём `priceListTable`; поле per-deal-row, прайс per-price-group) — решить:
+  убрать как YAGNI или подключить читателя (Фаза 4 code-review nit).
+- _(Хук `useDealActions` mass-actions/reset — вынесен в Фазе 5 вместе с унификацией поведения reset,
+  чтобы менять поведение один раз, а не в трёх копиях; `massaction-handlers-cloned-resetall-diverges`.)_
 
 ---
 
