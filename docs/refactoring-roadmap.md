@@ -180,9 +180,31 @@
 
 ---
 
-## Фаза 5 — Состояние, поток данных, устойчивость · риск: средний · смешанное · ◀ ТЕКУЩАЯ · task-spec: [phase-5-task-spec.md](phase-5-task-spec.md)
+## Фаза 5 — Состояние, поток данных, устойчивость · риск: средний · смешанное · ✅ ЗАКРЫТА (2026-07-18, фича 011-state-resilience — 6 частей A→F, под-коммит на часть; расчёт НЕ тронут → golden байт-в-байт (`git diff __snapshots__` пуст, reverse-margin включ.); +42 store/integration-теста (232 всего); Opus/high на A–D, ⏸️→Sonnet/medium на E–F; гейты /speckit-analyze + formula-verifier + code-review — PASS) · task-spec: [phase-5-task-spec.md](phase-5-task-spec.md)
 
 **Предусловие:** Фаза 2 (фабрика стора удобнее после выноса формул).
+
+**Итог (что сделано):**
+- **A [=]** Единый `fetchAllSheets` в `shared` (копия из `App.tsx` удалена; всегда `throw`, mount
+  оборачивает `catch`); терм-дефолт лениво во вкладке (фетчер не пишет `globalPaymentTerm`).
+- **B [=]** Фабрика `createDealStore<TState,TRowInput>`: 3 стора — тонкие обёртки; каркас
+  (past/future/undo/redo/pushHistory/applyGlobalMass/pruneOrphans) дословно; split-zustand+persist.
+- **C [Δ]** `persist` `partialize` (не персистить `past/future`) + частичный `migrate` (сохранить
+  активную сделку, сбросить несовместимое) + `merge` (пустая история при любой гидрации); `pruneOrphans`
+  once-on-load во вкладках; `appStore.partialize` — `isTechAuth` вне persist, `activeTab='tech'→wholesale`.
+- **D [Δ]** Хук `useDealActions.handleResetAll` — рефетч справочников **везде** (решение №3; Опт добавлен);
+  профиль затирается намеренно.
+- **E [=]** SWR: `SheetsFetchError{failed:{sheet,status}[]}` вместо `every(res.ok)`; один retry+backoff
+  (сетевой сбой); `AbortController` (signal → fetch, mount-abort в cleanup); ревалидация по фокусу окна
+  (`window.addEventListener('focus')` в `useEffect`, НЕ `document.*`).
+- **F [Δ]** Tech-auth session-only (`isTechAuth` вне persist); `requestTechAccess` + `TechAuthProvider`
+  (форма пароля) вместо `window.prompt/alert`; `eslint-disable no-restricted-globals` снят.
+
+**Долг закрыт:** `deal-store-boilerplate-x3`, `persist-no-migrate-deal-stores`, `dup-fetchallsheets-divergent`,
+`fetch-knows-wholesale-store`, `massaction-handlers-cloned-resetall-diverges`, `swr-onmount-only-no-revalidate`,
+`stale-rowinputs-on-grouping-change`, `tech-auth-persisted-two-paths`.
+
+**Историческое описание (план):**
 
 - **[Δ]** `migrate` для 3 deal-сторов + `appStore`; чистить `past/future` при смене версии
   (`persist-no-migrate-deal-stores`).
