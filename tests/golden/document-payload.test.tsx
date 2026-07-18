@@ -123,7 +123,7 @@ describe('«Документ == экран»: payload, передаваемый 
       await waitFor(() => expect(downloadInternalApprovalXLSX).toHaveBeenCalled());
 
       // СВЕДЕНО в Фазе 4 (фича 010): doc-recomputes-base-sum-work закрыт — CalcResult теперь содержит
-      // baseSum/basePriceDisplay/pricePerGram (см. новые ключи в снапшоте calc); documents.tsx их только
+      // baseSum/pricePerGram (см. ключи в снапшоте calc); documents.tsx их только
       // форматирует, не реконструирует. Граница типизирована (WholesaleInternalApprovalPayload, без any).
       expect(summarizeInternalApproval(vi.mocked(downloadInternalApprovalXLSX).mock.calls[0][0])).toMatchSnapshot(
         'Wholesale InternalApproval payload',

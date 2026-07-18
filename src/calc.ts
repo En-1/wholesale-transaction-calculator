@@ -80,7 +80,6 @@ export interface CalcResult {
   netProfitabilityRow: number;
   // Фаза 4 (фича 010): явные величины для документов (presentation-слой их только форматирует).
   baseSum: number; // сумма сделки ДО ручной/скоринговой скидки (заменяет doc-реконструкцию sumDeal/(1-disc))
-  basePriceDisplay: number; // сырой avgPrice БЕЗ наценки (база прайса == экран == XLSX == PDF; решение №2)
   pricePerGram: number; // sumDeal/massDeal (правило «бриллиант → скрыть» остаётся в документе)
 }
 
@@ -106,7 +105,6 @@ export interface ContractCalcResult {
   equivalentMetalMass: number;
   // Фаза 4 (фича 010): явные величины для документов + закрытие долга Фазы 3 (virtual в сводку).
   baseSum: number; // базовая работа avgWorkPrice*massDeal (заменяет doc-локальный baseWorkSum)
-  basePriceDisplay: number; // сырая цена работы avgWorkPrice (БЕЗ наценки — у Подряда наценки нет)
   pricePerGram: number; // sumDeal/massDeal
   virtualRevenue: number; // virtual-выручка строки (для сводки; закрывает дубль ContractTab totalMetrics)
   virtualRowMargin: number; // virtual-маржа строки = virtualRevenue - cost
@@ -137,7 +135,6 @@ export interface AgencyCalcResult {
   equivalentMetalMass: number;
   // Фаза 4 (фича 010): явные величины для документов.
   baseSum: number; // базовая работа avgWorkPrice*massDeal (заменяет doc-локальный baseWorkSum)
-  basePriceDisplay: number; // сырая цена работы avgWorkPrice (БЕЗ наценки)
   pricePerGram: number; // workSum/massDeal (Агент показывает работу за грамм)
 }
 
@@ -514,7 +511,6 @@ export function computeWholesaleDeal(input: WholesaleDealInput): Record<string, 
       isPromoApplied: false,
       netProfitabilityRow: 0,
       baseSum: 0,
-      basePriceDisplay: avgs.avgPrice, // сырой avgPrice, БЕЗ наценки (решение №2)
       pricePerGram: 0,
     };
   });
@@ -738,7 +734,6 @@ export function computeContractDeal(input: ContractDealInput): Record<string, Co
       virtualProfitability: 0,
       equivalentMetalMass,
       baseSum: 0,
-      basePriceDisplay: avgs.avgWorkPrice, // сырая цена работы (у Подряда наценки нет)
       pricePerGram: 0,
       virtualRevenue: 0,
       virtualRowMargin: 0,
@@ -958,7 +953,6 @@ export function computeAgencyDeal(input: AgencyDealInput): Record<string, Agency
       virtualProfitability: 0,
       equivalentMetalMass: rowEqMass,
       baseSum: 0,
-      basePriceDisplay: avgs.avgWorkPrice, // сырая цена работы, БЕЗ наценки
       pricePerGram: 0,
     };
   });

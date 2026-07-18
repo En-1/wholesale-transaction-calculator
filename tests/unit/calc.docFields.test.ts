@@ -3,9 +3,11 @@ import { computeWholesaleDeal, computeContractDeal, computeAgencyDeal } from '..
 import type { CalculatorRowData } from '../../src/calc';
 import type { ExportRow } from '../../src/shared';
 
-// Фаза 4 (фича 010): характеризация новых полей *CalcResult для документов
-// (baseSum / basePriceDisplay / pricePerGram; Подряд + virtualRevenue / virtualRowMargin).
+// Фаза 4 (фича 010): характеризация полей *CalcResult для документов
+// (baseSum / pricePerGram; Подряд + virtualRevenue / virtualRowMargin).
 // Значения совпадают с ручным расчётом и с тем, что документы РАНЬШЕ реконструировали сами.
+// Фаза 6 (фича 012): поле basePriceDisplay убрано как YAGNI (не читалось в проде — документы берут
+// цену независимым путём row.avgPrice/calc.baseSum); ассерты на него сняты.
 
 const rawRow = (over: Partial<ExportRow> = {}): ExportRow => ({ 'Доля ДКП': '1', ...over });
 const row = (over: Partial<CalculatorRowData> = {}): CalculatorRowData => ({
@@ -26,13 +28,12 @@ describe('Опт — поля документа (CalcResult)', () => {
     isPromoMode: false,
   };
 
-  it('без скидки: baseSum == sumDeal; basePriceDisplay == сырой avgPrice; pricePerGram == sumDeal/massDeal', () => {
+  it('без скидки: baseSum == sumDeal; pricePerGram == sumDeal/massDeal', () => {
     const r = computeWholesaleDeal({
       ...base,
       currentInputs: { r1: { paymentTerm: 'T', manualDiscount: '', massPlan: '10', sumPlan: '' } },
     }).r1;
     expect(r.baseSum).toBeCloseTo(50000, 4);          // 10*5000*(1+0)
-    expect(r.basePriceDisplay).toBeCloseTo(5000, 6);  // сырой avgPrice, БЕЗ наценки
     expect(r.pricePerGram).toBeCloseTo(5000, 6);      // 50000/10
   });
 
@@ -46,14 +47,13 @@ describe('Опт — поля документа (CalcResult)', () => {
     expect(r.pricePerGram).toBeCloseTo(4000, 6);      // 40000/10
   });
 
-  it('наценка 10% в базовой сумме, но НЕ в basePriceDisplay', () => {
+  it('наценка 10% входит в базовую сумму baseSum', () => {
     const r = computeWholesaleDeal({
       ...base,
       terms: [{ 'Условия': 'T', 'НаценкаЦена': '10%', 'НаценкаСС': '0' }],
       currentInputs: { r1: { paymentTerm: 'T', manualDiscount: '', massPlan: '10', sumPlan: '' } },
     }).r1;
     expect(r.baseSum).toBeCloseTo(55000, 4);          // 10*5000*(1+0.1)
-    expect(r.basePriceDisplay).toBeCloseTo(5000, 6);  // сырой avgPrice, наценка НЕ входит (решение №2)
   });
 
   it('неактивная строка: baseSum/pricePerGram = 0', () => {
@@ -78,9 +78,8 @@ describe('Подряд — поля документа + закрытие дол
     marginWithMetal: false,
   }).r1;
 
-  it('baseSum = avgWorkPrice*massDeal; basePriceDisplay = avgWorkPrice; pricePerGram = sumDeal/massDeal', () => {
+  it('baseSum = avgWorkPrice*massDeal; pricePerGram = sumDeal/massDeal', () => {
     expect(r.baseSum).toBeCloseTo(20000, 4);          // 2000*10
-    expect(r.basePriceDisplay).toBeCloseTo(2000, 6);
     expect(r.pricePerGram).toBeCloseTo(2000, 6);      // 20000/10 (скидки нет)
   });
 
@@ -110,9 +109,8 @@ describe('Агент — поля документа (работа за грам
     scoring: [],
   }).r1;
 
-  it('baseSum = avgWorkPrice*massDeal; basePriceDisplay = avgWorkPrice; pricePerGram = workSum/massDeal', () => {
+  it('baseSum = avgWorkPrice*massDeal; pricePerGram = workSum/massDeal', () => {
     expect(r.baseSum).toBeCloseTo(20000, 4);          // 2000*10
-    expect(r.basePriceDisplay).toBeCloseTo(2000, 6);
     expect(r.pricePerGram).toBeCloseTo(r.workSum / r.massDeal, 6); // работа за грамм
     expect(r.pricePerGram).toBeCloseTo(2000, 4);      // workSum=2000*10 → 2000
   });
