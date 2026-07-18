@@ -15,7 +15,8 @@ import {
   useApiStore,
   useAppStore,
   GlobalConfirmProvider,
-  TECH_PASSWORD,
+  TechAuthProvider,
+  requestTechAccess,
   fetchAllSheets,
 } from './shared';
 import { WholesaleTab } from './WholesaleTab';
@@ -85,21 +86,9 @@ return (
         </div>
 
         <div className="flex items-center border-l border-slate-200 ml-3 pl-3">
-          <button 
-            onClick={() => {
-              if (isTechAuth) {
-                setActiveTab('tech');
-              } else {
-                const password = window.prompt("Введите пароль для доступа к технической вкладке:");
-                if (password === TECH_PASSWORD) {
-                  useAppStore.setState({ isTechAuth: true, activeTab: 'tech' });
-                } else if (password !== null) {
-                  // eslint-disable-next-line no-restricted-globals -- Фаза 5: tech-auth-persisted-two-paths (заменить на GlobalConfirm/форму)
-                  alert("Неверный пароль");
-                }
-              }
-            }} 
-            className="p-1.5 text-slate-400 hover:text-slate-800 transition-colors rounded-md hover:bg-slate-100" 
+          <button
+            onClick={requestTechAccess}
+            className="p-1.5 text-slate-400 hover:text-slate-800 transition-colors rounded-md hover:bg-slate-100"
             title="Доступ к технической вкладке"
           >
             <Icons.Lock className="w-4 h-4" />
@@ -173,6 +162,7 @@ export default function App() {
     <div className="flex h-screen flex-col bg-slate-50 text-slate-900 overflow-hidden">
       <Toaster richColors position="top-right" />
       <GlobalConfirmProvider />
+      <TechAuthProvider />
       <AppHeader />
       <main className="flex min-h-0 flex-1 flex-col overflow-auto lg:overflow-hidden">
         <TabPanel />

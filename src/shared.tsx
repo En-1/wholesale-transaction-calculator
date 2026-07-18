@@ -2118,6 +2118,119 @@ export function GlobalConfirmProvider() {
 }
 
 // ==========================================
+// 10.5 TECH ACCESS PASSWORD PROMPT (Фаза 5, REQ-5.6: tech-auth-persisted-two-paths)
+// ==========================================
+
+interface TechAuthPromptState {
+  isOpen: boolean;
+}
+
+export const useTechAuthStore = create<TechAuthPromptState>(() => ({ isOpen: false }));
+
+/**
+ * Единый путь входа в тех-раздел (заменяет window.prompt/alert из App.tsx). Если доступ уже есть —
+ * переключает вкладку; иначе открывает форму ввода пароля. Единственный источник пароля — TECH_PASSWORD.
+ */
+export function requestTechAccess(): void {
+  const app = useAppStore.getState();
+  if (app.isTechAuth) {
+    app.setActiveTab('tech');
+    return;
+  }
+  useTechAuthStore.setState({ isOpen: true });
+}
+
+/** Модалка ввода пароля тех-раздела (форма вместо нативных prompt/alert). Монтируется рядом с GlobalConfirmProvider. */
+export function TechAuthProvider() {
+  const isOpen = useTechAuthStore((s) => s.isOpen);
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const close = () => {
+    useTechAuthStore.setState({ isOpen: false });
+    setPassword('');
+    setError(false);
+  };
+
+  return (
+    <Transition show={isOpen}>
+      <Dialog initialFocus={inputRef} onClose={close} className="relative z-[300]">
+        <TransitionChild
+          enter="transition-opacity ease-linear duration-150"
+          enterFrom="opacity-0"
+          enterTo="opacity-100"
+          leave="transition-opacity ease-linear duration-100"
+          leaveFrom="opacity-100"
+          leaveTo="opacity-0"
+        >
+          <DialogBackdrop className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" />
+        </TransitionChild>
+
+        <div className="fixed inset-0 flex items-start justify-center p-4 pt-[15vh]">
+          <TransitionChild
+            enter="transition ease-out duration-100"
+            enterFrom="opacity-0 -translate-y-4"
+            enterTo="opacity-100 translate-y-0"
+            leave="transition ease-in duration-75"
+            leaveFrom="opacity-100 translate-y-0"
+            leaveTo="opacity-0 -translate-y-2"
+          >
+            <DialogPanel className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (password === TECH_PASSWORD) {
+                    useAppStore.setState({ isTechAuth: true, activeTab: 'tech' });
+                    close();
+                  } else {
+                    setError(true);
+                  }
+                }}
+              >
+                <div className="flex items-start gap-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 bg-slate-100">
+                    <Icons.Lock className="h-5 w-5" />
+                  </div>
+                  <div className="mt-1 flex-1">
+                    <DialogTitle className="text-lg font-bold text-slate-900">Доступ к справочникам</DialogTitle>
+                    <p className="mt-1 text-sm text-slate-500">Введите пароль для доступа к технической вкладке.</p>
+                    <input
+                      ref={inputRef}
+                      type="password"
+                      value={password}
+                      onChange={(e) => { setPassword(e.target.value); setError(false); }}
+                      placeholder="Пароль"
+                      className="mt-3 w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none focus:border-slate-400 focus:bg-white transition-colors"
+                    />
+                    {error && <p className="mt-1.5 text-sm font-medium text-rose-600">Неверный пароль</p>}
+                  </div>
+                </div>
+                <div className="mt-6 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={close}
+                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 transition-colors"
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 transition-colors"
+                  >
+                    Войти
+                  </button>
+                </div>
+              </form>
+            </DialogPanel>
+          </TransitionChild>
+        </div>
+      </Dialog>
+    </Transition>
+  );
+}
+
+// ==========================================
 // 11. MATH & FORMAT HELPERS
 // ==========================================
 
