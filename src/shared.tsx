@@ -137,12 +137,12 @@ export interface MetalRow {
 
 export type ConstDict = Record<string, string>;
 
-export interface SheetTable<TParsed> {
+interface SheetTable<TParsed> {
   raw: string[][];
   parsed: TParsed[];
 }
 
-export interface ConstSheet {
+interface ConstSheet {
   raw: string[][];
   parsed: ConstDict;
 }
@@ -214,7 +214,7 @@ export const API_URLS = {
 
 export const TECH_PASSWORD = '7777';
 
-export const TRANSITION_CLASSES = {
+const TRANSITION_CLASSES = {
   modal: {
     enter: "transition ease-out duration-100",
     enterFrom: "opacity-0 scale-95",
@@ -294,7 +294,7 @@ export function parseKeyedTable<T extends Record<string, string | undefined>>(
   });
 }
 
-export function parseConstSheet(raw: string[][]): ConstDict {
+function parseConstSheet(raw: string[][]): ConstDict {
   const dict: ConstDict = {};
   if (!raw || raw.length < 2) return dict;
   raw.slice(1).forEach((row) => {
