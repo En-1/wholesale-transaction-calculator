@@ -269,16 +269,18 @@ golden-master (Фаза 1) и осталось байт-в-байт на все�
 
 ## Pre-release closeout (перед релизом в upstream)
 
-Роадмап (8/8) закрыт; до релиза остаются три пункта — два для человека, один небольшой код-таск:
+Роадмап (8/8) закрыт; из трёх пунктов до релиза — код-таск (013) закрыт, остаются два для человека:
 
-1. **Дед-код гейт (013 — отложен с Фазы 0, так и не был включён).** `noUnusedLocals`/`noUnusedParameters`
-   всё ещё `false`; eslint `no-unused-vars` — `off`. Замер (`tsc --noUnusedLocals --noUnusedParameters`,
-   read-only): **20 неиспользуемых** (импорты `ExportRow`/`ScoringRow`/`parseUserInputPercent` в 3 табах,
+1. **Дед-код гейт — ЗАКРЫТО (2026-07-21, фича [013-dead-code-gate](../specs/013-dead-code-gate/)).**
+   `tsconfig.json`: `noUnusedLocals`/`noUnusedParameters` → `true`; `eslint.config.js`:
+   `@typescript-eslint/no-unused-vars: error` (`argsIgnorePattern`/`varsIgnorePattern: '^_'`). Закрыты
+   20 замеренных находок (импорты `ExportRow`/`ScoringRow`/`parseUserInputPercent` в 3 табах,
    `FloatingFocusManager`/`parsePercent`/`isNotZeroGroup` в shared, локали `paymentScheduleTopContent`,
-   параметры `dominantTerm`/`clientInn` в documents) + **мёртвый экспорт `TableSkeleton`** (осиротел после
-   снятия `isModalReady` в Фазе 6, `shared.tsx:618`). Задача: включить гейт + закрыть 20 + удалить
-   `TableSkeleton`; опц. разовый `knip`/`ts-prune` по неиспользуемым экспортам flat-файлов. Риск низкий,
-   golden байт-в-байт (удаляется только неиспользуемое), Sonnet/medium, гейты на Opus.
+   параметры `dominantTerm`/`clientInn` в documents) + мёртвый экспорт `TableSkeleton` (`shared.tsx:618`).
+   Гейт сверх этого поймал ещё 2 находки (`ContractTab.tsx` мёртвый аккумулятор `totalRevenue`;
+   `document-payload.test.tsx` rest-sibling `rawRows`) — закрыты тем же способом. Опц. разовый `npx knip`
+   снял 4 мёртвых module-level экспорта `shared.tsx`. golden байт-в-байт неизменен, `typecheck:strict`/
+   `lint`/`test` (232) зелёные. Подробности — `docs/testing-baseline.md`.
 2. **Ручной smoke на стенде (SC-010).** Переключение промо (не залипает), отзывчивость ввода (Profiler),
    попап металлов, спиннер импорта, модалки; persist-гидрация в живом браузере, сетевая устойчивость
    `fetchAllSheets`, UX формы тех-входа.

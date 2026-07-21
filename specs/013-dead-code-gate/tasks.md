@@ -34,7 +34,7 @@ Single project: `src/`, `tests/` в корне репозитория (см. pla
 
 **Purpose**: зафиксировать нулевую точку замера перед правками (без изменения файлов)
 
-- [ ] T001 Подтвердить базовый замер: `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` из
+- [x] T001 Подтвердить базовый замер: `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` из
       корня репозитория → ожидается ровно 20 ошибок (см. `research.md` §«Замер»); файлы не меняются,
       это контрольная точка "было" для сравнения "после".
 
@@ -60,26 +60,26 @@ Single project: `src/`, `tests/` в корне репозитория (см. pla
 
 ### Implementation for User Story 2
 
-- [ ] T002 [P] [US2] Удалить неиспользуемые импорты `type ExportRow`, `type ScoringRow`,
+- [x] T002 [P] [US2] Удалить неиспользуемые импорты `type ExportRow`, `type ScoringRow`,
       `parseUserInputPercent` из импорт-блока в `src/WholesaleTab.tsx` (строки ~31, 33, 45) —
       остальные импорты того же блока не трогать.
-- [ ] T003 [P] [US2] Удалить неиспользуемые импорты `type ExportRow`, `type ScoringRow`,
+- [x] T003 [P] [US2] Удалить неиспользуемые импорты `type ExportRow`, `type ScoringRow`,
       `parseUserInputPercent` из импорт-блока в `src/ContractTab.tsx` (строки ~30, 32, 43) и удалить
       мёртвый блок `const paymentScheduleTopContent = useMemo(() => {...}, [...]);` (строка ~635) —
       подтверждено единственным вхождением имени в файле (`grep -n paymentScheduleTopContent`).
-- [ ] T004 [P] [US2] В `src/AgencyTab.tsx`: удалить строку `import { Disclosure, DisclosureButton,
+- [x] T004 [P] [US2] В `src/AgencyTab.tsx`: удалить строку `import { Disclosure, DisclosureButton,
       DisclosurePanel } from '@headlessui/react';` (строка ~12, TS6192 — весь импорт неиспользуем),
       удалить неиспользуемые `type ExportRow`, `type ScoringRow`, `parseUserInputPercent` из
       соседнего импорт-блока (строки ~29, 31, 42; `parsePercent`/`isNotZeroGroup` в том же блоке
       **оставить** — используются в файле), удалить мёртвый блок `const paymentScheduleTopContent =
       useMemo(...)` (строка ~662).
-- [ ] T005 [P] [US2] В `src/documents.tsx`: убрать `dominantTerm` из деструктуризации параметра в
+- [x] T005 [P] [US2] В `src/documents.tsx`: убрать `dominantTerm` из деструктуризации параметра в
       трёх функциях — `downloadInternalApprovalXLSX` (~872), `downloadContractInternalApprovalXLSX`
       (~1230), `downloadAgencyInternalApprovalXLSX` (~1558); переименовать позиционный параметр
       `clientInn` → `_clientInn` (без удаления из сигнатуры и без изменения порядка) в
       `downloadContractPriceListXLSX` (~1166) и `downloadAgencyPriceListXLSX` (~1480) — вызовы в
       `src/ContractTab.tsx:816` и `src/AgencyTab.tsx:824` передают аргумент позиционно и не меняются.
-- [ ] T006 [P] [US2] В `src/shared.tsx`: удалить неиспользуемый импорт `FloatingFocusManager` из
+- [x] T006 [P] [US2] В `src/shared.tsx`: удалить неиспользуемый импорт `FloatingFocusManager` из
       блока `@floating-ui/react` (строка ~44); удалить `parsePercent`, `isNotZeroGroup` из локального
       импорта `from './calc'` (строка ~64) — **не трогать** прямой ре-экспорт `export { parseNum,
       parsePercent, parseUserInputPercent, isNotZeroGroup } from './calc';` (строка ~2324), он
@@ -87,11 +87,11 @@ Single project: `src/`, `tests/` в корне репозитория (см. pla
       TableSkeleton({ rows = 5 }: { rows?: number }) {...}` целиком (строка ~618) — предварительно
       выполнить `grep -rn TableSkeleton src/ tests/` и убедиться, что совпадение только на
       определении.
-- [ ] T007 [US2] Верификация чистки (depends on: T002–T006): `npx tsc --noEmit --noUnusedLocals
+- [x] T007 [US2] Верификация чистки (depends on: T002–T006): `npx tsc --noEmit --noUnusedLocals
       --noUnusedParameters` = 0 ошибок; `grep -rn TableSkeleton src/ tests/` пусто; `npm run
       typecheck:strict` (обычный, без флагов) = 0 ошибок (правки не должны ломать текущий строгий
       тайпчек); `npm run lint` = 0.
-- [ ] T008 [US2] Верификация неизменности расчёта (depends on: T007): `npm test` (232, все зелёные);
+- [x] T008 [US2] Верификация неизменности расчёта (depends on: T007): `npm test` (232, все зелёные);
       `git diff tests/golden/__snapshots__/` — пуст. При любом расхождении — STOP, откатить
       последнюю правку и найти, какой удалённый код был живым.
 
@@ -113,16 +113,16 @@ Single project: `src/`, `tests/` в корне репозитория (см. pla
 
 ### Implementation for User Story 1
 
-- [ ] T009 [US1] В `tsconfig.json` установить `"noUnusedLocals": true` и `"noUnusedParameters": true`
+- [x] T009 [US1] В `tsconfig.json` установить `"noUnusedLocals": true` и `"noUnusedParameters": true`
       (сейчас `false`/`false`) в `compilerOptions`.
-- [ ] T010 [US1] В `eslint.config.js` заменить `'no-unused-vars': 'off'` на
+- [x] T010 [US1] В `eslint.config.js` заменить `'no-unused-vars': 'off'` на
       `'@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern:
       '^_' }]` в блоке правил для `**/*.{ts,tsx}`; обновить соседний комментарий (строка ~56,
       «Базовый no-unused-vars шумит... строгость — за tsc (Фаза 5+)» — заменить на факт включения).
-- [ ] T011 [US1] Верификация после включения (depends on: T009, T010): `npm run typecheck:strict` = 0
+- [x] T011 [US1] Верификация после включения (depends on: T009, T010): `npm run typecheck:strict` = 0
       ошибок; `npm run lint` = 0 (`--max-warnings=0`); `npm test` = 232 зелёных (повторный прогон —
       подтвердить, что включение гейта само по себе не влияет на runtime-поведение).
-- [ ] T012 [US1] Ручная проверка, что гейт реально ловит (depends on: T011): временно добавить в
+- [x] T012 [US1] Ручная проверка, что гейт реально ловит (depends on: T011): временно добавить в
       любой файл `src/` неиспользуемую переменную без префикса `_` → убедиться, что и `npm run
       typecheck:strict`, и `npm run lint` завершаются ошибкой на этой строке; затем добавить
       переменную с префиксом `_` вместо неё → убедиться, что оба гейта зелёные; убрать тестовую
@@ -146,13 +146,19 @@ REQ-013.1/013.2/013.3/013.4.
 
 ### Implementation for User Story 3
 
-- [ ] T013 [P] [US3] Разовая сверка экспортов `src/shared.tsx` и `src/calc.ts` на потребителей —
+- [x] T013 [P] [US3] Разовая сверка экспортов `src/shared.tsx` и `src/calc.ts` на потребителей —
       либо `npx knip` (без добавления в `devDependencies`), либо ручной `grep -rn "export "
       src/shared.tsx src/calc.ts` + проверка каждого имени в остальных файлах `src/`/`tests/`.
-- [ ] T014 [US3] По результатам T013 (depends on: T013): очевидные мёртвые экспорты (без потребителей,
+      Выполнено: `npx knip` (разово) — 4 находки в `src/shared.tsx` (`TRANSITION_CLASSES`,
+      `parseConstSheet`, `SheetTable`, `ConstSheet`), `src/calc.ts` — 0. `.claude/hooks/*.mjs`
+      («unused files») — false positive, не потребитель `src/`.
+- [x] T014 [US3] По результатам T013 (depends on: T013): очевидные мёртвые экспорты (без потребителей,
       аналогичные `TableSkeleton`) удалить в этой же задаче; если находится крупный пласт, требующий
       отдельного разбора — зафиксировать список в `docs/refactoring-roadmap.md` (новая заметка «Найдено
       при закрытии 013 — вне объёма») без удаления и без блокировки релиза.
+      Выполнено: все 4 находки — очевидные (используются локально в файле, но не потребляются
+      снаружи) → снят только `export`, объявления/поведение не менялись. Крупного пласта не найдено —
+      заметка в roadmap не нужна.
 
 **Checkpoint**: опциональный пункт закрыт или сознательно отложен с обоснованием — не блокирует DoD
 основной задачи (REQ-013.1–013.4 уже закрыты Phase 3+4).
@@ -163,12 +169,12 @@ REQ-013.1/013.2/013.3/013.4.
 
 **Purpose**: финальная сверка и обновление документации после того, как гейт включён и код чист
 
-- [ ] T015 Прогнать `quickstart.md` целиком (все команды из разделов «Автоматические проверки»,
+- [x] T015 Прогнать `quickstart.md` целиком (все команды из разделов «Автоматические проверки»,
       «Проверка, что гейт реально ловит», «Grep-проверки периметра») — все пункты выполнены.
-- [ ] T016 [P] Обновить `docs/testing-baseline.md`: зафиксировать, что `noUnusedLocals`/
+- [x] T016 [P] Обновить `docs/testing-baseline.md`: зафиксировать, что `noUnusedLocals`/
       `noUnusedParameters` = `true`, `@typescript-eslint/no-unused-vars: error` с конвенцией
       `^_`-префикса включены (снять формулировку «отложено на Фазу 5+»).
-- [ ] T017 [P] Обновить `docs/refactoring-roadmap.md` §«Pre-release closeout»: отметить пункт 1
+- [x] T017 [P] Обновить `docs/refactoring-roadmap.md` §«Pre-release closeout»: отметить пункт 1
       (дед-код гейт, 013) закрытым со ссылкой на эту фичу.
 - [ ] T018 Запустить `/speckit-analyze` (согласованность spec/plan/tasks) — после T001–T017.
 

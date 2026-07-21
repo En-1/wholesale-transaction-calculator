@@ -13,6 +13,20 @@ PostToolUse-хуки (`.claude/hooks/posttool-check.mjs`).
 | `npm run test:golden` | **реальный** `vitest run tests/golden` — 6 файлов golden-master (Фаза 1) | golden-master для расчёта |
 
 - Echo-заглушка `typecheck` удалена (Фаза 0). `typecheck:strict` — единственный источник истины по типам; `tsconfig.json` переведён на `strict:true`.
+- **Дед-код гейт включён (closeout-013, 2026-07-21).** `tsconfig.json`: `noUnusedLocals: true`,
+  `noUnusedParameters: true` (отложено с Фазы 0, закрыто перед релизом). `eslint.config.js`:
+  `@typescript-eslint/no-unused-vars: error` (TS-aware, вместо шумного base-правила `no-unused-vars`,
+  которое остаётся `off`) с `argsIgnorePattern: '^_'` / `varsIgnorePattern: '^_'` — конвенция для
+  намеренно неиспользуемого параметра общей сигнатуры (например, `_clientInn` в `documents.tsx`, когда
+  функция не использует поле, но позиция параметра фиксирована вызывающим кодом). Важный нюанс:
+  `noUnusedParameters` у `tsc` нативно игнорирует параметры с префиксом `_`, но `noUnusedLocals` —
+  **не игнорирует** обычные `const`/`let` с префиксом `_` (в отличие от eslint, где `varsIgnorePattern`
+  распространяется и на локали) — поэтому мёртвые локальные переменные закрываются удалением, а не
+  `_`-префиксом. Закрыто 20 находок (импорты/локали трёх табов и `shared.tsx`, параметры
+  `documents.tsx`) + мёртвый экспорт `TableSkeleton`; разовый `npx knip` снял ещё 4 мёртвых
+  module-level экспорта `shared.tsx` (`TRANSITION_CLASSES`, `parseConstSheet`, `SheetTable`,
+  `ConstSheet` — используются локально, но не потреблялись снаружи файла). См.
+  `specs/013-dead-code-gate/`.
 - ESLint энфорсит стек (конституция §II–III): `react-hooks/exhaustive-deps=error`, запрет DOM-мутаций и нативных диалогов (`no-restricted-*`). Пред-существующие нарушения (нативный `mousedown` меню металлов, `alert` тех-раздела, спорные deps) забейслайнены inline-комментариями `// eslint-disable-next-line … -- Фаза N` со ссылкой на роадмап; правятся в соответствующих фазах.
 - `@typescript-eslint/no-explicit-any=warn` глобально; на `documents.tsx` — `error` (Фаза 4, фича 010: граница «вкладка↔документ» дотипизирована `PriceListRow`/`ScoringPivot`/`*InternalApprovalPayload`). Остаточные единичные `any` в табах/`shared.tsx` (`ClientEditBlock`/`migrate`) — точечные inline-disable, ужесточаются по мере дотипизации.
 - `--passWithNoTests` снят из `test` (Фаза 1) — раз тесты реально есть, «зелёный на нуле тестов» больше не допускается молча.
