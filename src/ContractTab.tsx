@@ -27,9 +27,7 @@ import {
   NumberInput,
   Modal,
   type DealGrouping,
-  type ExportRow,
   type ContractRowInputState,
-  type ScoringRow,
   type TermsRow,
   UiPopover,
   UiTooltip,
@@ -40,7 +38,6 @@ import {
   confirmDialog,
   parseNum,
   parsePercent,
-  parseUserInputPercent,
   isNotZeroGroup,
   formatMoney,
   formatNumStr,
@@ -631,30 +628,6 @@ export const ContractTab = memo(function ContractTab() {
       }
     ];
   }, [totalMetrics.equivalentMetalMass, totalMetrics.dealSum]);
-
-  const paymentScheduleTopContent = useMemo(() => {
-    if (totalMetrics.dealSum === 0) return null;
-    return (
-      <div className="flex flex-col gap-3">
-        <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Масса металла ({priceType})
-          </p>
-          <p className="text-lg font-bold tracking-tight text-slate-900">
-            {formatNumStr(totalMetrics.equivalentMetalMass)} г
-          </p>
-        </div>
-        <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Средние потери
-          </p>
-          <p className="text-lg font-bold tracking-tight text-slate-900">
-            {formatPercent(totalMetrics.avgLoss)}
-          </p>
-        </div>
-      </div>
-    );
-  }, [totalMetrics.equivalentMetalMass, totalMetrics.avgLoss, priceType, totalMetrics.dealSum]);
 
   // --- MODALS DATA & EXPORT ---
 

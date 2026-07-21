@@ -9,7 +9,6 @@
  * -----------------
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState, startTransition } from 'react';
-import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from 'sonner';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -26,9 +25,7 @@ import {
   NumberInput,
   Modal,
   type DealGrouping,
-  type ExportRow,
   type AgencyRowInputState,
-  type ScoringRow,
   type TermsRow,
   UiPopover,
   UiTooltip,
@@ -39,7 +36,6 @@ import {
   confirmDialog,
   parseNum,
   parsePercent,
-  parseUserInputPercent,
   isNotZeroGroup,
   formatMoney,
   formatNumStr,
@@ -658,20 +654,6 @@ export const AgencyTab = memo(function AgencyTab() {
       value: `${formatNumStr(massSchedule.get(days))} г`,
     }));
   }, [dealCalculations, terms]);
-
-  const paymentScheduleTopContent = useMemo(() => {
-    if (totalMetrics.dealSum === 0) return null;
-    return (
-      <>
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          Средние потери
-        </span>
-        <span className="text-[15px] font-bold tracking-tight text-slate-900 leading-none">
-          {formatPercent(totalMetrics.avgLoss)}
-        </span>
-      </>
-    );
-  }, [totalMetrics.avgLoss, totalMetrics.dealSum]);
 
   // --- MODALS DATA & EXPORT ---
 

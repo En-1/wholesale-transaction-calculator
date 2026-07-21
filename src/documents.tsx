@@ -869,7 +869,7 @@ export const downloadPriceListXLSX = async (data: WholesalePriceListRow[], payme
   saveAs(new Blob([buffer]), 'PriceList.xlsx');
 };
 
-export const downloadInternalApprovalXLSX = async ({ rows, client, metrics, dominantTerm, delivery }: WholesaleInternalApprovalPayload) => {
+export const downloadInternalApprovalXLSX = async ({ rows, client, metrics, delivery }: WholesaleInternalApprovalPayload) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Согласование сделки');
 
@@ -1163,7 +1163,7 @@ export const downloadContractScoringXLSX = async (pivotTable: ScoringPivot) => {
   saveAs(new Blob([buffer]), 'Scoring_Contract.xlsx');
 };
 
-export const downloadContractPriceListXLSX = async (data: ContractPriceListRow[], evalSum: number, clientName: string, clientInn: string) => {
+export const downloadContractPriceListXLSX = async (data: ContractPriceListRow[], evalSum: number, clientName: string, _clientInn: string) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Прайс-лист Подряд');
 
@@ -1227,7 +1227,7 @@ export const downloadContractPriceListXLSX = async (data: ContractPriceListRow[]
   saveAs(new Blob([buffer]), 'PriceList_Contract.xlsx');
 };
 
-export const downloadContractInternalApprovalXLSX = async ({ rows, client, metrics, dominantTerm, delivery }: ContractInternalApprovalPayload) => {
+export const downloadContractInternalApprovalXLSX = async ({ rows, client, metrics, delivery }: ContractInternalApprovalPayload) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Согласование Подряд');
 
@@ -1477,7 +1477,7 @@ export const downloadAgencySpecificationXLSX = async (groupedData: Map<string, A
   saveAs(new Blob([buffer]), `Спецификация_Агентский_${safeName}_${dateStr}.xlsx`);
 };
 
-export const downloadAgencyPriceListXLSX = async (data: AgencyPriceListRow[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string, markupPrice: number) => {
+export const downloadAgencyPriceListXLSX = async (data: AgencyPriceListRow[], paymentTerm: string, evalSum: number, clientName: string, _clientInn: string, markupPrice: number) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Прайс-лист Агентский');
 
@@ -1555,7 +1555,7 @@ export const downloadAgencyPriceListXLSX = async (data: AgencyPriceListRow[], pa
   saveAs(new Blob([buffer]), 'PriceList_Agency.xlsx');
 };
 
-export const downloadAgencyInternalApprovalXLSX = async ({ rows, client, metrics, dominantTerm, delivery }: AgencyInternalApprovalPayload) => {
+export const downloadAgencyInternalApprovalXLSX = async ({ rows, client, metrics, delivery }: AgencyInternalApprovalPayload) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Согласование Агентский');
 

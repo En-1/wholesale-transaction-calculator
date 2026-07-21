@@ -41,7 +41,6 @@ import {
 import {
   autoUpdate,
   flip,
-  FloatingFocusManager,
   FloatingPortal,
   offset,
   shift,
@@ -61,7 +60,7 @@ import type { VirtualItem } from '@tanstack/react-virtual';
 // Чистые парсеры перенесены в ядро calc.ts (ADR-001, Фаза 2). Импортируем для внутреннего
 // использования (format*), ниже — ре-экспорт, чтобы внешние импортеры продолжали брать их из shared.
 import {
-  parseNum, parsePercent, parseUserInputPercent, isNotZeroGroup, clampLoss, getNds,
+  parseNum, parseUserInputPercent, clampLoss, getNds,
   discountForTargetPrice, wholesaleDiscountForMargin, contractDiscountForMargin,
   agencyDiscountForMargin, calculateGoldPrice as calcCalculateGoldPrice,
 } from './calc';
@@ -612,16 +611,6 @@ export function UiTooltip({ content, children, className = '' }: UiTooltipProps)
         </Transition>
       </FloatingPortal>
     </span>
-  );
-}
-
-export function TableSkeleton({ rows = 5 }: { rows?: number }) {
-  return (
-    <div className="w-full p-4 space-y-3">
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-12 w-full bg-slate-200 animate-pulse rounded-md" />
-      ))}
-    </div>
   );
 }
 
