@@ -45,7 +45,7 @@ interface RowWithRawRows {
 // Фаза 4 (фича 010): payload типизирован конкретными *TableRowData[] (any снят на границе) — хелпер
 // обобщён по типу строки/пейлоада, снапшот (runtime-значения) не меняется.
 function stripRawRows<T extends RowWithRawRows>(rows: T[]): Array<Omit<T, 'rawRows'>> {
-  return rows.map(({ rawRows, ...rest }) => rest);
+  return rows.map(({ rawRows: _rawRows, ...rest }) => rest);
 }
 
 function summarizeInternalApproval<P extends { rows: RowWithRawRows[] }>(payload: P) {

@@ -53,8 +53,10 @@ export default tseslint.config(
         'error',
         { selector: "CallExpression[callee.object.name='document'][callee.property.name='addEventListener']", message: 'Нативные слушатели запрещены: используйте React-эффекты.' },
       ],
-      // Базовый no-unused-vars шумит на TS-типах; строгость по неиспользуемым — за tsc (Фаза 5+).
+      // Базовый no-unused-vars шумит на TS-типах — выключен в пользу TS-aware правила ниже
+      // (closeout-013): намеренно неиспользуемое — через префикс '_' (argsIgnorePattern/varsIgnorePattern).
       'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       // no-undef дублирует проверку TS и ложно срабатывает на namespace React/типах — за tsc.
       'no-undef': 'off',
       'react-refresh/only-export-components': 'off',

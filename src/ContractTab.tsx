@@ -541,7 +541,6 @@ export const ContractTab = memo(function ContractTab() {
 
   const totalMetrics = useMemo<TotalMetrics>(() => {
     let totalSum = 0;
-    let totalRevenue = 0;
     let totalGrossMargin = 0;
     let totalMass = 0;
     let totalRevenueWithMetal = 0;
@@ -556,7 +555,6 @@ export const ContractTab = memo(function ContractTab() {
     Object.values(dealCalculations).forEach((res) => {
       if (res.isActive) {
         totalSum += res.sumDeal;
-        totalRevenue += res.revenue;
         totalGrossMargin += res.margin;
         totalMass += res.massDeal;
         totalEqMass += res.equivalentMetalMass;
