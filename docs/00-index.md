@@ -50,7 +50,8 @@
 - [phase-4-task-spec.md](phase-4-task-spec.md) — task-spec на Фазу 4 («документ == экран» + шапка прайса + типизация границы). ✅ закрыта.
 - [phase-5-task-spec.md](phase-5-task-spec.md) — task-spec на Фазу 5 (состояние/поток данных: фабрика стора, persist-migrate, SWR, tech-auth). ✅ закрыта.
 - [phase-6-task-spec.md](phase-6-task-spec.md) — task-spec на Фазу 6 (фронтенд: перф, де-дуп UI, чистка; ФИНАЛЬНАЯ). ✅ закрыта.
-- [closeout-dead-code-task-spec.md](closeout-dead-code-task-spec.md) — closeout 013 (дед-код гейт + чистка неиспользуемого; пре-релиз). ◀ текущая.
+- [closeout-dead-code-task-spec.md](closeout-dead-code-task-spec.md) — closeout 013 (дед-код гейт + чистка неиспользуемого; пре-релиз). ✅ закрыта.
+- [release-readiness.md](release-readiness.md) — готовность к релизу в upstream (фичи 006–013, блокеры, план выкладки/отката). ◀ пре-релиз.
 
 ## Внешние документы (форк стандарта)
 
