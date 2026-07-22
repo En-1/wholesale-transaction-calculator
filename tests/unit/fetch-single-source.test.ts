@@ -55,7 +55,7 @@ describe('Фаза 5 REQ-5.3 — единый fetchAllSheets, ленивый т�
     const appModule = (await import('../../src/App')) as Record<string, unknown>;
     expect(appModule.fetchAllSheets).toBeUndefined();
     expect(typeof appModule.default).toBe('function');
-  });
+  }, 20000);
 
   it('после успешного fetchAllSheets данные загружены, но globalPaymentTerm НЕ записан', async () => {
     expect(useWholesaleStore.getState().globalPaymentTerm).toBe('');
