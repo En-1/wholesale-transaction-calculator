@@ -775,7 +775,7 @@ export const AgencyTab = memo(function AgencyTab() {
         await downloadAgencySpecificationPDF(groupedByMetal, clientName, clientInn, totalMetrics);
       } else if (type === 'PriceList') {
         const evalSum = Object.values(dealCalculations).reduce((acc, c) => acc + (c.isActive ? c.sumDeal : 0), 0);
-        await downloadAgencyPriceListPDF(priceListTable, activeGlobalTerm, evalSum, clientName, clientInn, priceListMarkup);
+        await downloadAgencyPriceListPDF(priceListTable, activeGlobalTerm, evalSum, priceListMarkup);
       }
       toast.success('PDF успешно сгенерирован');
     } catch (e) {

@@ -236,30 +236,20 @@ const ScoringPDF = ({ pivotTable, isPromoMode, promoPricesTable }: { pivotTable:
   </Document>
 );
 
-const PriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn, markupPrice }: {
+const PriceListPDF = ({ data, paymentTerm, evalSum, markupPrice }: {
   data: WholesalePriceListRow[],
   paymentTerm: string,
   evalSum: number,
-  clientName: string,
-  clientInn: string,
   markupPrice: number
 }) => (
   <Document>
     <Page size="A4" style={styles.page}>
       <Text style={styles.header}>ПРАЙС-ЛИСТ</Text>
-      
+
       <View style={{ marginBottom: 20 }}>
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>Дата формирования:</Text>
           <Text style={styles.infoValue}>{new Date().toLocaleDateString('ru-RU')}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Клиент:</Text>
-          <Text style={styles.infoValue}>{clientName || '-'}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>ИНН:</Text>
-          <Text style={styles.infoValue}>{clientInn || '-'}</Text>
         </View>
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>Условия оплаты:</Text>
@@ -415,28 +405,18 @@ const ContractScoringPDF = ({ pivotTable }: { pivotTable: ScoringPivot }) => (
   </Document>
 );
 
-const ContractPriceListPDF = ({ data, evalSum, clientName, clientInn }: {
+const ContractPriceListPDF = ({ data, evalSum }: {
   data: ContractPriceListRow[],
-  evalSum: number,
-  clientName: string,
-  clientInn: string
+  evalSum: number
 }) => (
   <Document>
     <Page size="A4" style={styles.page}>
       <Text style={styles.header}>ПРАЙС-ЛИСТ (ПОДРЯД)</Text>
-      
+
       <View style={{ marginBottom: 20 }}>
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>Дата формирования:</Text>
           <Text style={styles.infoValue}>{new Date().toLocaleDateString('ru-RU')}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Клиент:</Text>
-          <Text style={styles.infoValue}>{clientName || '-'}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>ИНН:</Text>
-          <Text style={styles.infoValue}>{clientInn || '-'}</Text>
         </View>
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>База для расчета скидки:</Text>
@@ -552,30 +532,20 @@ const AgencySpecificationPDF = ({ groupedData, clientName, clientInn, totals }: 
   </Document>
 );
 
-const AgencyPriceListPDF = ({ data, paymentTerm, evalSum, clientName, clientInn, markupPrice }: {
+const AgencyPriceListPDF = ({ data, paymentTerm, evalSum, markupPrice }: {
   data: AgencyPriceListRow[],
   paymentTerm: string,
   evalSum: number,
-  clientName: string,
-  clientInn: string,
   markupPrice: number
 }) => (
   <Document>
     <Page size="A4" style={styles.page}>
       <Text style={styles.header}>ПРАЙС-ЛИСТ (АГЕНТСКИЙ)</Text>
-      
+
       <View style={{ marginBottom: 20 }}>
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>Дата формирования:</Text>
           <Text style={styles.infoValue}>{new Date().toLocaleDateString('ru-RU')}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Клиент:</Text>
-          <Text style={styles.infoValue}>{clientName || '-'}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>ИНН:</Text>
-          <Text style={styles.infoValue}>{clientInn || '-'}</Text>
         </View>
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>Условия оплаты:</Text>
@@ -638,7 +608,7 @@ export const downloadScoringPDF = async (pivotTable: ScoringPivot, isPromoMode?:
 };
 
 export const downloadPriceListPDF = async (data: WholesalePriceListRow[], paymentTerm: string, evalSum: number, markupPrice: number) => {
-  const blob = await pdf(<PriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} clientName="" clientInn="" markupPrice={markupPrice} />).toBlob();
+  const blob = await pdf(<PriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} markupPrice={markupPrice} />).toBlob();
   saveAs(blob, 'PriceList.pdf');
 };
 
@@ -1040,8 +1010,8 @@ export const downloadContractScoringPDF = async (pivotTable: ScoringPivot) => {
   saveAs(blob, 'Scoring_Contract.pdf');
 };
 
-export const downloadContractPriceListPDF = async (data: ContractPriceListRow[], evalSum: number, clientName: string, clientInn: string) => {
-  const blob = await pdf(<ContractPriceListPDF data={data} evalSum={evalSum} clientName={clientName} clientInn={clientInn} />).toBlob();
+export const downloadContractPriceListPDF = async (data: ContractPriceListRow[], evalSum: number) => {
+  const blob = await pdf(<ContractPriceListPDF data={data} evalSum={evalSum} />).toBlob();
   saveAs(blob, 'PriceList_Contract.pdf');
 };
 
@@ -1395,8 +1365,8 @@ export const downloadAgencySpecificationPDF = async (groupedData: Map<string, Ag
   saveAs(blob, `Спецификация_Агентский_${safeName}_${dateStr}.pdf`);
 };
 
-export const downloadAgencyPriceListPDF = async (data: AgencyPriceListRow[], paymentTerm: string, evalSum: number, clientName: string, clientInn: string, markupPrice: number) => {
-  const blob = await pdf(<AgencyPriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} clientName={clientName} clientInn={clientInn} markupPrice={markupPrice} />).toBlob();
+export const downloadAgencyPriceListPDF = async (data: AgencyPriceListRow[], paymentTerm: string, evalSum: number, markupPrice: number) => {
+  const blob = await pdf(<AgencyPriceListPDF data={data} paymentTerm={paymentTerm} evalSum={evalSum} markupPrice={markupPrice} />).toBlob();
   saveAs(blob, 'PriceList_Agency.pdf');
 };
 

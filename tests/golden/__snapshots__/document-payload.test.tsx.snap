@@ -192,7 +192,7 @@ exports[`«Документ == экран»: payload, передаваемый �
 }
 `;
 
-exports[`«Документ == экран»: payload, передаваемый в documents.tsx (docs/phase-1-task-spec.md REQ-1.6) > Agency > PriceList — PDF и XLSX получают идентичные входные данные > Agency PriceList args (data, paymentTerm, evalSum, clientName, clientInn) 1`] = `
+exports[`«Документ == экран»: payload, передаваемый в documents.tsx (docs/phase-1-task-spec.md REQ-1.6) > Agency > PriceList — PDF и XLSX получают идентичные входные данные > Agency PriceList PDF args (data, paymentTerm, evalSum, markupPrice) 1`] = `
 [
   {
     "matchedRowCount": 141,
@@ -272,8 +272,6 @@ exports[`«Документ == экран»: payload, передаваемый �
   },
   "1.Предоплата",
   1596357.4814814816,
-  "",
-  "",
   0,
 ]
 `;
@@ -463,7 +461,7 @@ exports[`«Документ == экран»: payload, передаваемый �
 }
 `;
 
-exports[`«Документ == экран»: payload, передаваемый в documents.tsx (docs/phase-1-task-spec.md REQ-1.6) > Contract > PriceList — PDF и XLSX получают идентичные входные данные > Contract PriceList args (data, evalSum, clientName, clientInn) 1`] = `
+exports[`«Документ == экран»: payload, передаваемый в documents.tsx (docs/phase-1-task-spec.md REQ-1.6) > Contract > PriceList — PDF и XLSX получают идентичные входные данные > Contract PriceList PDF args (data, evalSum) 1`] = `
 [
   {
     "matchedRowCount": 34,
@@ -522,8 +520,6 @@ exports[`«Документ == экран»: payload, передаваемый �
     "totalRowCount": 34,
   },
   503,
-  "",
-  "",
 ]
 `;
 

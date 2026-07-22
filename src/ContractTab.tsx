@@ -754,7 +754,7 @@ export const ContractTab = memo(function ContractTab() {
         await downloadContractScoringPDF(scoringPivotTable);
       } else if (type === 'PriceList') {
         const evalSum = parseNum(historyMass) + Object.values(dealCalculations).reduce((acc, c) => acc + (c.isActive ? c.massDeal : 0), 0);
-        await downloadContractPriceListPDF(priceListTable, evalSum, clientName, clientInn);
+        await downloadContractPriceListPDF(priceListTable, evalSum);
       }
       toast.success('PDF успешно сгенерирован');
     } catch (e) {

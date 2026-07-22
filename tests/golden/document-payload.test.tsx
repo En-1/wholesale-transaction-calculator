@@ -145,8 +145,12 @@ describe('«Документ == экран»: payload, передаваемый 
       const pdfArgs = vi.mocked(downloadContractPriceListPDF).mock.calls[0];
       const xlsxArgs = vi.mocked(downloadContractPriceListXLSX).mock.calls[0];
 
-      expect(pdfArgs).toEqual(xlsxArgs);
-      expect(summarizePriceListArgs(pdfArgs)).toMatchSnapshot('Contract PriceList args (data, evalSum, clientName, clientInn)');
+      // Closeout-014 (REQ-014.2): PDF прайс-лист обезличен — Клиент/ИНН убраны из компонента и
+      // сигнатуры целиком (решение владельца), XLSX-прайс НЕ трогается (вне скоупа) и продолжает
+      // принимать clientName/_clientInn как раньше. Граница по-прежнему подтверждает идентичность
+      // общих для PDF/XLSX полей (data, evalSum).
+      expect(pdfArgs).toEqual(xlsxArgs.slice(0, 2));
+      expect(summarizePriceListArgs(pdfArgs)).toMatchSnapshot('Contract PriceList PDF args (data, evalSum)');
     });
 
     it('InternalApproval — payload {rows, client, metrics, dominantTerm, delivery}', async () => {
@@ -177,9 +181,19 @@ describe('«Документ == экран»: payload, передаваемый 
       const pdfArgs = vi.mocked(downloadAgencyPriceListPDF).mock.calls[0];
       const xlsxArgs = vi.mocked(downloadAgencyPriceListXLSX).mock.calls[0];
 
-      expect(pdfArgs).toEqual(xlsxArgs);
+      // Closeout-014 (REQ-014.2): PDF прайс-лист обезличен — Клиент/ИНН убраны из компонента и
+      // сигнатуры целиком (решение владельца), XLSX-прайс НЕ трогается (вне скоупа) и продолжает
+      // принимать clientName/_clientInn как раньше. clientName/clientInn занимают позиции 3-4 в
+      // xlsxArgs (markupPrice сдвинут на позицию 5), поэтому сравниваем общие поля поимённо, а не
+      // срезом массива.
+      const [pdfData, pdfPaymentTerm, pdfEvalSum, pdfMarkupPrice] = pdfArgs;
+      const [xlsxData, xlsxPaymentTerm, xlsxEvalSum, , , xlsxMarkupPrice] = xlsxArgs;
+      expect(pdfData).toEqual(xlsxData);
+      expect(pdfPaymentTerm).toEqual(xlsxPaymentTerm);
+      expect(pdfEvalSum).toEqual(xlsxEvalSum);
+      expect(pdfMarkupPrice).toEqual(xlsxMarkupPrice);
       expect(summarizePriceListArgs(pdfArgs)).toMatchSnapshot(
-        'Agency PriceList args (data, paymentTerm, evalSum, clientName, clientInn)',
+        'Agency PriceList PDF args (data, paymentTerm, evalSum, markupPrice)',
       );
     });
 
