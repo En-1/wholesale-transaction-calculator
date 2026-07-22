@@ -22,7 +22,7 @@ description: "Task list for closeout-014-prerelease"
 **Purpose**: фича уже открыта `/speckit-specify` (`specs/014-prerelease/`, `.specify/feature.json`) —
 хук `guard-src.mjs` разблокирован для правок `src/`. Дополнительной инициализации не требуется.
 
-- [ ] T001 Убедиться, что `.specify/feature.json` указывает на `specs/014-prerelease` (уже сделано на
+- [x] T001 Убедиться, что `.specify/feature.json` указывает на `specs/014-prerelease` (уже сделано на
   этапе `/speckit-specify`) — сверить перед первой правкой `src/`.
 
 ---
@@ -43,10 +43,10 @@ _Общей блокирующей инфраструктуры нет — вс�
 
 ### Implementation for User Story 1
 
-- [ ] T002 [US1] В `tests/unit/fetch-single-source.test.ts` (тест «дубль fetchAllSheets удалён из
+- [x] T002 [US1] В `tests/unit/fetch-single-source.test.ts` (тест «дубль fetchAllSheets удалён из
   App.tsx», `~:54`) добавить 3-й аргумент `it(..., async () => {...}, 20000)` — per-test timeout
   20000 мс. Test-only, поведение кода не меняется.
-- [ ] T003 [US1] Прогнать `npm test -- --run tests/unit/fetch-single-source.test.ts` минимум 2 раза
+- [x] T003 [US1] Прогнать `npm test -- --run tests/unit/fetch-single-source.test.ts` минимум 2 раза
   подряд, убедиться в стабильном зелёном результате. Если тест всё ещё нестабилен на 20000 мс —
   зафиксировать допустимое отклонение из task-spec (заменить на статический анализ исходника) как
   отдельную под-задачу и задокументировать в `specs/014-prerelease/research.md`.
@@ -65,38 +65,38 @@ _Общей блокирующей инфраструктуры нет — вс�
 
 ### Implementation for User Story 2
 
-- [ ] T004 [P] [US2] В `src/documents.tsx`, компонент `PriceListPDF` (`:239–262`) — удалить блок
+- [x] T004 [P] [US2] В `src/documents.tsx`, компонент `PriceListPDF` (`:239–262`) — удалить блок
   рендера Клиент/ИНН (`~:256–262`) и props `clientName`/`clientInn` из деструктуризации и типа пропсов
   (`:239`, `:243–244`).
-- [ ] T005 [US2] В `src/documents.tsx`, функция `downloadPriceListPDF` (`:640–641`) — убрать хардкод
+- [x] T005 [US2] В `src/documents.tsx`, функция `downloadPriceListPDF` (`:640–641`) — убрать хардкод
   `clientName="" clientInn=""` из JSX-вызова `<PriceListPDF .../>`. Зависит от T004 (тот же компонент).
   Сигнатура самой функции `downloadPriceListPDF` уже не принимает `clientName`/`clientInn` как
   параметры — `WholesaleTab.tsx` не меняется.
-- [ ] T006 [P] [US2] В `src/documents.tsx`, компонент `ContractPriceListPDF` (`:418–439`) — удалить
+- [x] T006 [P] [US2] В `src/documents.tsx`, компонент `ContractPriceListPDF` (`:418–439`) — удалить
   блок рендера Клиент/ИНН и props `clientName`/`clientInn` из деструктуризации и типа пропсов
   (`:418`, `:421–422`).
-- [ ] T007 [US2] В `src/documents.tsx`, функция `downloadContractPriceListPDF` (`:1043–1044`) — убрать
+- [x] T007 [US2] В `src/documents.tsx`, функция `downloadContractPriceListPDF` (`:1043–1044`) — убрать
   параметры `clientName`/`clientInn` из сигнатуры функции и из JSX-вызова `<ContractPriceListPDF .../>`.
   Зависит от T006 (тот же компонент).
-- [ ] T008 [US2] В `src/ContractTab.tsx` (`:757`) — убрать аргументы `clientName`/`clientInn` из
+- [x] T008 [US2] В `src/ContractTab.tsx` (`:757`) — убрать аргументы `clientName`/`clientInn` из
   вызова `downloadContractPriceListPDF(...)`. Зависит от T007 (меняется сигнатура вызываемой функции).
-- [ ] T009 [P] [US2] В `src/documents.tsx`, компонент `AgencyPriceListPDF` (`:555–578`) — удалить блок
+- [x] T009 [P] [US2] В `src/documents.tsx`, компонент `AgencyPriceListPDF` (`:555–578`) — удалить блок
   рендера Клиент/ИНН и props `clientName`/`clientInn` из деструктуризации и типа пропсов
   (`:555`, `:559–560`).
-- [ ] T010 [US2] В `src/documents.tsx`, функция `downloadAgencyPriceListPDF` (`:1398–1399`) — убрать
+- [x] T010 [US2] В `src/documents.tsx`, функция `downloadAgencyPriceListPDF` (`:1398–1399`) — убрать
   параметры `clientName`/`clientInn` из сигнатуры функции и из JSX-вызова `<AgencyPriceListPDF .../>`.
   Зависит от T009 (тот же компонент).
-- [ ] T011 [US2] В `src/AgencyTab.tsx` (`:778`) — убрать аргументы `clientName`/`clientInn` из вызова
+- [x] T011 [US2] В `src/AgencyTab.tsx` (`:778`) — убрать аргументы `clientName`/`clientInn` из вызова
   `downloadAgencyPriceListPDF(...)`. Зависит от T010 (меняется сигнатура вызываемой функции).
-- [ ] T012 [US2] Прогнать `npm run typecheck:strict` и `npm run lint` — убедиться в 0 ошибках (нет
+- [x] T012 [US2] Прогнать `npm run typecheck:strict` и `npm run lint` — убедиться в 0 ошибках (нет
   неиспользуемых `clientName`/`clientInn`, гейт `noUnusedParameters` из фичи 013 зелёный). Зависит от
   T004–T011.
-- [ ] T013 [US2] Обновить golden-снапшоты Contract/Agency price-list (`npm test -- --run` перегенерит
+- [x] T013 [US2] Обновить golden-снапшоты Contract/Agency price-list (`npm test -- --run` перегенерит
   затронутые `tests/golden/__snapshots__/`, если тесты используют `toMatchSnapshot`) и свериться, что
   `git diff tests/golden/__snapshots__/` затрагивает ТОЛЬКО Contract/Agency price-list
   document-payload; Опт-прайс, `dealCalculations`/`edge-cases`/`reverse-margin` — байт-в-байт. Зависит
   от T004–T011.
-- [ ] T014 [US2] Ручная/визуальная проверка по `quickstart.md` §«Часть B» — grep-проверка
+- [x] T014 [US2] Ручная/визуальная проверка по `quickstart.md` §«Часть B» — grep-проверка
   `src/documents.tsx` на отсутствие `clientName`/`clientInn` вне Specification/XLSX-обвязки; при
   возможности — сгенерировать PDF на всех трёх вкладках в браузере и визуально подтвердить отсутствие
   полей. Зависит от T004–T013.
@@ -115,15 +115,15 @@ src/ContractTab.tsx src/AgencyTab.tsx tests/golden/__snapshots__/...`).
 
 ### Implementation for User Story 3
 
-- [ ] T015 [US3] Определить SHA конца фичи 012-frontend-perf (`git log --oneline
+- [x] T015 [US3] Определить SHA конца фичи 012-frontend-perf (`git log --oneline
   specs/012-frontend-perf` или по коммиту с соответствующим сообщением) для диапазона diff.
-- [ ] T016 [US3] Запустить `/speckit-analyze` для фичи 014 (согласованность spec/plan/tasks).
-- [ ] T017 [US3] Запустить `/speckit-verify` (субагент `formula-verifier`, Opus) с покрытием
+- [x] T016 [US3] Запустить `/speckit-analyze` для фичи 014 (согласованность spec/plan/tasks).
+- [x] T017 [US3] Запустить `/speckit-verify` (субагент `formula-verifier`, Opus) с покрытием
   `git diff <012-tip>..HEAD` — получить вердикт и трассу REQ→код→проверка. Зависит от T002–T014
   (правки частей A/B должны быть завершены, чтобы diff был финальным).
-- [ ] T018 [US3] Запустить `/speckit-review` (субагент `code-reviewer`, Opus) на том же диапазоне —
+- [x] T018 [US3] Запустить `/speckit-review` (субагент `code-reviewer`, Opus) на том же диапазоне —
   получить вердикт без незакрытых must-fix. Зависит от T017.
-- [ ] T019 [US3] Обновить `docs/release-readiness.md` — снять блокеры #1 (flaky), #2 (гейты 013), #3
+- [x] T019 [US3] Обновить `docs/release-readiness.md` — снять блокеры #1 (flaky), #2 (гейты 013), #3
   (Клиент/ИНН в PDF); зафиксировать вердикты `formula-verifier`/`code-reviewer` в разделе
   «Трассировка/артефакты». Зависит от T017, T018.
 
@@ -133,11 +133,11 @@ src/ContractTab.tsx src/AgencyTab.tsx tests/golden/__snapshots__/...`).
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T020 Полный прогон DoD: `npm run typecheck:strict && npm run lint && npm test -- --run && npm
+- [x] T020 Полный прогон DoD: `npm run typecheck:strict && npm run lint && npm test -- --run && npm
   run build` — все зелёные.
-- [ ] T021 Финальная сверка `git diff tests/golden/__snapshots__/` — изменения только в Contract/
+- [x] T021 Финальная сверка `git diff tests/golden/__snapshots__/` — изменения только в Contract/
   Agency price-list document-payload; любой иной сдвиг — STOP и эскалация.
-- [ ] T022 Прогнать `quickstart.md` целиком (части A/B/C) как финальную валидацию.
+- [x] T022 Прогнать `quickstart.md` целиком (части A/B/C) как финальную валидацию.
 
 ---
 

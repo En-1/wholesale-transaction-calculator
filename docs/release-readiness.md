@@ -38,11 +38,21 @@ per-phase formula-verifier; **поведение изменено только �
 
 ## Пред-релизные блокеры (закрыть до MR)
 
-- [ ] **Фича 014-prerelease** ([closeout-014-prerelease-task-spec.md](closeout-014-prerelease-task-spec.md)) —
-  закрывает разом: **#1** flaky-тест (`fetch-single-source.test.ts` → per-test timeout 20000; блокирующий
-  CI-гейт), **#2** гейты 013 (`/speckit-verify` + `/speckit-review`, пропущены — паритет), **#3** убрать
-  Клиент/ИНН из **PDF-прайса** всех трёх вкладок (**решение владельца**: выровнять с XLSX-прайсом, который их
-  не печатает; прайс — обезличенный каталог; Specification/InternalApproval — не трогать).
+- [x] **Фича 014-prerelease** ([closeout-014-prerelease-task-spec.md](closeout-014-prerelease-task-spec.md),
+  [specs/014-prerelease/](../specs/014-prerelease/)) — закрыла разом:
+  - **#1** flaky-тест — `tests/unit/fetch-single-source.test.ts` (per-test timeout 20000); стабильно
+    232/232 на 2+ последовательных прогонах.
+  - **#2** гейты 013 — `/speckit-verify` (formula-verifier) + `/speckit-review` (code-reviewer) пройдены
+    на диапазоне `git diff 4e0b9df..HEAD` (покрывает 013-dead-code-gate + 014-prerelease разом): оба PASS,
+    0 must-fix. Расчётная логика (`src/calc.ts`) не фигурирует в диффе.
+  - **#3** Клиент/ИНН убраны из **PDF-прайса** всех трёх вкладок (Опт/Подряд/Агент) — `src/documents.tsx`
+    (`PriceListPDF`/`ContractPriceListPDF`/`AgencyPriceListPDF` + `download*PriceListPDF`) и вызовы в
+    `ContractTab.tsx`/`AgencyTab.tsx`; Specification/InternalApproval/XLSX не тронуты (легитимны).
+  - Golden: изменения только в `document-payload.test.tsx.snap` — убраны 2 пустых поля (clientName/clientInn)
+    из Contract/Agency price-list payload; расчётные снапшоты байт-в-байт.
+  - Follow-up (вне скоупа 014, не блокер): `_clientInn` — пре-существующий мёртвый параметр в
+    `downloadContractPriceListXLSX`/`downloadAgencyPriceListXLSX` (замечание code-reviewer, should-fix) —
+    вынесен в отдельную задачу.
 - [x] **Ручной стендовый smoke (SC-010)** — выполнен владельцем, OK.
 - [ ] **Версия поднята** — `package.json` `0.1.0 → 0.2.0` (рекомендация: minor — осознанные изменения
   вывода/расчёта на краях + мини-фича шапки прайса, без ломающих изменений API). Финально — владелец.
@@ -50,14 +60,16 @@ per-phase formula-verifier; **поведение изменено только �
 ## Что уже проверено
 
 - [x] Автопроверки зелёные: `typecheck:strict` = 0, `lint` (`eslint . --max-warnings=0`) = 0,
-  `test` = **231/232** (1 flaky-таймаут, см. блокеры).
+  `test` = **232/232**, стабильно на 2+ последовательных прогонах (flaky-тест 014 устранён).
 - [x] `git diff tests/golden/__snapshots__/` согласован: расчёт менялся только осознанно (Фаза 3
-  `reverse-margin` — 2 Agency-снапшота; Фаза 4 — аддитивно новые поля; Фаза 6 — удаление `basePriceDisplay`);
-  всё остальное байт-в-байт.
-- [x] Per-feature гейты `formula-verifier` + `code-reviewer` (Opus) — PASS по каждой фиче 006–012.
+  `reverse-margin` — 2 Agency-снапшота; Фаза 4 — аддитивно новые поля; Фаза 6 — удаление `basePriceDisplay`;
+  014 — 2 пустых поля Клиент/ИНН убраны из Contract/Agency price-list payload); всё остальное байт-в-байт.
+- [x] Per-feature гейты `formula-verifier` + `code-reviewer` (Opus) — PASS по каждой фиче 006–012 и разом
+  по 013+014 (диапазон `git diff 4e0b9df..HEAD`, см. [specs/014-prerelease/](../specs/014-prerelease/)).
 - [x] **Основной сценарий на тестовом стенде (SC-010)** — выполнен владельцем, OK (переключение промо,
   отзывчивость ввода, попап металлов, спиннер импорта, модалки, persist-гидрация, сеть, форма тех-входа).
-- [ ] Нет блокирующих замечаний (после закрытия блокеров выше).
+- [x] Нет блокирующих замечаний (все блокеры выше закрыты; 1 should-fix вынесен в отдельную задачу вне
+  скоупа релиза).
 - [ ] Сигналы наблюдаемости на тесте — TODO проекта (health-эндпоинты `/healthz`/`/version` не добавлены;
   см. `deployment-profile.md`).
 
@@ -67,7 +79,8 @@ per-phase formula-verifier; **поведение изменено только �
 `docs/phase-N-task-spec.md`. Артефакты MR:
 - Описание задач: `docs/refactoring-roadmap.md` + `docs/phase-{0..6}-task-spec.md` + `docs/closeout-dead-code-task-spec.md`.
 - Анализ: `docs/architecture-review.md` (71 находка → карта на фазы).
-- Гейты: `/speckit-analyze` + `formula-verifier` + `code-reviewer` PASS по фичам 006–012 (013 — см. блокеры).
+- Гейты: `/speckit-analyze` + `formula-verifier` + `code-reviewer` PASS по фичам 006–012 и разом по
+  013+014 (см. [specs/014-prerelease/](../specs/014-prerelease/)).
 - Трасса `REQ→код→проверка`: в `specs/<NNN>/tasks.md` каждой фичи.
 
 ## План выкладки
