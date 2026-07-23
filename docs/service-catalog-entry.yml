@@ -52,7 +52,9 @@ repository: "http://gitlab.karatov.co/ai_dev/transaction-calculator"
 
 spec: "http://gitlab.karatov.co/ai_dev/transaction-calculator/-/blob/main/specs/001-core/spec.md"  # появится после /speckit-specify
 
-api_contract: ""  # TODO: SPA не публикует backend-контракт; добавить, если появится BFF
+api_contract: ""  # TODO: SPA не публикует backend-контракт. Появится с BFF (Эпик 1, ADR 0001):
+                  # docs/roadmap.md + docs/adr/0001-api-migration-source-and-architecture.md.
+                  # Внешний контракт BFF = ApiDataSnapshot (фича F1).
 
 environments:
   test: ""  # TODO: адрес тест-стенда после согласования
@@ -67,13 +69,24 @@ capabilities:
 # Известные потребители — заполнится по мере подключения.
 consumers: []
 
-# Сервис потребляет внешние данные. Конкретные id уточняются после /speckit-clarify.
+# Сервис потребляет внешние данные.
+# Шаг-0 разведки (2026-07-23, Эпик 1 / ADR 0001): сервисов, отдающих перечисленные ниже
+# capability, в каталоге/GitLab НЕТ — прайс/скоринг/акции сегодня живут только в Google Sheets.
+# Целевой шов — BFF (ADR 0001, вариант D), отдающий фронту ApiDataSnapshot; за BFF источник
+# мигрирует на RU-доступный контур. Конкретные service_id заполнятся после эскалаций E1–E6
+# (кто мастерит данные, RU-хранилище, переиспользование существующих сервисов) — НЕ выдумывать.
+#
+# Кандидаты RU-контура (`*.srv-services.darlok.ru`), найдены разведкой, требуют подтверждения владельцем (E3):
+#   - cost-price-import: `cost-price.read.as-of-date` — СЕБЕСТОИМОСТЬ на дату (проба/металл/потери/работа),
+#     MSSQL, OpenAPI+token+healthz. Частичный источник ЗАТРАТ, не прайса продаж. Шаблон целевого паттерна.
+#   - crm: `crm.partner.*` — B2B-контрагент (кандидат-мастер КЛИЕНТА; скоринга не предоставляет).
+#   - loyaltyhub: CDP/loyalty (RFM-scoring, промо-пулы) — домен B2C, фит под оптовый скоринг/акции под вопросом.
 dependencies:
-  - service_id: ""  # TODO: id сервиса прайса в каталоге
+  - service_id: ""  # TODO(E1/E3): сервис-мастер прайса продаж — НЕ существует; будет за BFF (F2)
     capability: "pricing.price-list.get"
-  - service_id: ""  # TODO: id сервиса скоринга
+  - service_id: ""  # TODO(E1/E3): сервис оптового скоринга-тарифа — НЕ существует (crm даёт контрагента, не скоринг)
     capability: "scoring.client.evaluate"
-  - service_id: ""  # TODO: id сервиса акций / промо
+  - service_id: ""  # TODO(E1/E3): сервис акций/промо (Рарус) — НЕ существует; loyaltyhub — B2C, фит под вопросом
     capability: "promo.offer.list"
 
 keywords:
@@ -103,4 +116,4 @@ contacts:
 
 meta:
   registered_at: "2026-05-08"
-  last_reviewed_at: "2026-05-08"
+  last_reviewed_at: "2026-07-23"  # Шаг-0 разведка зависимостей (Эпик 1 / ADR 0001)

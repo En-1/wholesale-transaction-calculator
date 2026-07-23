@@ -55,6 +55,11 @@
 - [release-readiness.md](release-readiness.md) — готовность к релизу в upstream (фичи 006–014, блокеры, план выкладки/отката). ◀ пре-релиз.
 - [proposal-api-migration.md](proposal-api-migration.md) — предложение: уход с Google Apps Script на проектные API (варианты A–D, рекомендация BFF-шов). Продуктовый эпик, вне роадмапа рефакторинга.
 
+## Эпики и архитектурные решения
+
+- [roadmap.md](roadmap.md) — дорожная карта **эпиков** (эпик → фичи; ведёт планирующий чат). Эпик 1 — уход с Google Apps Script на RU-доступный источник (Шаг-0 разведка + фичи F1–F4).
+- [adr/0001-api-migration-source-and-architecture.md](adr/0001-api-migration-source-and-architecture.md) — ADR по Эпику 1: архитектурный шов (BFF, вариант D) + выбор RU-источника (Proposed; гейт на эскалации E1–E8).
+
 ## Внешние документы (форк стандарта)
 
 Процессные документы живут в форке стандарта [http://gitlab.karatov.co/eslavyaninov/standarts](http://gitlab.karatov.co/eslavyaninov/standarts):
