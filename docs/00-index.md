@@ -53,6 +53,7 @@
 - [closeout-dead-code-task-spec.md](closeout-dead-code-task-spec.md) — closeout 013 (дед-код гейт + чистка неиспользуемого; пре-релиз). ✅ закрыта.
 - [closeout-014-prerelease-task-spec.md](closeout-014-prerelease-task-spec.md) — closeout 014 (flaky-тест + Клиент/ИНН из PDF-прайса + гейты 013). ◀ текущая.
 - [release-readiness.md](release-readiness.md) — готовность к релизу в upstream (фичи 006–014, блокеры, план выкладки/отката). ◀ пре-релиз.
+- [proposal-api-migration.md](proposal-api-migration.md) — предложение: уход с Google Apps Script на проектные API (варианты A–D, рекомендация BFF-шов). Продуктовый эпик, вне роадмапа рефакторинга.
 
 ## Внешние документы (форк стандарта)
 
