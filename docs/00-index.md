@@ -29,6 +29,8 @@
 - [../templates/adr-template.md](../templates/adr-template.md) — шаблон ADR.
 - [../templates/gitlab-issue-template.md](../templates/gitlab-issue-template.md) — шаблон GitLab issue.
 - [../templates/gitlab-milestone-template.md](../templates/gitlab-milestone-template.md) — шаблон milestone.
+- [../templates/gate-verdict-template.md](../templates/gate-verdict-template.md) — вердикт гейта (`docs/gates/<NNN>-<gate>.md`).
+- [../templates/handoff-template.md](../templates/handoff-template.md) — заморозка и передача между окнами (`docs/handoff/<NNN>-freeze.md`).
 
 ## Скиллы Claude Code
 
@@ -37,7 +39,14 @@
 
 ## Тесты и проверки
 
-- [testing-baseline.md](testing-baseline.md) — команды (`typecheck:strict`), golden-master, когда включать `posttool-check`.
+- [testing-baseline.md](testing-baseline.md) — команды (`typecheck:strict`), golden-master, «одна команда — одно число», когда включать `posttool-check`.
+
+## Процесс работы в чате
+
+- [agent-workflow.md](agent-workflow.md) — поток одной фичи, окна и пороги контекста, точки фиксации и handoff, закрытый мандат, гигиена контекста.
+- [backlog.md](backlog.md) — отложенные находки: с измеренным эффектом / косметика. Планирующий чат читает при декомпозиции.
+- `gates/` — вердикты гейтов (`<NNN>-verify.md`, `<NNN>-review.md`); появляются по ходу работы.
+- `handoff/` — артефакты заморозки и передачи между окнами; появляются по ходу работы.
 
 ## Архитектурный анализ и рефакторинг
 
