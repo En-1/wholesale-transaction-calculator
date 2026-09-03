@@ -43,7 +43,10 @@
 
 ## Процесс работы в чате
 
-- [agent-workflow.md](agent-workflow.md) — поток одной фичи, окна и пороги контекста, точки фиксации и handoff, закрытый мандат, гигиена контекста.
+- [agent-workflow.md](agent-workflow.md) — поток одной фичи, окна и пороги контекста, ротация планирующего чата, точки фиксации и handoff, закрытый мандат, гигиена контекста.
+- [planning-handoff.md](planning-handoff.md) — записка передачи планирующего контура; ведётся непрерывно, читается при ротации.
+- [../templates/planning-chat-prompt.md](../templates/planning-chat-prompt.md) — стартовый промпт планирующего чата.
+- [../templates/planning-handoff-template.md](../templates/planning-handoff-template.md) — канон структуры записки.
 - [backlog.md](backlog.md) — отложенные находки: с измеренным эффектом / косметика. Планирующий чат читает при декомпозиции.
 - `gates/` — вердикты гейтов (`<NNN>-verify.md`, `<NNN>-review.md`); появляются по ходу работы.
 - `handoff/` — артефакты заморозки и передачи между окнами; появляются по ходу работы.
