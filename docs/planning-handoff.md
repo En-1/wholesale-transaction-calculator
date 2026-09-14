@@ -120,6 +120,7 @@ Sheets) → `ApiDataSnapshot`, заморожен фикстурой `tests/fixt
 | **Пре-релиз v0.2.0** | [release-readiness.md](release-readiness.md); closeout 014 — текущая работа |
 | **Бэклог** | [backlog.md](backlog.md): ESLint-базлайны Фазы 0, остаточные `any`, битая ссылка в release-readiness |
 | Фазы 0–6 рефакторинга | закрыты; [refactoring-roadmap.md](refactoring-roadmap.md) — историческая |
+| **Процессный набор** | раскатка правил 2026-09-04 применена (стандарт `2f97f97`): блоки Б/В/Е дословно, А/Г строкой-ссылкой, Д (ревизия 2026-09-07) заменил «Обязательные документы». `CLAUDE.md` 24 687, набор **35 021** — в полосе (цель 35 000, порог 50 000), компоновка не нужна. Подключены хуки `task-spec-complete` + `process-set-budget`, скрипты `measure-cold-start.sh` / `measure-spec-split.py`. **Усадка прозы запрещена** — крупный мандат решается составом пачки |
 
 ## Архив
 

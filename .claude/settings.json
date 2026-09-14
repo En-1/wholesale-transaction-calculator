@@ -20,7 +20,9 @@
         "matcher": "Edit|Write",
         "hooks": [
           { "type": "command", "command": "node .claude/hooks/posttool-check.mjs \"(^|/)src/\" \"npm run -s typecheck:strict\"" },
-          { "type": "command", "command": "node .claude/hooks/posttool-check.mjs \"(^|/)src/.*(shared|WholesaleTab|ContractTab|AgencyTab|documents)\" \"npm run -s test:golden\"" }
+          { "type": "command", "command": "node .claude/hooks/posttool-check.mjs \"(^|/)src/.*(shared|WholesaleTab|ContractTab|AgencyTab|documents)\" \"npm run -s test:golden\"" },
+          { "type": "command", "command": "node .claude/hooks/task-spec-complete.mjs" },
+          { "type": "command", "command": "node .claude/hooks/process-set-budget.mjs" }
         ]
       }
     ]
