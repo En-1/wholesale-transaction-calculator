@@ -60,9 +60,10 @@
 
 Скопированы из стандарта (`http://gitlab.karatov.co/ai_dev/standarts/skills`).
 
-Ядро spec-driven (8):
+Ядро spec-driven (9):
 
 - `speckit-constitution` — принципы и границы проекта (один раз при старте).
+- `speckit-init-env` — ignore-файлы под стек проекта (один раз при старте или при добавлении инструмента; не часть `/speckit-implement`).
 - `speckit-specify` — старт фичи: описание → `specs/NNN-*/spec.md`.
 - `speckit-clarify` — до 5 уточняющих вопросов в spec.
 - `speckit-plan` — `research.md` с выбором стека, контракты, data-model.
