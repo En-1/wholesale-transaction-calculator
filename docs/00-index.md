@@ -33,6 +33,7 @@
 - [../templates/handoff-template.md](../templates/handoff-template.md) — заморозка и передача между окнами (`docs/handoff/<NNN>-freeze.md`).
 - [../templates/phase-opening-prompt.md](../templates/phase-opening-prompt.md) — стартовый промпт фазы — вход следующего окна при плановом разрезе (`docs/handoff/<NNN>-opening.md`); пишется тем же коммитом, что и заморозка.
 - [process/model-and-effort.md](process/model-and-effort.md) — почему модели такие, кто и когда переключает, цена переключения, что наследуют субагенты.
+- [process/discrepancy-triage.md](process/discrepancy-triage.md) — разбор расхождения с владельцем, исправление в том же окне, реестр допущений расчёта ([шаблон реестра](../templates/calc-assumptions-template.md), [стартовый промпт](../templates/discrepancy-triage-prompt.md)).
 
 ## Скиллы Claude Code
 
