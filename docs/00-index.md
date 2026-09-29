@@ -31,6 +31,8 @@
 - [../templates/gitlab-milestone-template.md](../templates/gitlab-milestone-template.md) — шаблон milestone.
 - [../templates/gate-verdict-template.md](../templates/gate-verdict-template.md) — вердикт гейта (`docs/gates/<NNN>-<gate>.md`).
 - [../templates/handoff-template.md](../templates/handoff-template.md) — заморозка и передача между окнами (`docs/handoff/<NNN>-freeze.md`).
+- [../templates/phase-opening-prompt.md](../templates/phase-opening-prompt.md) — стартовый промпт фазы — вход следующего окна при плановом разрезе (`docs/handoff/<NNN>-opening.md`); пишется тем же коммитом, что и заморозка.
+- [process/model-and-effort.md](process/model-and-effort.md) — почему модели такие, кто и когда переключает, цена переключения, что наследуют субагенты.
 
 ## Скиллы Claude Code
 
