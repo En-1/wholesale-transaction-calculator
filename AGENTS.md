@@ -1,4 +1,4 @@
-# CLAUDE.md — контекст и правила для агента
+# AGENTS.md — контекст и правила для агента
 
 Калькулятор расчёта оптовых сделок: веб-инструмент для менеджеров опта, моделирует финансовый результат сделки с учётом актуального прайса, скоринга и акций.
 
@@ -12,7 +12,7 @@
 Холодный старт оплачивается на каждом ходу окна, поэтому список делится по времени, когда документ
 реально нужен.
 
-**На входе:** `CLAUDE.md` (загружается сам) · `ai/constraints.md` · `ai/allowed-tools.md` ·
+**На входе:** `AGENTS.md` (загружается сам) · `ai/constraints.md` · `ai/allowed-tools.md` ·
 `ai/anti-patterns.md` · `ai/escalation-rules.md` · `ai/output-format.md` · **бриф окна** ·
 **строка роадмапа и документы, названные в брифе** · свежая заморозка, если окно продолжает предыдущее.
 
@@ -40,7 +40,7 @@
 
 | Что | Потолок |
 |---|---|
-| **Процессный набор** (`CLAUDE.md` + входной ярус `ai/`) | **единственный лимит:** порог 50k → компоновать до ~35k |
+| **Процессный набор** (`AGENTS.md` + входной ярус `ai/`) | **единственный лимит:** порог 50k → компоновать до ~35k |
 | `docs/roadmap.md` | предохранитель: 65k → сократить до ~40k |
 | бриф, голова `spec.md` | **потолка нет** — соразмерны работе; усадка прозы запрещена |
 
@@ -56,7 +56,7 @@
 - `templates/gate-verdict-template.md` — вердикт гейта (`docs/gates/<NNN>-<gate>.md`).
 - `templates/handoff-template.md` — заморозка и передача между окнами (`docs/handoff/<NNN>-freeze.md`).
 
-## Установленные скиллы (`.claude/skills/`)
+## Установленные скиллы (`.agents/skills/`)
 
 Скопированы из стандарта (`http://gitlab.karatov.co/ai_dev/standarts/skills`).
 
@@ -107,7 +107,7 @@ Git-обвязка spec-kit (5):
 
 Фазы требований/дизайна/кода ведём навыками (`specify`/`clarify`/`plan`/`implement`) — они владеют артефактами. Личные роли-дублёры `analyst`/`architect`/`implementer` в SDD-потоке не вызываем (они сужены под задачи вне speckit).
 
-Гейты: код в `src/` — только после плана и `task-spec` (энфорсится хуком `.claude/hooks/guard-src.mjs`; запись вероятных секретов блокирует `.claude/hooks/secret-scan.mjs`).
+Гейты: код в `src/` — только после плана и `task-spec` (энфорсится хуком `.agents/plugins/standards-hooks/guard-src.mjs`; запись вероятных секретов блокирует `.agents/plugins/standards-hooks/secret-scan.mjs`).
 
 **Какие гейты нужны — по предмету изменения.** Прогонять оба на любой правке — прямой перерасход токенов.
 
@@ -232,7 +232,7 @@ docker compose -f docker-compose.dev.yml exec app npm run build
 
 Те же шаги — в CI (`.gitlab-ci.yml`, стадии `check`, `test`, `build`).
 
-Строгая проверка типов — `npm run typecheck:strict` (реальный `tsc --noEmit`; зелёный = DoD). Конвенции команд, golden-master и условия включения авто-хука `posttool-check` — в [docs/testing-baseline.md](docs/testing-baseline.md). Хук `.claude/hooks/posttool-check.mjs` скопирован, но подключается позже (после зелёного `typecheck:strict` и появления golden-master).
+Строгая проверка типов — `npm run typecheck:strict` (реальный `tsc --noEmit`; зелёный = DoD). Конвенции команд, golden-master и условия включения авто-хука `posttool-check` — в [docs/testing-baseline.md](docs/testing-baseline.md). Хук `.agents/plugins/standards-hooks/scripts/posttool-check.mjs` скопирован, но подключается позже (после зелёного `typecheck:strict` и появления golden-master).
 
 **Одна команда — одно число.** Число зелёных тестов записывается в артефакт заморозки, в вердикт гейта и в `tasks.md` — везде одинаковое; «всё чисто» без числа не считается. Изменилось — объяснить состав (`было N базы + M новых`). **`skip` обязан быть назван:** какие тесты, при каком условии скипаются и что означает их появление. Skip без имени и условия — то же, что красное без причины.
 
