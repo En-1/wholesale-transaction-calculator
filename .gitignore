@@ -45,3 +45,8 @@ Thumbs.db
 # --- spec-kit временные ---
 .specify/cache/
 .specify/temp/
+
+# goose: локальное состояние вне репо; рецепты гейтов (.goose/recipes/) — канон
+.goose/*
+!.goose/recipes/
+tmp/
