@@ -1,7 +1,7 @@
 # Тестовая база (testing baseline)
 
 Конвенции по проверкам и тестам калькулятора. На них опираются Definition of Done и опциональные
-PostToolUse-хуки (`.claude/hooks/posttool-check.mjs`).
+PostToolUse-хуки (`.agents/plugins/standards-hooks/scripts/posttool-check.mjs`).
 
 ## Команды (`package.json`)
 
@@ -92,15 +92,15 @@ CI-стадии `check`/`test` включаются **блокирующими �
 
 ## Хуки
 
-`.claude/hooks/posttool-check.mjs` **подключён** в `.claude/settings.json` (`PostToolUse`, Фаза 1):
+`.agents/plugins/standards-hooks/scripts/posttool-check.mjs` **подключён** в `.claude/settings.json` (`PostToolUse`, Фаза 1):
 
 ```json
 "PostToolUse": [
   {
     "matcher": "Edit|Write",
     "hooks": [
-      { "type": "command", "command": "node .claude/hooks/posttool-check.mjs \"(^|/)src/\" \"npm run -s typecheck:strict\"" },
-      { "type": "command", "command": "node .claude/hooks/posttool-check.mjs \"(^|/)src/.*(shared|WholesaleTab|ContractTab|AgencyTab|documents)\" \"npm run -s test:golden\"" }
+      { "type": "command", "command": "node .agents/plugins/standards-hooks/scripts/posttool-check.mjs \"(^|/)src/\" \"npm run -s typecheck:strict\"" },
+      { "type": "command", "command": "node .agents/plugins/standards-hooks/scripts/posttool-check.mjs \"(^|/)src/.*(shared|WholesaleTab|ContractTab|AgencyTab|documents)\" \"npm run -s test:golden\"" }
     ]
   }
 ]
