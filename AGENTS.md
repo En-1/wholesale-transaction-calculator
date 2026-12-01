@@ -18,6 +18,9 @@
 
 **По надобности:** остальные предметные документы · `docs/00-index.md`, если нужна навигация ·
 `ai/gitlab-work-items.md`, когда заводим issue.
+
+Структура БД БИ (bigsoft5_bi_storage), маппинг 1С↔BI и рецепты запросов (маржа и др.) — общий
+каталог `../bi-catalog`: читать точечно, когда задача касается данных БИ; дисциплина — его AGENTS.md.
 Предметные документы проекта: `docs/project-profile.md` (назначение, стек, capabilities) ·
 `docs/deployment-profile.md` (среды, релиз, наблюдаемость, секреты) · `docs/testing-baseline.md`
 (команды, golden-master) · `docs/service-catalog-entry.yml` (карточка сервиса) ·
